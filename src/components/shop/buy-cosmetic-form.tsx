@@ -4,10 +4,26 @@ import { useActionState, useEffect, useRef } from "react";
 import { ConfirmDialog } from "@/components/brand/confirm-dialog";
 import { ctaPrimaryClasses } from "@/components/brand/cta-link";
 import { FormMessage, SubmitButton } from "@/components/member/form-controls";
+import { secondaryButtonClasses } from "@/components/member/friend-forms";
 import { ShelfStatus } from "@/components/shop/product-card";
 import { isPopoverOpen } from "@/lib/popover";
-import type { CosmeticKind } from "@/types/cosmetic";
+import type { CosmeticKind, PurchasePreview } from "@/types/cosmetic";
 import type { MemberActionState } from "@/types/member";
+
+type BoundAction = (state: MemberActionState) => Promise<MemberActionState>;
+
+/** Stands in for `equip` on cups, which cannot be equipped, so the hook order never changes. */
+const noEquip: BoundAction = async (state) => state;
+
+/** 「目前 50 點 → 購買後 20 點」, the arrow replaced by a comma for assistive tech. */
+function BalanceLine({ purchase }: { purchase: PurchasePreview }) {
+  return (
+    <p>
+      目前 {purchase.balance} 點<span aria-hidden="true"> → </span>
+      <span className="sr-only">，</span>購買後 {purchase.balanceAfter} 點
+    </p>
+  );
+}
 
 /**
  * 購買 on a shop card (spec member-cosmetics, point-shop): the button opens a second confirmation
@@ -17,7 +33,13 @@ import type { MemberActionState } from "@/types/member";
  * JavaScript (the dialog is a native popover); with it, the dialog closes once the answer arrives,
  * so the message under the card is in view.
  *
- * `buy` is `buyCosmeticAction` bound on the server (item id and price), like FriendActionButton's
+ * `purchase` is the member's points before and after from the backend, shown in the dialog; null when
+ * they are too few, where the backend's refusal after 確認購買 explains it.
+ * `equip` (collectibles only) puts a 裝備 button under a purchase that just went through. Without
+ * JavaScript, equipping re-renders the page without the purchase's answer, so the equip answer shows
+ * on its own.
+ *
+ * `buy` and `equip` are Server Actions bound on the server (item id and price; kind and id), like FriendActionButton's
  * action: binding the Server Action inside this client component made the no-JavaScript submission
  * hang while rendering its response in `next dev`.
  */
@@ -30,8 +52,10 @@ export function BuyCosmeticForm({
   price,
   kind,
   upgradeFromName,
+  purchase,
+  equip,
 }: {
-  buy: (state: MemberActionState) => Promise<MemberActionState>;
+  buy: BoundAction;
   owned: boolean;
   itemId: string;
   /** Keeps the dialog id unique when the same item's card shows in two sections. */
@@ -41,8 +65,13 @@ export function BuyCosmeticForm({
   kind: CosmeticKind;
   /** The level below, for an upgrade: the button says 升級 and the dialog names both levels. */
   upgradeFromName?: string;
+  /** The member's points before and after; null when they are too few, missing from older backends (then the line is left out). */
+  purchase?: PurchasePreview | null;
+  /** Equips the item; left out for cups. */
+  equip?: BoundAction;
 }) {
   const [state, action, pending] = useActionState<MemberActionState>(buy, {});
+  const [worn, equipAction, equipping] = useActionState<MemberActionState>(equip ?? noEquip, {});
   const dialogId = idPrefix ? `buy-cosmetic-${idPrefix}-${itemId}` : `buy-cosmetic-${itemId}`;
   const answered = useRef(state);
   useEffect(() => {
@@ -53,10 +82,19 @@ export function BuyCosmeticForm({
   }, [state, dialogId]);
 
   if (owned) {
+    const offerEquip = equip !== undefined && !worn.ok && (state.ok === true || worn.message !== undefined);
     return (
       <div className="flex flex-col items-start gap-2">
         <ShelfStatus kind="done">已擁有</ShelfStatus>
         <FormMessage state={state} />
+        {offerEquip && (
+          <form action={equipAction}>
+            <button type="submit" disabled={equipping} className={secondaryButtonClasses}>
+              {equipping ? "處理中…" : "裝備"}
+            </button>
+          </form>
+        )}
+        <FormMessage state={worn} />
       </div>
     );
   }
@@ -85,6 +123,7 @@ export function BuyCosmeticForm({
             <p className="text-ink">
               要用 {price} 點把「{upgradeFromName}」升級成「{name}」嗎？
             </p>
+            {purchase && <BalanceLine purchase={purchase} />}
             <p>購買後不能退點。升級後兩個外觀都保留，可以隨時換回原本的。</p>
           </>
         ) : (
@@ -92,6 +131,7 @@ export function BuyCosmeticForm({
             <p className="text-ink">
               要用 {price} 點購買「{name}」嗎？
             </p>
+            {purchase && <BalanceLine purchase={purchase} />}
             <p>
               購買後不能退點。
               {kind === "cup" ? "每個冰炫風杯只能換到一支冰炫風上。" : "買到的外觀永久保留。"}

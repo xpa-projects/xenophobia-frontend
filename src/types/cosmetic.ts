@@ -38,7 +38,12 @@ export type ShopCosmetic = {
   requires?: { id: string; name: string } | null;
   /** Its palettes on sale, for the preview (bought in the collection); [] (or missing from older backends) = none. */
   palettes?: ShopPalette[];
+  /** The member's points before and after buying it; null for visitors, owned ones and too few points (older backends send nothing). */
+  purchase?: PurchasePreview | null;
 };
+
+/** What buying an item does to the member's points, worked out by the backend. */
+export type PurchasePreview = { balance: number; balanceAfter: number };
 
 /** A palette on sale as the shop previews it: the item's look in those colours. */
 export type ShopPalette = { id: string; name: string; price: number; look: CosmeticLook };

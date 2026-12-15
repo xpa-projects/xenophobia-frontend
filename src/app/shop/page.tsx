@@ -7,6 +7,7 @@ import {
   claimIceCampaignAction,
   claimPointCampaignAction,
   claimQuestAction,
+  equipCosmeticAction,
 } from "@/app/member/actions";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
@@ -99,6 +100,8 @@ function cosmeticAction(
       price={item.price}
       kind={item.kind}
       upgradeFromName={item.upgradeFromId ? below?.name : undefined}
+      purchase={item.purchase}
+      equip={item.kind === "cup" ? undefined : equipCosmeticAction.bind(null, item.kind, item.id)}
     />
   );
 }

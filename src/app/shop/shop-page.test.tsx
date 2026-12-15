@@ -11,6 +11,7 @@ jest.mock("@/app/member/actions", () => ({
   claimQuestAction: jest.fn(),
   claimPointCampaignAction: jest.fn(),
   buyCosmeticAction: jest.fn(),
+  equipCosmeticAction: jest.fn(),
 }));
 
 const shop = (overrides: Partial<Shop> = {}): Shop => ({
@@ -65,6 +66,7 @@ async function renderPage(data: Shop, member: boolean, query: Record<string, str
             ...item,
             owned: null,
             stock: null,
+            purchase: null,
           })),
         },
   );
@@ -309,6 +311,24 @@ describe("/shop", () => {
         within(cup).getByRole("button", { name: "購買" }).getAttribute("popovertarget") ?? "",
       );
       expect(cupDialog).toHaveTextContent("每個冰炫風杯只能換到一支冰炫風上");
+    });
+
+    it("shows the points before and after from the backend, and still sells without them", async () => {
+      const purchase = { balance: 50, balanceAfter: 10 };
+      await renderPage(
+        shop({
+          cosmetics: [
+            { ...cosmetics[1], purchase },
+            { ...cosmetics[2], purchase: null },
+          ],
+        }),
+        true,
+      );
+      const [frame, cup] = cosmeticCards();
+      expect(frame.querySelector("[popover]")).toHaveTextContent("目前 50 點");
+      expect(frame.querySelector("[popover]")).toHaveTextContent("購買後 10 點");
+      expect(within(cup).getByRole("button", { name: "購買" })).toBeInTheDocument();
+      expect(cup.querySelector("[popover]")).not.toHaveTextContent("目前");
     });
 
     it("tags limited items, meters what is left and marks sold-out ones without a buy button", async () => {
