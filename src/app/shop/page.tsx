@@ -217,7 +217,7 @@ function CosmeticsShelf({
   if (items.length === 0) {
     body = (
       <ProductGrid labelledBy={COSMETICS_SHELF_ID}>
-        <li className="text-body text-ink-secondary">目前沒有外觀商品</li>
+        <li className="col-span-full text-body text-ink-secondary">目前沒有外觀商品</li>
       </ProductGrid>
     );
   } else if (shown.length === 0) {
@@ -338,9 +338,10 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
               }
             />
           </ProductShelf>
-          <ProductShelf id="shelf-tasks" title="點數任務">
+          <ProductShelf id="shelf-tasks" title="點數任務" dense>
             {(shop.pointCampaigns ?? []).map((campaign) => (
               <ProductCard
+                dense
                 key={campaign.id}
                 id={`product-point-campaign-${campaign.id}`}
                 tag="期間限定"
@@ -363,6 +364,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
               />
             ))}
             <ProductCard
+              dense
               id="product-checkin"
               picture={<CalendarCheck aria-hidden="true" className={PICTURE_CLASSES} />}
               name="每日簽到"
@@ -372,6 +374,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
             />
             {shop.streakCampaign && (
               <ProductCard
+                dense
                 id="product-streak"
                 picture={<Flame aria-hidden="true" className={PICTURE_CLASSES} />}
                 name={shop.streakCampaign.title}
@@ -387,6 +390,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
               const Icon = questIcon(quest.code);
               return (
                 <ProductCard
+                  dense
                   key={quest.code}
                   id={`product-quest-${quest.code}`}
                   tag="新手任務"

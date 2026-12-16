@@ -11,7 +11,7 @@ export type PaletteCardParts = { picture: ReactNode; pictureOverlay: ReactNode; 
  * A shop card's palette preview (spec point-shop 外觀卡片的配色預覽): the picture holds 原色 and every
  * palette on sale, one panel each, and the picture's bottom-right corner holds a colour swatch per
  * option (sr-only radios, 原色 checked), with the chosen option's name and price above them.
- * Choosing a swatch swaps the picture through `.pick-scope` in globals.css, so it works without
+ * On phones the swatches sit under the preview instead (ProductCardBody). Choosing a swatch swaps the picture through `.pick-scope` in globals.css, so it works without
  * JavaScript. A swatch shows the look's first two colours; the chosen one is outlined, and each
  * radio is named by its palette and price, so colour is never the only signal. The terms gain one
  * line saying palettes are bought in the collection once the item is owned. Null when the item has
@@ -54,7 +54,7 @@ export function paletteCardParts({
         <PaletteSwatches
           legend={`預覽「${name}」的配色`}
           name={radioName}
-          className="max-w-36 flex-wrap-reverse justify-end"
+          className="max-w-36 flex-wrap-reverse justify-end max-sm:max-w-full max-sm:flex-wrap max-sm:justify-center"
           swatches={options.map((option, index) => ({
             key: option.id,
             look: option.look,

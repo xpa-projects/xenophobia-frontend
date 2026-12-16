@@ -12,23 +12,26 @@ import { PartyCoverBackdrop } from "@/components/party/party-cover-backdrop";
 import { CardGrid } from "@/components/brand/card-grid";
 import { PartyCard } from "@/components/party/party-card";
 import { PartyStatusBadges } from "@/components/party/party-status-badges";
-import type { NextParty, PartySummary } from "@/types/party";
+import type { NextParty, PartySummary, PastParty } from "@/types/party";
 import { cn } from "@/lib/utils";
 import { formatPartyTime, UNDECIDED } from "@/utils/party-time";
 
 type EventsProps = {
   nextParty: NextParty | null;
   recentParties: PartySummary[];
+  /** The newest started parties, sent only without a next party; missing from older backends. */
+  pastParties?: PastParty[];
   /** Chapter number in the page's eyebrow sequence. */
   index: number;
 };
 
 /**
- * Events: the next party as this issue's cover story, then recent issues. The whole
+ * Events: the next party as this issue's cover story, then recent issues; without a
+ * next party, 最近辦過的活動 instead (the backend picks them). The whole
  * next-party block is clickable through its one title link (stretched with ::after); any
  * other interactive element added inside must sit above it (`relative z-10`).
  */
-export function Events({ nextParty, recentParties, index }: EventsProps) {
+export function Events({ nextParty, recentParties, pastParties = [], index }: EventsProps) {
   return (
     <Section labelledBy="events-title" ruled className="reveal" id="events">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -119,6 +122,19 @@ export function Events({ nextParty, recentParties, index }: EventsProps) {
         </Spotlight>
       ) : (
         <p className="mt-12 border-t border-line-strong pt-8 text-lead text-ink-secondary">目前沒有即將舉辦的活動</p>
+      )}
+
+      {!nextParty && pastParties.length > 0 && (
+        <div className="mt-section-tight">
+          <Heading level={3} id="past-parties-title">
+            最近辦過的活動
+          </Heading>
+          <CardGrid className="mt-6" aria-label="最近辦過的活動">
+            {pastParties.map((party) => (
+              <PartyCard key={party.id} party={party} showLifecycleBadge titleAs="h4" />
+            ))}
+          </CardGrid>
+        </div>
       )}
 
       {recentParties.length > 0 && (

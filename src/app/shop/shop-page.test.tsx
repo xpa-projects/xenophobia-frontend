@@ -114,6 +114,15 @@ describe("/shop", () => {
       "product-quest-checkin",
     ]);
     [...iceCreams, ...tasks].forEach((card) => expect(card).toHaveClass("grid-rows-subgrid", "row-span-4"));
+    // On phones the tasks are compact rows, one per line; ice creams stay cards, two per line.
+    expect(screen.getByRole("list", { name: "點數任務" })).toHaveClass("grid-cols-1");
+    expect(screen.getByRole("list", { name: "冰炫風" })).toHaveClass("grid-cols-2");
+    tasks.forEach((card) => expect(card).toHaveClass("max-sm:row-span-1"));
+    iceCreams.forEach((card) => expect(card).not.toHaveClass("max-sm:row-span-1"));
+    // One markup for both layouts: nothing is rendered twice.
+    const allIds = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
+    expect(tasks[2].querySelectorAll("form")).toHaveLength(1);
 
     const [christmas, anniversary, create] = iceCreams;
     const [checkin, streak, steam, friend, firstCheckin] = tasks;

@@ -34,8 +34,21 @@ describe("UpgradeProductCard", () => {
     expect(card).toHaveAccessibleName("火焰框");
     const group = within(card).getByRole("group", { name: "火焰框的等級" });
     const radios = within(group).getAllByRole("radio");
-    expect(radios.map((radio) => radio.closest("label")?.textContent)).toEqual(["RESTRICTED", "CLASSIFIED", "COVERT"]);
-    radios.forEach((radio) => expect(radio.nextElementSibling).toHaveAttribute("lang", "en"));
+    const names = ["RESTRICTED", "CLASSIFIED", "COVERT"];
+    radios.forEach((radio, index) => {
+      expect(radio).toHaveAccessibleName(names[index]);
+      expect(radio.closest("label")?.querySelector("[lang=en]")).toHaveTextContent(names[index]);
+    });
+    // On phones the tabs show numerals (hidden from assistive tech) and the panel writes the name out.
+    expect(radios.map((radio) => radio.closest("label")?.querySelector("[aria-hidden]")?.textContent)).toEqual([
+      "I",
+      "II",
+      "III",
+    ]);
+    card.querySelectorAll("[data-level-panel]").forEach((panel, index) => {
+      expect(panel.querySelector("[lang=en]")).toHaveTextContent(names[index]);
+      expect(panel.querySelector("[lang=en]")).toHaveClass("sm:hidden");
+    });
     expect(screen.getByRole("radio", { name: "CLASSIFIED" })).toBeChecked();
   });
 

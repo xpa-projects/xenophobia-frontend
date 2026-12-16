@@ -32,6 +32,13 @@ export type ProductCardProps = {
    * `picture`.
    */
   pictureOverlay?: ReactNode;
+  /**
+   * On phones (below `sm`) one compact row instead of a picture card: icon, then tag, name, terms and
+   * action, with the price on the right. Put it in a `dense` ProductGrid. From `sm` up nothing changes.
+   */
+  dense?: boolean;
+  /** An upgrade level's name (RESTRICTED…), written above the name on phones, where the tabs say I, II, III. */
+  levelLabel?: string;
 };
 
 /**
@@ -61,11 +68,16 @@ function StockMeter({ remaining, limit }: { remaining: number; limit: number }) 
  * or 限量, and for limited items a stock meter along its bottom edge) on top, then name, price, terms
  * and the action. A sold-out item keeps its place with a dimmed picture and 已售完 in place of its
  * action. Cards sit on the grid's rows through subgrid (see ProductGrid), so the line under the
- * picture and the line above the action are at the same height on every card of a row.
+ * picture and the line above the action are at the same height on every card of a row. Every width uses
+ * the same markup, rearranged by CSS only, so there is one form, one id and one reading order.
  */
 export function ProductCard(props: ProductCardProps) {
   return (
-    <li aria-labelledby={props.id} data-sold-out={props.soldOut || undefined} className={PRODUCT_CARD_CLASSES}>
+    <li
+      aria-labelledby={props.id}
+      data-sold-out={props.soldOut || undefined}
+      className={cn(PRODUCT_CARD_CLASSES, props.dense && DENSE_CARD_CLASSES)}
+    >
       <ProductCardBody {...props} />
     </li>
   );
@@ -76,7 +88,11 @@ export function ProductCard(props: ProductCardProps) {
  * (upgrade tabs, picture, text, action; a plain card's picture takes the first two).
  */
 export const PRODUCT_CARD_CLASSES =
-  "row-span-4 mb-4 grid grid-rows-subgrid gap-0 overflow-hidden rounded-sm border border-line bg-surface transition-colors hover:border-line-strong";
+  "row-span-4 mb-4 grid max-sm:grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-sm border border-line bg-surface transition-colors hover:border-line-strong";
+
+/** A dense card on phones: an icon column and a text column, on rows of its own (tag, text, action). */
+const DENSE_CARD_CLASSES =
+  "max-sm:row-span-1 max-sm:mb-2 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:grid-rows-[auto_auto_auto] max-sm:gap-x-4 max-sm:p-4";
 
 /**
  * A card's picture, name, price, terms and action (one level of an upgrade card, or a whole card),
@@ -95,6 +111,8 @@ export function ProductCardBody({
   soldOut = false,
   extra,
   pictureOverlay,
+  dense = false,
+  levelLabel,
   underTabs = false,
 }: ProductCardProps & { underTabs?: boolean }) {
   return (
@@ -105,19 +123,44 @@ export function ProductCardBody({
           !underTabs && "row-span-2",
           stock && "pb-16",
           pictureOverlay !== undefined && "pick-scope px-14",
+          dense
+            ? // The icon and the tag become items of the card's own two-column grid.
+              "max-sm:contents"
+            : "max-sm:min-h-32 max-sm:flex-col max-sm:gap-4 max-sm:px-2 max-sm:py-6",
+          !dense && stock && "max-sm:pb-16",
+          // Clear of the tag: two cards a row leave no room beside it.
+          !dense && tag && "max-sm:pt-12",
         )}
       >
         <div
           className={cn(
             "flex max-w-full min-w-0 scale-110 items-center justify-center",
             soldOut && "opacity-40 grayscale",
+            dense
+              ? "max-sm:col-start-1 max-sm:row-span-3 max-sm:row-start-1 max-sm:scale-100 max-sm:self-start max-sm:text-ink-secondary max-sm:[&_svg]:size-8"
+              : // A title's own text wraps rather than being cut: here it is the product.
+                "max-sm:scale-100 max-sm:[&_[data-member-title]]:leading-tight max-sm:[&_[data-member-title]_.truncate]:whitespace-normal max-[374px]:[&_[data-frame-label=on]]:min-w-28",
           )}
         >
           {picture ?? <IceCreamIcon className="size-14" />}
         </div>
-        {tag && <Badge className="absolute top-3 left-3">{tag}</Badge>}
+        {tag && (
+          <Badge
+            className={cn(
+              "absolute top-3 left-3",
+              dense && "max-sm:static max-sm:col-start-2 max-sm:row-start-1 max-sm:mb-1.5 max-sm:justify-self-start",
+            )}
+          >
+            {tag}
+          </Badge>
+        )}
         {pictureOverlay !== undefined && (
-          <div className={cn("absolute right-3 bottom-3 flex flex-col items-end gap-2", stock && "bottom-16")}>
+          <div
+            className={cn(
+              "absolute right-3 bottom-3 flex flex-col items-end gap-2 max-sm:static max-sm:items-center",
+              stock && "bottom-16",
+            )}
+          >
             {pictureOverlay}
           </div>
         )}
@@ -127,8 +170,23 @@ export function ProductCardBody({
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-1 p-4 pb-3">
-        <div className="flex items-baseline justify-between gap-3">
+      <div
+        className={cn(
+          "flex flex-col gap-1 p-4 pb-3",
+          dense ? "max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0" : "max-sm:p-3",
+        )}
+      >
+        {levelLabel && (
+          <span lang="en" className="font-mono text-meta tracking-wide text-ink-muted sm:hidden">
+            {levelLabel}
+          </span>
+        )}
+        <div
+          className={cn(
+            "flex items-baseline justify-between gap-3",
+            !dense && "max-sm:flex-col max-sm:items-start max-sm:gap-0.5",
+          )}
+        >
           <span id={id} className="text-lead text-ink">
             {name}
           </span>
@@ -139,7 +197,17 @@ export function ProductCardBody({
         <MetaLabel>{terms.join("・")}</MetaLabel>
         {extra}
       </div>
-      <div className="mx-4 mb-4 border-t border-line-subtle pt-3">{action}</div>
+      <div
+        className={cn(
+          "mx-4 mb-4 border-t border-line-subtle pt-3",
+          dense
+            ? "max-sm:col-start-2 max-sm:row-start-3 max-sm:mx-0 max-sm:mt-2 max-sm:mb-0 max-sm:border-t-0 max-sm:pt-0"
+            : // One size down for links and settled states, so 「登入會員後即可購買」 fits half a phone's width.
+              "max-sm:mx-3 max-sm:mb-3 max-sm:[&>a]:text-caption max-sm:[&>span]:text-caption",
+        )}
+      >
+        {action}
+      </div>
     </>
   );
 }
@@ -159,16 +227,27 @@ export function ShelfStatus({ kind, children }: { kind: "done" | "soldOut" | "up
 }
 
 /**
- * A grid of product cards named by a heading: one card per row on phones, up to four side by side
- * on wide screens. Each card spans four rows and lays its parts on them with subgrid, so cards in a
+ * A grid of product cards named by a heading: two cards per row on phones (one when `dense`, for
+ * dense cards), up to four side by side on wide screens. Each card spans four rows and lays its parts on them with subgrid, so cards in a
  * row share the rows' heights; the space between card rows is the cards' bottom margin, since a
  * row gap would also open inside every card.
  */
-export function ProductGrid({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
+export function ProductGrid({
+  labelledBy,
+  dense = false,
+  children,
+}: {
+  labelledBy: string;
+  dense?: boolean;
+  children: ReactNode;
+}) {
   return (
     <ul
       aria-labelledby={labelledBy}
-      className="mt-6 grid grid-cols-1 gap-x-4 gap-y-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className={cn(
+        "mt-6 grid gap-x-3 gap-y-0 sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3 xl:grid-cols-4",
+        dense ? "grid-cols-1" : "grid-cols-2",
+      )}
     >
       {children}
     </ul>
@@ -177,17 +256,20 @@ export function ProductGrid({ labelledBy, children }: { labelledBy: string; chil
 
 /**
  * One shelf of the shop under its own heading, which names the list. With `grid={false}` the shelf
- * holds its own content (the cosmetics' tabs and sections) instead of one grid of cards.
+ * holds its own content (the cosmetics' tabs and sections) instead of one grid of cards; `dense` is
+ * the grid's (one compact row per item on phones).
  */
 export function ProductShelf({
   id,
   title,
   grid = true,
+  dense,
   children,
 }: {
   id: string;
   title: string;
   grid?: boolean;
+  dense?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -195,7 +277,13 @@ export function ProductShelf({
       <Heading level={2} id={id}>
         {title}
       </Heading>
-      {grid ? <ProductGrid labelledBy={id}>{children}</ProductGrid> : children}
+      {grid ? (
+        <ProductGrid labelledBy={id} dense={dense}>
+          {children}
+        </ProductGrid>
+      ) : (
+        children
+      )}
     </section>
   );
 }

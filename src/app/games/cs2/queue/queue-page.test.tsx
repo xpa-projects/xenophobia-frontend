@@ -64,7 +64,7 @@ beforeEach(() => {
 });
 
 describe("/games/cs2/queue", () => {
-  it("shows visitors the count and a sign-in link, never a name, under the CS2 tabs", async () => {
+  it("shows visitors the count and a sign-in button, never a name, under the CS2 tabs", async () => {
     (fetchMemberQueue as jest.Mock).mockResolvedValue(null);
     render(await QueuePage());
     const lobby = screen.getByRole("region", { name: "內戰大廳" });
@@ -72,7 +72,10 @@ describe("/games/cs2/queue", () => {
     expect(lobby).toHaveTextContent("還差 3 人成局");
     expect(lobby).toHaveTextContent("可以開局・可開 1 場");
     expect(screen.getByRole("region", { name: "近期比賽" })).toHaveTextContent("還沒有完成的比賽");
-    expect(screen.getByRole("link", { name: "登入會員後排隊" })).toHaveAttribute("href", "/member/login");
+    // The lobby's main button, and nowhere else on the page.
+    const signIn = screen.getByRole("link", { name: "登入會員後排隊" });
+    expect(signIn).toHaveAttribute("href", "/member/login");
+    expect(lobby).toContainElement(signIn);
     const tabs = screen.getByRole("navigation", { name: "Counter-Strike 2" });
     expect(within(tabs).getByRole("link", { name: "排隊" })).toHaveAttribute("aria-current", "page");
   });
@@ -81,9 +84,22 @@ describe("/games/cs2/queue", () => {
     (fetchMemberQueue as jest.Mock).mockResolvedValue({ ...base, access: "no-steam" });
     render(await QueuePage());
     expect(screen.getByText("排隊前要先在會員專區綁定 Steam。")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "到會員專區綁定 Steam" })).toHaveAttribute("href", "/member");
+    const linkSteam = screen.getByRole("link", { name: /綁定 Steam/ });
+    expect(linkSteam).toHaveAccessibleName("前往綁定 Steam");
+    expect(linkSteam).toHaveAttribute("href", "/member");
+    expect(screen.getByRole("region", { name: "內戰大廳" })).toContainElement(linkSteam);
     expect(screen.queryByRole("button", { name: "建立排隊小隊" })).not.toBeInTheDocument();
   });
+
+  it.each(["allowed", "paused"] as const)(
+    "has no button in the lobby for a member whose access is %s",
+    async (access) => {
+      (fetchMemberQueue as jest.Mock).mockResolvedValue({ ...base, access, enabled: access !== "paused" });
+      render(await QueuePage());
+      expect(within(screen.getByRole("region", { name: "內戰大廳" })).queryByRole("link")).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /登入會員後排隊|綁定 Steam/ })).not.toBeInTheDocument();
+    },
+  );
 
   it("offers a member with no party to create one, and shows invitations", async () => {
     (fetchMemberQueue as jest.Mock).mockResolvedValue({

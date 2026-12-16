@@ -394,4 +394,42 @@ describe("HomePage", () => {
     expect(cards[0].querySelector("[data-cover-backdrop]")).toBeNull();
     expect(cards[1].querySelector("[data-card-fallback]")).not.toBeNull();
   });
+
+  describe("最近辦過的活動", () => {
+    const past = (id: string, title: string, status: string, isPublic = true) => ({
+      ...upcoming.recentParties[0],
+      id,
+      title,
+      status,
+      isPublic,
+    });
+
+    it("lists the backend's past parties in order with their status when nothing is coming up", async () => {
+      const { container } = await renderHome({
+        nextParty: null,
+        recentParties: [],
+        pastParties: [past("a", "LAN Night", "active"), past("b", "Board Games", "expired", false)],
+      });
+      expect(container.querySelector("#events")).toHaveTextContent("目前沒有即將舉辦的活動");
+      expect(screen.getByRole("heading", { level: 3, name: "最近辦過的活動" })).toBeInTheDocument();
+      const cards = within(screen.getByRole("list", { name: "最近辦過的活動" })).getAllByRole("listitem");
+      expect(cards.map((card) => within(card).getByRole("link").getAttribute("href"))).toEqual([
+        "/party/a",
+        "/party/b",
+      ]);
+      expect(cards[0]).toHaveTextContent("ACTIVE");
+      expect(cards[1]).toHaveTextContent("ENDED");
+      expect(cards[1]).toHaveTextContent("會員限定");
+    });
+
+    it.each([
+      ["an empty list", { nextParty: null, recentParties: [], pastParties: [] }],
+      ["an older backend", { nextParty: null, recentParties: [] }],
+      ["a next party", { pastParties: [past("a", "LAN Night", "expired")] }],
+    ])("is left out with %s", async (_name, data) => {
+      const { container } = await renderHome(data);
+      expect(container.querySelector("#events")).not.toHaveTextContent("最近辦過的活動");
+      expect(screen.queryByRole("list", { name: "最近辦過的活動" })).not.toBeInTheDocument();
+    });
+  });
 });

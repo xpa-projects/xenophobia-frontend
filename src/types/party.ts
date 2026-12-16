@@ -42,8 +42,13 @@ export type NextParty = PartySchedule & {
 
 export type UpcomingPartyResponse = {
   nextParty: NextParty | null;
+  /** The ones after the next party, soonest first. */
   recentParties: PartySummary[];
+  /** Only without a next party: the newest started ones. Missing from older backends. */
+  pastParties?: PastParty[];
 };
+
+export type PastParty = PartySummary & { status: string };
 
 export type SubParty = {
   id: string;

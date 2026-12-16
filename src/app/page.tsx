@@ -46,7 +46,12 @@ export default async function HomePage() {
       <Hero profile={teamProfile} nextParty={upcoming.nextParty} />
       <Start index={1} />
       <Games games={games} index={2} lead={<GameCards />} />
-      <Events nextParty={upcoming.nextParty} recentParties={upcoming.recentParties} index={3} />
+      <Events
+        nextParty={upcoming.nextParty}
+        recentParties={upcoming.recentParties}
+        pastParties={upcoming.pastParties}
+        index={3}
+      />
       <News items={news} index={4} />
       <Legends legends={legends} index={5} />
       <BrandMarquee name={teamProfile.name} />

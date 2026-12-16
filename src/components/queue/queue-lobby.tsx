@@ -1,4 +1,5 @@
 import { Server, ServerCog, ServerOff, Wrench, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { CardGrid } from "@/components/brand/card-grid";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { TextLink } from "@/components/brand/text-link";
@@ -42,7 +43,8 @@ function SeatBar({ needed }: { needed: number }) {
 /**
  * The top of the CS2 queue page (spec scrim-matchmaking 排隊頁): the map pool's pictures as decoration
  * behind the servers' state, the players queued and the seats the next match still needs. Every number
- * and state comes from the backend; an older backend without them only shows the count.
+ * and state comes from the backend; an older backend without them only shows the count. `action` is the
+ * one thing to do first (sign in, link Steam), decided by the page; left out for those who may queue.
  */
 export function QueueLobbyHero({
   maps,
@@ -50,12 +52,14 @@ export function QueueLobbyHero({
   players,
   needed,
   servers,
+  action,
 }: {
   maps: PublicCsMap[];
   enabled: boolean;
   players: number;
   needed?: number;
   servers?: LobbyServers;
+  action?: ReactNode;
 }) {
   const pictures = maps.flatMap((map) => (map.imageUrl ? [map.imageUrl] : [])).slice(0, MAX_PICTURES);
   const Icon = servers ? SERVER_ICONS[servers.state] : Server;
@@ -112,6 +116,7 @@ export function QueueLobbyHero({
           </p>
           {needed !== undefined && <SeatBar needed={needed} />}
         </div>
+        {action && <div>{action}</div>}
       </div>
     </section>
   );

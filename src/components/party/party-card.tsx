@@ -2,16 +2,16 @@ import Link from "next/link";
 import { ArrowRight, PartyPopper } from "lucide-react";
 import { CardMedia } from "@/components/brand/card-media";
 import { MetaLabel } from "@/components/brand/meta-label";
-import type { PartyListItem, PartySummary } from "@/types/party";
+import type { PartySummary, PastParty } from "@/types/party";
 import { resolvePartyLifecycleStatus } from "@/utils/party-lifecycle";
 import { UNDECIDED, formatPartyTimeOfDay } from "@/utils/party-time";
 import { PartyStatusBadges } from "./party-status-badges";
 
 type PartyCardProps = (
-  { party: PartySummary; showLifecycleBadge: false } | { party: PartyListItem; showLifecycleBadge: true }
+  { party: PartySummary; showLifecycleBadge: false } | { party: PastParty; showLifecycleBadge: true }
 ) & {
   /** Heading level of the title; follows the page outline. */
-  titleAs?: "h2" | "h3";
+  titleAs?: "h2" | "h3" | "h4";
 };
 
 /**
@@ -20,7 +20,7 @@ type PartyCardProps = (
  * The whole card is one link to the detail page. Render inside a CardGrid.
  */
 export function PartyCard({ party, showLifecycleBadge, titleAs: Title = "h3" }: PartyCardProps) {
-  const lifecycle = showLifecycleBadge ? resolvePartyLifecycleStatus((party as PartyListItem).status) : undefined;
+  const lifecycle = showLifecycleBadge ? resolvePartyLifecycleStatus((party as PastParty).status) : undefined;
 
   return (
     <li className="h-full">

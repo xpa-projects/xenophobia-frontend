@@ -10,6 +10,9 @@ describe("CardMedia", () => {
     expect(img).toHaveAttribute("loading", "lazy");
     expect(img.getAttribute("src")).toMatch(/\/media\/images\/a\.jpg$/);
     expect(container.querySelector("[data-card-fallback]")).toBeNull();
+    // Out of the flow, so a square or portrait picture cannot stretch the 16:9 box.
+    expect(img).toHaveClass("absolute", "inset-0", "object-cover");
+    expect(img.parentElement).toHaveClass("relative", "aspect-video", "overflow-clip");
   });
 
   it("shows the brand wash with a hidden icon without a picture", () => {

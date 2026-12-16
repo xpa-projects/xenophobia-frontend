@@ -3,7 +3,6 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { CtaLink } from "@/components/brand/cta-link";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
-import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { GameTabs } from "@/components/games/game-tabs";
 import { ActionButton } from "@/components/match/match-forms";
@@ -209,12 +208,7 @@ function MemberQueue({ queue }: { queue: QueueView }) {
     );
   }
   if (queue.access !== "allowed" && !queue.party) {
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-lead text-ink">{ACCESS_TEXT[queue.access]}</p>
-        {queue.access === "no-steam" && <TextLink href="/member">到會員專區綁定 Steam</TextLink>}
-      </div>
-    );
+    return <p className="text-lead text-ink">{ACCESS_TEXT[queue.access]}</p>;
   }
   return (
     <div className="flex flex-col gap-12">
@@ -236,6 +230,13 @@ function MemberQueue({ queue }: { queue: QueueView }) {
       <NotificationOptIn />
     </div>
   );
+}
+
+/** The lobby's main button: sign in for visitors, link Steam for members without it, else none. */
+function lobbyAction(queue: QueueView | null) {
+  if (!queue) return <CtaLink href="/member/login" label="登入會員後排隊" />;
+  if (queue.access === "no-steam") return <CtaLink href="/member" label="前往綁定 Steam" />;
+  return undefined;
 }
 
 /** The CS2 排隊 tab, the CS2 lobby (spec scrim-matchmaking 排隊頁). */
@@ -267,6 +268,7 @@ export default async function QueuePage() {
             players={pool.players}
             needed={pool.needed}
             servers={pool.servers}
+            action={lobbyAction(queue)}
           />
           {queue ? (
             <div className="flex flex-col gap-10">
@@ -278,12 +280,9 @@ export default async function QueuePage() {
               <MemberQueue queue={queue} />
             </div>
           ) : (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-body text-ink-secondary">
-                排隊只開放已綁定 Steam 的會員；以 Steam 登入的訪客仍可報名一般場次。
-              </p>
-              <TextLink href="/member/login">登入會員後排隊</TextLink>
-            </div>
+            <p className="text-body text-ink-secondary">
+              排隊只開放已綁定 Steam 的會員；以 Steam 登入的訪客仍可報名一般場次。
+            </p>
           )}
           <LiveMatches matches={liveMatches} />
           <RecentMatches matches={recent} />

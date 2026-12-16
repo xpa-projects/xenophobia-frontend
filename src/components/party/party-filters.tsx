@@ -46,7 +46,8 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
 
 /**
  * Status / Mode / Type filters and the Sort order. The URL is the source of truth: a change replaces the
- * URL (defaults omitted) and the server page re-renders with the new results.
+ * URL (defaults omitted) and the server page re-renders with the new results. Two by two on phones, so the
+ * first party card is in view without scrolling.
  */
 export function PartyFilters({ value }: { value: PartyFilterValues }) {
   const router = useRouter();
@@ -61,7 +62,7 @@ export function PartyFilters({ value }: { value: PartyFilterValues }) {
   return (
     <div
       aria-busy={pending || undefined}
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 lg:flex lg:flex-row lg:gap-6"
+      className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:flex lg:flex-row lg:gap-6"
       data-pending={pending || undefined}
     >
       <FilterSelect label="Status" value={value.status} options={STATUS_OPTIONS} onChange={update("status")} />
