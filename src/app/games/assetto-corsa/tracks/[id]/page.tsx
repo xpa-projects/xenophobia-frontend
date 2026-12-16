@@ -128,6 +128,7 @@ export default async function LapBoardPage({ params, searchParams }: LapBoardPro
                 ranked
                 place={entry.place}
                 looks={entry}
+                nickname={entry.nickname}
                 name={
                   <Link
                     href={lapBoardHref(board.track.id, { car, driver: entry.nickname })}

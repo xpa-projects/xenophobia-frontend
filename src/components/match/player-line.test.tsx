@@ -11,7 +11,6 @@ describe("PlayerLineItems", () => {
           memberTitle: { template: "title.basic", params: { text: "手槍俠", textColor: "#ffffff" }, imageUrl: null },
           iceShowcase: [{ id: "i1", serial: 1, cup: null, issuerName: "管理員" }],
         }}
-        idPrefix="team-p1"
         rating={976}
       />,
     );
@@ -26,7 +25,7 @@ describe("PlayerLineItems", () => {
   });
 
   it("leaves the rating out for visitors", () => {
-    render(<PlayerLineItems player={{ name: "訪客甲" }} idPrefix="x" />);
+    render(<PlayerLineItems player={{ name: "訪客甲" }} />);
     expect(screen.getByText("訪客甲").parentElement).not.toHaveTextContent(/\d/);
   });
 });

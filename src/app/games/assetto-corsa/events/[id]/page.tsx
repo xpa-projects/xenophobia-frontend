@@ -178,7 +178,7 @@ function TimedStandingsSection({ lines }: { lines: NonNullable<RaceEventDetail["
             ranked
             place={line.position}
             looks={line}
-            name={line.name}
+            nickname={line.name}
             cells={[
               { column: TIMED_COLUMNS[0], value: line.carName },
               { column: TIMED_COLUMNS[1], value: <BestLap ms={line.bestLapMs} /> },
@@ -233,7 +233,7 @@ function ResultsSection({ event }: { event: RaceEventDetail }) {
                   place={row.position}
                   placeText={row.dsq ? "DSQ" : undefined}
                   looks={row}
-                  name={row.name}
+                  nickname={row.name}
                   under={
                     row.penalties.length > 0 && (
                       <ul className="text-caption text-warning">
@@ -265,7 +265,7 @@ function ResultsSection({ event }: { event: RaceEventDetail }) {
           </h3>
           <DriverList label="未出賽" columns={[]} ranked={false}>
             {event.didNotStart.map((driver) => (
-              <DriverRow key={driver.nickname} looks={driver} name={driver.nickname} cells={[]} />
+              <DriverRow key={driver.nickname} looks={driver} nickname={driver.nickname} cells={[]} />
             ))}
           </DriverList>
         </section>
@@ -362,7 +362,7 @@ function EntrySection({
             <DriverRow
               key={entry.nickname}
               looks={entry}
-              name={entry.nickname}
+              nickname={entry.nickname}
               under={entry.assigned && <AssignedMark />}
               cells={[{ column: ENTRY_COLUMNS[0], value: `${entry.carName}・${entry.skinName}` }]}
             />

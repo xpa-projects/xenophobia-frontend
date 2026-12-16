@@ -10,11 +10,7 @@ import { PlayerLineItems } from "@/components/match/player-line";
 function PlayerLine({ player, showRating }: { player: MatchPlayer; showRating: boolean }) {
   return (
     <li {...frameRow(player.frame, "border-b border-line py-3")}>
-      <PlayerLineItems
-        player={player}
-        idPrefix={`roster-${player.playerId}`}
-        rating={showRating ? player.rating : undefined}
-      />
+      <PlayerLineItems player={player} rating={showRating ? player.rating : undefined} />
     </li>
   );
 }

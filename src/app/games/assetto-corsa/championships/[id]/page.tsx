@@ -92,7 +92,7 @@ function Standings({ championship }: { championship: RaceChampionshipDetail }) {
                 ranked
                 place={entry.place}
                 looks={entry}
-                name={entry.nickname}
+                nickname={entry.nickname}
                 cells={[
                   {
                     column: STANDING_COLUMNS[0],

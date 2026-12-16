@@ -791,17 +791,19 @@
     }
   }
   /*
-   * A shown ice cream's card in the scrim room (IceShowcaseStrip): a native popover above its cup,
-   * anchored where CSS anchor positioning is supported, else centred like the dialogs. Same
+   * A closer look at something small (PreviewCard: the scrim room's ice creams, Assetto Corsa
+   * helmets): a native popover above its button, anchored where CSS anchor positioning is
+   * supported, else centred like the dialogs. Centred on the button but never past the screen's
+   * edge (position-area shifts it back in), below the button when there is no room above. Same
    * surface as the nav group menu.
    */
-  .ice-showcase-card {
+  .preview-card {
     inset: auto;
-    bottom: anchor(top);
-    left: anchor(center);
-    translate: -50% 0;
-    margin: 0 0 0.5rem;
+    position-area: top;
+    position-try-fallbacks: flip-block;
+    margin: 0.5rem;
     min-width: 11rem;
+    max-width: min(20rem, calc(100vw - 1rem));
     padding: 1rem 1.25rem;
     flex-direction: column;
     align-items: center;
@@ -811,13 +813,12 @@
     background-color: var(--xpa-surface-elevated);
     color: var(--xpa-ink);
   }
-  .ice-showcase-card:popover-open {
+  .preview-card:popover-open {
     display: flex;
   }
-  @supports not (anchor-name: --a) {
-    .ice-showcase-card {
+  @supports not (position-area: top) {
+    .preview-card {
       inset: 0;
-      translate: none;
       margin: auto;
       height: fit-content;
       width: fit-content;

@@ -1,5 +1,6 @@
 import { Trophy } from "lucide-react";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { PreviewCard } from "@/components/brand/preview-card";
 import { frameRow } from "@/components/cosmetics/frame";
 import { HelmetIcon } from "@/components/cosmetics/helmet-icon";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
@@ -93,12 +94,14 @@ export type DriverCell = { column: DriverColumn; value: ReactNode };
 /**
  * One driver. `place` is shown in ranked lists (null = no place, e.g. a timed line with only cut laps;
  * `placeText` replaces it, e.g. DSQ). `name` is the nickname (text or a link); `under` sits below it
- * (penalties). The helmet place is the member's helmet, the grey default helmet for a member wearing
- * none, empty for a non-member driver; always hidden from assistive tech.
+ * (penalties). `nickname` is the same name as plain text, for the closer look at the helmet. The helmet
+ * place is the member's helmet, a button opening it large (spec race-driver-display 放大看頭盔); the grey
+ * default helmet for a member wearing none, and nothing for a non-member driver, hidden from assistive tech.
  */
 export function DriverRow({
   looks,
-  name,
+  nickname,
+  name = nickname,
   cells,
   ranked = false,
   place = null,
@@ -106,7 +109,9 @@ export function DriverRow({
   under,
 }: {
   looks: DriverLooks;
-  name: ReactNode;
+  nickname: string;
+  /** Set when the name is more than the nickname's text, e.g. a link. */
+  name?: ReactNode;
   cells: DriverCell[];
   ranked?: boolean;
   place?: number | null;
@@ -123,11 +128,26 @@ export function DriverRow({
           {placeText ?? (place !== null ? place : "—")}
         </span>
       )}
-      <span aria-hidden="true" data-driver-helmet className="flex size-6 items-center justify-center">
-        {looks.member && (
-          <HelmetIcon look={looks.helmet ?? null} size={24} className={looks.helmet ? "text-ink" : "text-ink-muted"} />
-        )}
-      </span>
+      {looks.member && looks.helmet ? (
+        // Above the row's frame, like the scrim room's cups.
+        <span data-driver-helmet className="relative z-10 flex size-6 items-center justify-center">
+          <PreviewCard
+            label={`${nickname}的頭盔`}
+            trigger={<HelmetIcon look={looks.helmet} size={24} />}
+            className="size-6 text-ink"
+          >
+            <HelmetIcon look={looks.helmet} size={112} className="text-ink" />
+            <span className="text-center text-lead text-ink [overflow-wrap:anywhere]">{nickname}</span>
+            {looks.helmetName && (
+              <span className="text-center text-caption text-ink-secondary">{looks.helmetName}</span>
+            )}
+          </PreviewCard>
+        </span>
+      ) : (
+        <span aria-hidden="true" data-driver-helmet className="flex size-6 items-center justify-center">
+          {looks.member && <HelmetIcon look={null} size={24} className="text-ink-muted" />}
+        </span>
+      )}
       <span className="flex min-w-0 flex-col gap-1">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>

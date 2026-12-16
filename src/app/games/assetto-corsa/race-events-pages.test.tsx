@@ -503,7 +503,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(list.tagName).toBe("OL");
     const rows = within(list).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "名次 1小華車種 URD Bayro GT3・最快圈 2:19.000・圈數 3",
+      // The closed card behind the helmet button says the nickname again.
+      "名次 1小華小華車種 URD Bayro GT3・最快圈 2:19.000・圈數 3",
       "名次 2阿明車種 URD Bayro GT3・最快圈 2:19.400・圈數 12",
       "名次 —非會員車手車種 URD Bayro GT3・最快圈 —沒有不切彎的圈・圈數 2",
     ]);

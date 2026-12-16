@@ -98,11 +98,7 @@ function CandidateCard({
             <ul className="border-t border-line">
               {side.players.map((player) => (
                 <li key={player.playerId} {...frameRow(player.frame, "border-b border-line py-2")}>
-                  <PlayerLineItems
-                    player={player}
-                    idPrefix={`candidate-${index}-${key}-${player.playerId}`}
-                    rating={player.rating}
-                  />
+                  <PlayerLineItems player={player} rating={player.rating} />
                 </li>
               ))}
             </ul>

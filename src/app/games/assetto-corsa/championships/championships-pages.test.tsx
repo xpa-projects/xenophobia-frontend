@@ -97,7 +97,7 @@ describe("/games/assetto-corsa/championships/[id]", () => {
     expect(screen.getByRole("link", { name: "R15 開幕戰" })).toHaveAttribute("href", "/games/assetto-corsa/events/e15");
     expect(screen.getByText("每週五晚上。")).toBeInTheDocument();
     const standings = within(screen.getByRole("list", { name: "車手排名" })).getAllByRole("listitem");
-    expect(standings[0]).toHaveTextContent("名次 1阿明總積分 28.5");
+    expect(standings[0]).toHaveTextContent("名次 1阿明阿明總積分 28.5");
     expect(standings[0]).toHaveAttribute("data-frame", "frame.line");
     expect(standings[0].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
     expect(standings[0].querySelector("[data-driver-place] svg")).not.toBeNull();

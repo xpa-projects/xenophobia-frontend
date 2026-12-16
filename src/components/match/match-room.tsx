@@ -99,7 +99,7 @@ function TeamColumn({
           const stats = statsOf.get(id);
           return (
             <li key={id} {...frameRow(player.frame, "flex flex-col gap-1 border-b border-line py-3")}>
-              <PlayerLineItems player={player} idPrefix={`team-${id}`} rating={player.rating} />
+              <PlayerLineItems player={player} rating={player.rating} />
               {stats && <StatsLine stats={stats} />}
               {player.ratingChange && <RatingChangeLine change={player.ratingChange} />}
             </li>

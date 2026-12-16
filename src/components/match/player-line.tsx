@@ -12,7 +12,6 @@ import type { IceShowcaseItem } from "@/types/ice-cream";
  */
 export function PlayerLineItems({
   player,
-  idPrefix,
   rating,
 }: {
   player: {
@@ -21,7 +20,6 @@ export function PlayerLineItems({
     memberTitle?: CosmeticLook | null;
     iceShowcase?: IceShowcaseItem[];
   };
-  idPrefix: string;
   /** Left out for visitors. */
   rating?: number;
 }) {
@@ -37,7 +35,7 @@ export function PlayerLineItems({
         {player.name}
       </span>
       <MemberTitleTag look={player.memberTitle} />
-      <IceShowcaseStrip items={player.iceShowcase} idPrefix={idPrefix} />
+      <IceShowcaseStrip items={player.iceShowcase} />
       {rating !== undefined && (
         <span className="ml-2 font-mono text-label whitespace-nowrap text-ink-secondary tabular-nums">{rating}</span>
       )}

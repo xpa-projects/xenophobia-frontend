@@ -23,8 +23,9 @@ function results() {
           memberTitle: look("title.basic", { text: "銀河車神", textColor: "#ffffff" }),
           frame: look("frame.pulse", { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "slow" }),
           helmet: look("helmet.pattern", { lineColor: "#f4f4f5", pattern: "checker" }),
+          helmetName: "終點旗",
         }}
-        name="阿明"
+        nickname="阿明"
         cells={[
           { column: COLUMNS[0], value: "URD Bayro GT3" },
           { column: COLUMNS[1], value: "24:31.552" },
@@ -34,7 +35,7 @@ function results() {
         ranked
         place={2}
         looks={{ member: true, memberTitle: null, frame: null, helmet: null }}
-        name="小華"
+        nickname="小華"
         cells={[
           { column: COLUMNS[0], value: "URD Bayro GT3" },
           { column: COLUMNS[1], value: "24:33.010" },
@@ -45,7 +46,7 @@ function results() {
         place={3}
         placeText="DSQ"
         looks={{ member: false, memberTitle: null, frame: null, helmet: null }}
-        name="非會員車手"
+        nickname="非會員車手"
         under={<span>+5 秒：切彎</span>}
         cells={[
           { column: COLUMNS[0], value: "Mazda MX-5 Cup" },
@@ -64,12 +65,16 @@ describe("DriverList / DriverRow", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("names every value and reads place, name, title and values, never the helmet or the header", () => {
+  it("names every value and reads place, the helmet button, name, title and values, never the header or a default helmet", () => {
     const { container } = results();
-    const [ming] = screen.getAllByRole("listitem");
+    const [ming, hua] = screen.getAllByRole("listitem");
+    expect(hua).toHaveTextContent(/^名次 2小華車種 URD Bayro GT3・總時間 24:33.010$/);
+    // The closed card (with the nickname and the helmet's name again) is not read.
+    ming.querySelector("[popover]")!.remove();
     expect(ming).toHaveTextContent(/^名次 1阿明稱號：銀河車神車種 URD Bayro GT3・總時間 24:31.552$/);
+    expect(within(ming).getByRole("button", { name: "阿明的頭盔" })).toBeInTheDocument();
     expect(container.querySelector("[data-driver-header]")).toHaveAttribute("aria-hidden", "true");
-    expect(ming.querySelector("[data-driver-helmet]")).toHaveAttribute("aria-hidden", "true");
+    expect(hua.querySelector("[data-driver-helmet]")).toHaveAttribute("aria-hidden", "true");
     // The 「・」 between values is for the eye only.
     expect(within(ming).getByText("・")).toHaveAttribute("aria-hidden", "true");
   });
@@ -92,6 +97,31 @@ describe("DriverList / DriverRow", () => {
     expect(guest).toHaveTextContent("+5 秒：切彎");
   });
 
+  it("opens a worn helmet large with the nickname and its name; nothing to open for the others", () => {
+    results();
+    const [ming, hua, guest] = screen.getAllByRole("listitem");
+    const button = within(ming).getByRole("button", { name: "阿明的頭盔" });
+    const card = document.getElementById(button.getAttribute("popovertarget")!)!;
+    expect(card.querySelector("svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(card).toHaveTextContent("阿明終點旗");
+    expect(within(hua).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(guest).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("leaves the helmet's name out when an older backend sends none, and takes a link as the name", () => {
+    render(
+      <DriverRow
+        looks={{ member: true, helmet: look("helmet.solid", { lineColor: "#f4f4f5" }) }}
+        nickname="阿明"
+        name={<a href="/x">阿明</a>}
+        cells={[]}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "阿明" })).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "阿明的頭盔" });
+    expect(document.getElementById(button.getAttribute("popovertarget")!)).toHaveTextContent(/^阿明$/);
+  });
+
   it("puts trophies on places 1–3 and an unordered list without places", () => {
     const { container } = results();
     expect(container.querySelectorAll("[data-driver-place] svg")).toHaveLength(2);
@@ -99,7 +129,7 @@ describe("DriverList / DriverRow", () => {
       <DriverList label="報名名單" columns={[{ key: "car", label: "車種", width: "1fr" }]} ranked={false}>
         <DriverRow
           looks={{}}
-          name="阿明"
+          nickname="阿明"
           cells={[{ column: { key: "car", label: "車種", width: "1fr" }, value: "GT3" }]}
         />
       </DriverList>,
@@ -117,7 +147,7 @@ describe("DriverList / DriverRow", () => {
     expect(container.querySelectorAll("[data-driver-header]")).toHaveLength(1);
     const plain = render(
       <DriverList label="未出賽" columns={[]} ranked={false}>
-        <DriverRow looks={{ member: true }} name="小美" cells={[]} />
+        <DriverRow looks={{ member: true }} nickname="小美" cells={[]} />
       </DriverList>,
     );
     expect(plain.container.querySelector("[data-driver-header]")).toBeNull();

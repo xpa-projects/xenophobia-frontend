@@ -87,7 +87,7 @@ describe("/games/assetto-corsa/tracks/[id]", () => {
     expect(list.tagName).toBe("OL");
     // rows[0] stands for the header row of the old table, so the numbering below stays readable.
     const rows = [null, ...within(list).getAllByRole("listitem")] as HTMLElement[];
-    expect(rows[1]).toHaveTextContent("名次 1小華稱號：銀河車神圈速 2:18.900");
+    expect(rows[1]).toHaveTextContent("名次 1小華小華稱號：銀河車神圈速 2:18.900");
     expect(rows[1]).toHaveAttribute("data-frame", "frame.line");
     expect(rows[1].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
     expect(rows[2]).not.toHaveAttribute("data-frame");
