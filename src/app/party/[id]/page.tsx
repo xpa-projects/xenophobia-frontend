@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, History, Lock, MapPin, Tag, UserPen } from "lucide-react";
+import { CalendarDays, Clock, Lock, MapPin, Tag } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
@@ -112,8 +112,6 @@ export default async function PartyDetailPage({ params }: PageProps<"/party/[id]
     },
     { label: "Time", icon: Clock, value: formatPartyTimeOfDay(party) || UNDECIDED },
     { label: "Type", icon: Tag, value: party.category },
-    { label: "Created_by", icon: UserPen, value: party.createdBy },
-    { label: "Updated_by", icon: History, value: party.updatedBy ?? "—" },
   ];
 
   return (

@@ -77,9 +77,7 @@ export type PartyListItem = PartySchedule & {
 };
 
 export type PartyDetail = PartyListItem & {
-  createdBy: string;
   createdAt: string;
-  updatedBy?: string;
   updatedAt?: string;
   subParties: SubParty[];
   /** Registration state and count (never the participants). */

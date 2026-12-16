@@ -42,7 +42,6 @@ const party = {
   endTime: "",
   isPublic: true,
   location: "Red Room Studio, Taipei",
-  createdBy: "Admin Team",
   createdAt: "2026-10-01",
 };
 
@@ -95,7 +94,8 @@ describe("PartyDetailPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Night of Strategy" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Party" })).toHaveAttribute("href", "/party");
     expect(screen.getByText("Red Room Studio, Taipei")).toBeInTheDocument();
-    expect(screen.getByText("—")).toBeInTheDocument();
+    // Never who created or edited it: those are admin accounts.
+    expect(screen.queryByText(/_by$/)).not.toBeInTheDocument();
     // The section is still named 子派對 for assistive tech, but the heading is not shown.
     expect(screen.getByRole("heading", { level: 2, name: "子派對" })).toHaveClass("sr-only");
     expect(screen.getByRole("region", { name: "子派對" })).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe("PartyDetailPage", () => {
     const { container } = await renderPage();
 
     const terms = Array.from(container.querySelectorAll("dt"));
-    expect(terms.map((dt) => dt.textContent)).toEqual(["Location", "Date", "Time", "Type", "Created_by", "Updated_by"]);
+    expect(terms.map((dt) => dt.textContent)).toEqual(["Location", "Date", "Time", "Type"]);
     for (const dt of terms) expect(dt.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     const [sub] = screen.getAllByRole("listitem");
     expect(sub.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
@@ -225,7 +225,7 @@ describe("PartyDetailPage", () => {
     await renderPage();
 
     expect(screen.queryByText("Location")).toBeNull();
-    for (const label of ["Date", "Time", "Type", "Created_by", "Updated_by"]) {
+    for (const label of ["Date", "Time", "Type"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
