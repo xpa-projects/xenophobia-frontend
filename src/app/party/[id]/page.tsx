@@ -12,6 +12,7 @@ import { CardGrid } from "@/components/brand/card-grid";
 import { MatchCard } from "@/components/match/match-card";
 import { RaceEventCard } from "@/components/racing/race-event-card";
 import { LocationValue } from "@/components/party/location-value";
+import { AttendeeNote } from "@/components/party/attendee-note";
 import { PartyRegistration } from "@/components/party/party-registration";
 import { PartyStatusBadges } from "@/components/party/party-status-badges";
 import { SubPartyList } from "@/components/party/sub-party-list";
@@ -171,8 +172,9 @@ export default async function PartyDetailPage({ params }: PageProps<"/party/[id]
             )}
           </header>
           {party.registration && (
-            <div className="col-span-4 md:col-span-8 lg:col-span-4">
+            <div className="col-span-4 flex min-w-0 flex-col gap-8 md:col-span-8 lg:col-span-4">
               <PartyRegistration partyId={party.id} summary={party.registration} member={memberRegistration} />
+              {memberRegistration?.attendeeNote && <AttendeeNote note={memberRegistration.attendeeNote} />}
             </div>
           )}
         </EditorialGrid>

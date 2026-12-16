@@ -137,7 +137,12 @@ export type MemberRegistrationView = RegistrationSummary & {
   subParties: SubPartyRegistrationView[];
   /** Race sign-ups under this party that leaving it cancels (the backend counts them). */
   raceEntriesToCancel: number;
+  /** The party's message for who attended (spec party-attendee-note); null or missing = nothing to show. */
+  attendeeNote?: AttendeeNote | null;
 };
+
+/** `locked`: there is one, but the member is not marked as attended. "" = that part is not set. */
+export type AttendeeNote = { locked: true } | { locked: false; message: string; linkUrl: string; password: string };
 
 export type VideoSubmissionStatus = "pending" | "accepted" | "rejected";
 

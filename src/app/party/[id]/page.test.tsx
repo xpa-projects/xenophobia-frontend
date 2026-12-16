@@ -357,6 +357,73 @@ describe("party registration block", () => {
   });
 });
 
+describe("attendee note (spec party-attendee-note)", () => {
+  const summary = { status: "closed", deadline: null, count: 1, paused: false } as const;
+  const withNote = (attendeeNote: MemberRegistrationView["attendeeNote"]) =>
+    mockedFetchMemberRegistration.mockResolvedValue({
+      ...summary,
+      registered: true,
+      blockedBy: "closed",
+      participants: [],
+      subParties: [],
+      raceEntriesToCancel: 0,
+      attendeeNote,
+    });
+  const note = () => screen.getByRole("region", { name: "活動訊息" });
+
+  beforeEach(() => {
+    mockedFetchPartyDetail.mockReset().mockResolvedValue({ ...party, subParties: [], registration: summary });
+    mockedFetchMemberRegistration.mockReset();
+  });
+
+  it("shows an attendee the message and the link, and the password only as a copy button", async () => {
+    withNote({
+      locked: false,
+      message: "照片在這\n慢慢看",
+      linkUrl: "https://photos.example.com/a",
+      password: "xpa2026",
+    });
+    await renderPage();
+
+    expect(note()).toHaveAttribute("id", "attendee-note");
+    expect(note()).toHaveTextContent("照片在這慢慢看");
+    expect(note().querySelector("br")).toBeInTheDocument();
+    const link = within(note()).getByRole("link");
+    expect(link).toHaveAttribute("href", "https://photos.example.com/a");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(note()).not.toHaveTextContent("xpa2026");
+    expect(within(note()).getByRole("button", { name: "複製密碼" })).toBeInTheDocument();
+  });
+
+  it("leaves out what is not set", async () => {
+    withNote({ locked: false, message: "", linkUrl: "https://photos.example.com/a", password: "" });
+    await renderPage();
+
+    expect(within(note()).getByRole("link")).toBeInTheDocument();
+    expect(within(note()).queryByText("密碼")).not.toBeInTheDocument();
+    expect(within(note()).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("tells a registered member who was not marked only that there is one", async () => {
+    withNote({ locked: true });
+    await renderPage();
+
+    expect(note()).toHaveTextContent("到場的會員可以查看活動訊息");
+    expect(within(note()).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["there is none", () => withNote(null)],
+    ["an older backend says nothing", () => withNote(undefined)],
+    ["nobody is signed in", () => mockedFetchMemberRegistration.mockResolvedValue(null)],
+  ])("shows nothing when %s", async (_, arrange) => {
+    arrange();
+    await renderPage();
+
+    expect(screen.queryByText(/活動訊息/)).not.toBeInTheDocument();
+  });
+});
+
 describe("sub-party registration", () => {
   const openSummary = { status: "open", deadline: null, count: 3, paused: false } as const;
   const subParty = {
