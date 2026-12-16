@@ -49,6 +49,7 @@ npm run dev                  # http://localhost:3000
 | `npm run format` | Prettier 格式化（只會動到你改過、還沒格式化的地方） |
 | `npm test` | 單元與元件測試，例如 `npm test -- countdown` 只跑單一檔案 |
 | `npm run test:watch` | 測試（監看模式） |
+| `npm run app:icons` | 從 logo 重新產生安裝圖示（`public/app-icons/`），並更新離線頁的 logo 與 `sw.js` 的版本。換 logo 或改 `public/offline.html` 之後要跑 |
 | `npm run check:content` | 依頁面列出還沒提供內容的位置（placeholder），只要還有一處就以非 0 結束，可當作上線前檢查 |
 | `npm audit --omit=dev` | 檢查正式依賴的漏洞，必須維持 0 |
 

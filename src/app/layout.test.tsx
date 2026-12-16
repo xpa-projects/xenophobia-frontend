@@ -25,7 +25,7 @@ jest.mock("@/lib/public-content-client", () => ({
   fetchLegalDocument: () => Promise.resolve(null),
 }));
 
-import RootLayout, { generateMetadata } from "./layout";
+import RootLayout, { generateMetadata, viewport } from "./layout";
 
 const page = async () =>
   renderToString(await RootLayout({ children: <main />, params: Promise.resolve({}) } as LayoutProps<"/">));
@@ -59,6 +59,13 @@ describe("RootLayout", () => {
       expect(metadata.title).toEqual({ default: "XenoPhobiA | Official Site", template: "%s | XenoPhobiA" });
       expect(metadata.openGraph).toMatchObject({ siteName: "XenoPhobiA", locale: "zh_TW", url: "/" });
       expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
+    });
+
+    it("names the installed site XPA with its own icon on an iPhone (spec site-pwa)", async () => {
+      const metadata = await generateMetadata();
+      expect(metadata.appleWebApp).toMatchObject({ capable: true, title: "XPA" });
+      expect(metadata.icons).toMatchObject({ apple: { url: "/app-icons/apple-icon-180.png", sizes: "180x180" } });
+      expect(viewport.themeColor).toBe("#09090b");
     });
 
     it("uses local development's address without SITE_URL", async () => {

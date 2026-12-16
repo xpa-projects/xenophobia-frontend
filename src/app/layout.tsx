@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google";
 import { ConsoleGreeting } from "@/components/easter-eggs/console-greeting";
 import { LegalDialog } from "@/components/legal/legal-dialog";
@@ -14,8 +14,10 @@ import {
   fetchMemberPendingSummary,
   fetchMemberQueueStatus,
 } from "@/lib/member-session";
+import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
 import { QueueIndicator } from "@/components/queue/queue-indicator";
 import { NewsReminder } from "@/components/news/news-reminder";
+import { APP_BACKGROUND, APP_SHORT_NAME } from "@/lib/app-identity";
 import { HOME_TITLE, pageMetadata } from "@/lib/page-metadata";
 import { fetchAboutContent, fetchLegalDocument } from "@/lib/public-content-client";
 import { siteUrl } from "@/lib/site-url";
@@ -56,9 +58,15 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: HOME_TITLE, template: "%s | XenoPhobiA" },
     icons: {
       icon: "/brand/xpa-logo.png",
+      apple: { url: "/app-icons/apple-icon-180.png", sizes: "180x180" },
     },
+    // Added to an iPhone's home screen (spec site-pwa); the rest is in app/manifest.ts.
+    appleWebApp: { capable: true, title: APP_SHORT_NAME, statusBarStyle: "black" },
   };
 }
+
+/** The browser and the installed site paint their own bars in the page's background (spec site-pwa). */
+export const viewport: Viewport = { themeColor: APP_BACKGROUND };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Header and footer must not take the whole site down with the backend; pages that
@@ -120,6 +128,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <BackToTop />
         <MobileTabBar memberIceCreams={pending.iceCreams} />
         <ConsoleGreeting />
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

@@ -10,6 +10,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "check:content": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-content.mjs",
+    "app:icons": "node scripts/make-app-icons.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {
