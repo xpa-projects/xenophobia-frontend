@@ -11,6 +11,7 @@ import type { RaceEventActionState, RaceEventOptions } from "@/types/race-event"
 import { entryLabel, type EntryCard } from "@/utils/race-event";
 import { ProfilePreview } from "./profile-preview";
 import { ServerBookings } from "./server-bookings";
+import { WelcomePreview } from "./welcome-preview";
 
 /**
  * Racing event forms: <form action> with useActionState, so they work without JavaScript. Actions arrive bound
@@ -425,32 +426,36 @@ export function RaceEventPartyForm({
   );
 }
 
-/** The welcome message drivers read in the game chat on joining; blank = none (spec race-server-chat). */
-function WelcomeSelect({
-  id,
-  templates,
-  defaultValue,
-  error,
-}: {
+interface WelcomeSelectProps {
   id: string;
   templates: RaceEventOptions["welcomeTemplates"];
   defaultValue: string;
   error?: string;
-}) {
+}
+
+/** The welcome message drivers read in the game chat on joining; blank = none (spec race-server-chat). */
+function WelcomeSelect(props: WelcomeSelectProps) {
+  // React resets the form after an answer to the first default; a new one brings back what was sent, preview too.
+  return <WelcomeSelectWithPreview key={props.defaultValue} {...props} />;
+}
+
+function WelcomeSelectWithPreview({ id, templates, defaultValue, error }: WelcomeSelectProps) {
+  const [selectedId, setSelectedId] = useState(defaultValue);
+  const hydrated = useHydrated();
   return (
     <>
       <SelectField
-        // React resets the form after an answer to the first default; a new one brings back what was sent.
-        key={defaultValue}
         id={id}
         name="welcomeTemplateId"
         label="歡迎訊息"
         placeholder="不顯示"
         options={templates.map((template) => ({ value: template.id, label: template.name }))}
         defaultValue={defaultValue}
+        onChange={(event) => setSelectedId(event.target.value)}
         error={error}
       />
       <p className="mt-2 text-caption text-ink-muted">車手進場時在遊戲聊天看到的文字，開服前都可以改選。</p>
+      <WelcomePreview template={templates.find((item) => item.id === selectedId) ?? null} hydrated={hydrated} />
     </>
   );
 }

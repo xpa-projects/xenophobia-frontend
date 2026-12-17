@@ -154,8 +154,8 @@ export interface RaceEventOptions {
   servers: { id: string; name: string; maxClients: number; bookings: ServerBooking[] }[];
   /** Every games party an event may be put under, newest first. */
   parties: { id: string; title: string; startDate: string }[];
-  /** The welcome messages an event may show, and the one new events take. */
-  welcomeTemplates: { id: string; name: string }[];
+  /** The welcome messages an event may show (one chat message per line), and the one new events take. */
+  welcomeTemplates: { id: string; name: string; lines: string[] }[];
   defaultWelcomeTemplateId: string | null;
 }
 

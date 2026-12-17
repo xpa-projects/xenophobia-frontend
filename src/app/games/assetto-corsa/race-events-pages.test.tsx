@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { fireEvent, cleanup, render, screen, within } from "@testing-library/react";
 import AssettoCorsaPage from "./page";
 import NewRaceEventPage from "./new/page";
 import RaceEventPage, { generateMetadata as raceEventMetadata } from "./events/[id]/page";
@@ -685,7 +685,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
           { id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" },
           { id: "later", title: "11/22 賽車夜", startDate: "" },
         ],
-        welcomeTemplates: [{ id: "winter", name: "冬季盃" }],
+        welcomeTemplates: [{ id: "winter", name: "冬季盃", lines: ["冬季盃第 3 站"] }],
         defaultWelcomeTemplateId: null,
       },
     });
@@ -706,6 +706,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
     const welcome = within(manage).getByRole("combobox", { name: "歡迎訊息" });
     expect(welcome).toHaveValue("");
     expect(within(welcome).getByRole("option", { name: "冬季盃" })).toBeInTheDocument();
+    fireEvent.change(welcome, { target: { value: "winter" } });
+    expect(within(manage).getByRole("list", { name: "歡迎訊息預覽" })).toHaveTextContent("冬季盃第 3 站");
     expect(within(manage).getByRole("button", { name: "更改歡迎訊息" })).toBeInTheDocument();
   });
 

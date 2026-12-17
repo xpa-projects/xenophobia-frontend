@@ -41,8 +41,8 @@ const rules: RaceRules = {
 
 const options: RaceEventOptions = {
   welcomeTemplates: [
-    { id: "usual", name: "一般" },
-    { id: "winter", name: "冬季盃" },
+    { id: "usual", name: "一般", lines: ["歡迎來到 XPA", "祝比賽順利"] },
+    { id: "winter", name: "冬季盃", lines: ["冬季盃第 3 站"] },
   ],
   defaultWelcomeTemplateId: "usual",
   parties: [{ id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" }],
@@ -116,6 +116,22 @@ describe("CreateRaceEventForm", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "伺服器" })).toHaveAccessibleDescription(message));
     // None was picked on purpose: the default does not come back.
     expect(screen.getByRole("combobox", { name: "歡迎訊息" })).toHaveValue("");
+    expect(screen.getByText("車手進場時不會看到歡迎訊息。")).toBeInTheDocument();
+  });
+
+  it("previews the chosen welcome message line by line", () => {
+    render(<CreateRaceEventForm action={action} options={options} />);
+    const lines = () =>
+      within(screen.getByRole("list", { name: "歡迎訊息預覽" }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    expect(lines()).toEqual(["歡迎來到 XPA", "祝比賽順利"]);
+    const welcome = screen.getByRole("combobox", { name: "歡迎訊息" });
+    fireEvent.change(welcome, { target: { value: "winter" } });
+    expect(lines()).toEqual(["冬季盃第 3 站"]);
+    fireEvent.change(welcome, { target: { value: "" } });
+    expect(screen.queryByRole("list", { name: "歡迎訊息預覽" })).not.toBeInTheDocument();
+    expect(screen.getByText("車手進場時不會看到歡迎訊息。")).toBeInTheDocument();
   });
 
   it("starts with the default welcome message and offers every one and none", () => {
@@ -158,6 +174,7 @@ describe("CreateRaceEventForm", () => {
   it("without JavaScript, lists every server's bookings and says the preview needs it", () => {
     const html = renderToString(<CreateRaceEventForm action={action} options={options} />);
     expect(html).toContain("啟用 JavaScript 才能預覽設定檔。");
+    expect(html).toContain("啟用 JavaScript 才能預覽歡迎訊息。");
     expect(html).toContain("AC #1 已排的賽事");
     expect(html).toContain("AC #2 已排的賽事");
   });
