@@ -148,6 +148,21 @@ describe("CreateRaceEventForm", () => {
     expect(screen.getByRole("combobox", { name: "歡迎訊息" })).toHaveValue("");
   });
 
+  it("asks for both times only for a time attack", () => {
+    const timed = { ...options.profiles[0], id: "timed", name: "計時", timeAttack: true };
+    render(<CreateRaceEventForm action={action} options={{ ...options, profiles: [...options.profiles, timed] }} />);
+    const profile = screen.getByRole("combobox", { name: "設定檔" });
+    const tagOf = (label: string) => screen.getByText(label).nextElementSibling;
+    for (const label of ["開始時間", "結束時間（計時賽）"]) {
+      fireEvent.change(profile, { target: { value: "timed" } });
+      expect(screen.getByLabelText(label)).toBeRequired();
+      expect(tagOf(label)).toHaveTextContent("必填");
+      fireEvent.change(profile, { target: { value: "sprint" } });
+      expect(screen.getByLabelText(label)).not.toBeRequired();
+      expect(tagOf(label)).toHaveTextContent("選填");
+    }
+  });
+
   it("says what is missing for a profile that cannot open", () => {
     render(<CreateRaceEventForm action={action} options={options} />);
     fireEvent.change(screen.getByRole("combobox", { name: "設定檔" }), { target: { value: "gone" } });

@@ -48,6 +48,8 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
   const pick = (change: { profileId?: string; serverId?: string }) =>
     setPicked({ ...current, profileId, serverId, ...change });
   const profile = options.profiles.find((item) => item.id === profileId) ?? null;
+  // The backend needs both times for a time attack; the tags follow the chosen profile.
+  const timed = profile?.timeAttack ?? false;
 
   return (
     <form
@@ -136,6 +138,7 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
           name="startsAt"
           label="開始時間"
           type="datetime-local"
+          required={timed}
           defaultValue={values.startsAt}
           error={state.fields?.startsAt}
         />
@@ -146,6 +149,7 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
           name="endsAt"
           label="結束時間（計時賽）"
           type="datetime-local"
+          required={timed}
           defaultValue={values.endsAt}
           error={state.fields?.endsAt}
         />
