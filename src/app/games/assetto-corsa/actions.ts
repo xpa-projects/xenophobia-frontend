@@ -58,6 +58,8 @@ export async function createRaceEventAction(_: RaceEventActionState, form: FormD
     ...(text("startsAt") ? { startsAt: text("startsAt") } : {}),
     ...(text("endsAt") ? { endsAt: text("endsAt") } : {}),
     ...(text("partyId") ? { partyId: text("partyId") } : {}),
+    // Always sent: omitted would mean the default message, while blank means none.
+    welcomeTemplateId: text("welcomeTemplateId") || null,
   };
   const response = await send(BASE, { method: "POST", body: JSON.stringify(body) });
   if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
@@ -159,6 +161,22 @@ export async function setRaceEventPartyAction(
   const { registered } = (await response.json()) as { registered: number };
   refresh(id);
   return { ok: true, message: registered > 0 ? `已更改所屬派對，並幫 ${registered} 位車手報名派對` : "已更改所屬派對" };
+}
+
+/** Another welcome message, or none, before the server starts (spec race-server-chat). */
+export async function setRaceEventWelcomeAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/welcome`, {
+    method: "PUT",
+    body: JSON.stringify({ welcomeTemplateId: String(form.get("welcomeTemplateId") ?? "") || null }),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: "已更改歡迎訊息" };
 }
 
 const entryPath = (id: string, entryId: string) =>

@@ -32,12 +32,19 @@ const rules: RaceEventDetail["rules"] = {
     resultScreenSeconds: 60,
     startRule: "drivethrough",
     allowedTyresOut: 2,
-    penalties: { kick: true, money: false },
+    penalties: { items: [], kick: true, massAccidentVsc: false, money: false },
     points: { table: [25, 18, 15], poleBonus: 1 },
   },
   track: { folder: "ks_vallelunga", layout: "club_circuit", name: "Vallelunga Club" },
   cars: [],
-  labels: { abs: "依車種原廠", tc: "禁用", grip: "Fast（一開始就很抓地）", startRule: "進站通過", weathers: ["晴朗"] },
+  labels: {
+    abs: "依車種原廠",
+    tc: "禁用",
+    grip: "Fast（一開始就很抓地）",
+    startRule: "進站通過",
+    weathers: ["晴朗"],
+    penalties: [{ label: "自動判罰", value: "由管理員賽後判罰" }],
+  },
 };
 
 describe("ruleGroups", () => {
@@ -47,13 +54,14 @@ describe("ruleGroups", () => {
       ["賽程", ["賽道", "節次", "遊戲時間", "起步規則"]],
       ["輔助", ["ABS", "循跡控制", "車身穩定", "自動離合", "輪胎預熱"]],
       ["賽道條件", ["抓地力", "天氣", "損壞", "輪胎耗損", "油耗"]],
-      ["計分與判罰", ["積分", "判罰外掛", "可出界輪數", "設定檔"]],
+      ["計分與判罰", ["積分", "自動判罰", "金錢系統", "可出界輪數", "設定檔"]],
     ]);
     const value = (label: string) => groups.flatMap((group) => group.rows).find((row) => row.label === label)?.value;
     expect(value("節次")).toBe("排位 15 分鐘・正賽 12 圈");
     expect(value("天氣")).toBe("晴朗 22°C");
     expect(value("積分")).toBe("25, 18, 15（桿位 +1）");
-    expect(value("判罰外掛")).toBe("可以踢人・金錢系統關閉");
+    expect(value("自動判罰")).toBe("由管理員賽後判罰");
+    expect(value("金錢系統")).toBe("關閉");
     expect(value("設定檔")).toBe("單場短賽");
   });
 

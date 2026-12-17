@@ -1,5 +1,5 @@
 import type { DriverLooks } from "./race-driver";
-import type { ProfileParams } from "./race-profile";
+import type { ProfileParams, RuleLabels } from "./race-profile";
 
 /** Racing events as the backend sends them (spec race-events). The site only shows them. */
 
@@ -46,9 +46,7 @@ export interface RaceRules {
   params: ProfileParams;
   track: { folder: string; layout: string; name: string };
   cars: RuleCar[];
-  /** The chosen options' Chinese names, from the backend (one per weather). */
-  /** `bopTable`: the BOP table the cars were read from (跟著賽道, 通用組 or a track). */
-  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[]; bopTable?: string };
+  labels: RuleLabels;
 }
 
 export interface RaceEventDetail extends RaceEventSummary {
@@ -120,7 +118,22 @@ export interface RaceEventDetail extends RaceEventSummary {
     join: { address: string; httpPort: number; password: string; link: string } | null;
     /** A signed-in member not on the event's party: sign up there first (the backend decides). */
     partyRequired: boolean;
+    /** The welcome message drivers read on joining; managers only, null = none shown. */
+    welcomeTemplate: { id: string; name: string } | null;
+    /** The game chat's password, slots and commands: the host's and this start's chat admins' only. */
+    chatAdmin: ChatAdminView | null;
   };
+}
+
+/** A chat admin's part of an event (spec race-server-chat); every text is the backend's. */
+export interface ChatAdminView {
+  /** Null while there is none to show; `note` says why. */
+  password: string | null;
+  note: string | null;
+  /** The slot numbers the commands take; null for a timed event (`slotsNote` says why) or without a password. */
+  slots: { slot: number; nickname: string }[] | null;
+  slotsNote: string | null;
+  guide: { commands: { command: string; description: string }[]; notes: string[] };
 }
 
 export interface RaceEventSkin {
@@ -141,6 +154,9 @@ export interface RaceEventOptions {
   servers: { id: string; name: string; maxClients: number; bookings: ServerBooking[] }[];
   /** Every games party an event may be put under, newest first. */
   parties: { id: string; title: string; startDate: string }[];
+  /** The welcome messages an event may show, and the one new events take. */
+  welcomeTemplates: { id: string; name: string }[];
+  defaultWelcomeTemplateId: string | null;
 }
 
 /** What a profile would open as now (spec race-events「開設賽事頁的設定檔預覽」); rules null = content missing. */

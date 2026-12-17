@@ -1,5 +1,12 @@
 import type { ProfileDefaults } from "@/types/race-profile";
-import { formFieldErrors, formValues, profileFormValues, profilePayload, rowPicture } from "./race-profile-form";
+import {
+  boundaryNotes,
+  formFieldErrors,
+  formValues,
+  profileFormValues,
+  profilePayload,
+  rowPicture,
+} from "./race-profile-form";
 
 const defaults: ProfileDefaults = {
   sessions: {
@@ -20,11 +27,51 @@ const defaults: ProfileDefaults = {
   resultScreenSeconds: 60,
   startRule: "drivethrough",
   allowedTyresOut: 2,
-  penalties: { kick: false, money: false },
+  penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
   points: { table: [25, 18, 15], poleBonus: 1 },
 };
 
 const CARS = ["bayro", "mx5", "lux"];
+
+describe("penalties", () => {
+  const ITEMS = [
+    { code: "track_boundary_cut", label: "切出賽道邊界", kicks: false, needsTrackBoundary: true, hint: null },
+    { code: "max_collisions", label: "碰撞累計過多", kicks: true, needsTrackBoundary: false, hint: null },
+  ];
+  const spa = {
+    id: "spa",
+    name: "Spa",
+    folder: "spa",
+    layout: "",
+    boundaries: [
+      { server: "AC #1", pit: "yes" as const, track: "yes" as const },
+      { server: "AC #2", pit: "yes" as const, track: "no" as const },
+      { server: "AC #3", pit: "no" as const, track: "unreadable" as const },
+    ],
+  };
+
+  it("goes through the form and back, one box per item", () => {
+    const on = { items: ["max_collisions"], kick: true, massAccidentVsc: true, money: false };
+    const values = profileFormValues({ ...defaults, penalties: on });
+    expect(values).toMatchObject({ "penalties.item.max_collisions": "on", "penalties.massAccidentVsc": "on" });
+    expect(profilePayload(values, CARS).payload.penalties).toEqual(on);
+    expect(profilePayload(profileFormValues(defaults), CARS).payload.penalties).toEqual(defaults.penalties);
+    expect(formFieldErrors({ "penalties.items.1": "沒有這個判罰項目" }, [])).toEqual({
+      "penalties.items": "沒有這個判罰項目",
+    });
+  });
+
+  it("reminds of missing boundaries only for what is switched on, never for unreadable data", () => {
+    expect(boundaryNotes(spa, [], ITEMS)).toEqual([]);
+    expect(boundaryNotes(undefined, ["max_collisions"], ITEMS)).toEqual([]);
+    const noPit = "Spa 在 AC #3 沒有維修區邊界，不能在那裡開設這份設定檔的正賽。";
+    expect(boundaryNotes(spa, ["max_collisions"], ITEMS)).toEqual([noPit]);
+    expect(boundaryNotes(spa, ["track_boundary_cut"], ITEMS)).toEqual([
+      noPit,
+      "Spa 在 AC #2 沒有賽道邊界，「切出賽道邊界」在那裡不會生效。",
+    ]);
+  });
+});
 
 describe("profileFormValues", () => {
   it("turns a template into form fields, sessions and boxes included", () => {

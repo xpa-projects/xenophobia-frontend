@@ -12,7 +12,13 @@ jest.mock("next/headers", () => ({
 jest.mock("next/navigation", () => ({ redirect: (path: string) => mockRedirect(path) }));
 jest.mock("next/cache", () => ({ revalidatePath: (path: string) => mockRevalidate(path) }));
 
-import { addRaceEntryAction, assignRaceEntryAction, unassignRaceEntryAction } from "./actions";
+import {
+  addRaceEntryAction,
+  assignRaceEntryAction,
+  createRaceEventAction,
+  setRaceEventWelcomeAction,
+  unassignRaceEntryAction,
+} from "./actions";
 
 function respond(status: number, body: unknown = {}) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -34,6 +40,34 @@ const sentBody = () => JSON.parse(String(call()[1].body)) as Record<string, unkn
 beforeEach(() => {
   jest.clearAllMocks();
   cookieStore.get.mockReturnValue({ value: "member-token" });
+});
+
+describe("welcome message (spec race-server-chat)", () => {
+  it("opens with the picked message, and none as null so the default is not used", async () => {
+    respond(201, { id: "e9" });
+    await expect(createRaceEventAction({}, form({ title: "週五", welcomeTemplateId: "winter" }))).rejects.toThrow(
+      "REDIRECT",
+    );
+    expect(sentBody()).toMatchObject({ welcomeTemplateId: "winter" });
+    respond(201, { id: "e9" });
+    await expect(createRaceEventAction({}, form({ title: "週五", welcomeTemplateId: "" }))).rejects.toThrow("REDIRECT");
+    expect(sentBody().welcomeTemplateId).toBeNull();
+  });
+
+  it("changes it before the start, or shows why not", async () => {
+    respond(200);
+    expect(await setRaceEventWelcomeAction("e1", {}, form({ welcomeTemplateId: "" }))).toEqual({
+      ok: true,
+      message: "已更改歡迎訊息",
+    });
+    expect(call()[0]).toMatch(/\/api\/race-events\/e1\/manage\/welcome$/);
+    expect(call()[1].method).toBe("PUT");
+    expect(sentBody()).toEqual({ welcomeTemplateId: null });
+    respond(409, { message: "開服後不能再改歡迎訊息" });
+    expect((await setRaceEventWelcomeAction("e1", {}, form({ welcomeTemplateId: "winter" }))).message).toBe(
+      "開服後不能再改歡迎訊息",
+    );
+  });
 });
 
 describe("host assignment actions (spec race-events 指定與代報名的操作畫面)", () => {

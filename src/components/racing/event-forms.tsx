@@ -51,7 +51,7 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
   return (
     <form
       action={formAction}
-      className="grid gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:grid-rows-[repeat(9,auto)_1fr] lg:gap-x-12"
+      className="grid gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:grid-rows-[repeat(10,auto)_1fr] lg:gap-x-12"
     >
       <div className={leftColumn}>
         <FormField
@@ -82,7 +82,7 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
           error={state.fields?.profileId}
         />
       </div>
-      <div className="lg:col-start-2 lg:row-span-10 lg:row-start-1">
+      <div className="lg:col-start-2 lg:row-span-11 lg:row-start-1">
         <div className="lg:sticky lg:top-24">
           <ProfilePreview profile={profile} hydrated={hydrated} />
         </div>
@@ -117,6 +117,14 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
           error={state.fields?.partyId}
         />
         <p className="mt-2 text-caption text-ink-muted">屬於派對的賽事只有報名派對的會員能報名，包含開場者自己。</p>
+      </div>
+      <div className={leftColumn}>
+        <WelcomeSelect
+          id="event-welcome"
+          templates={options.welcomeTemplates}
+          defaultValue={values.welcomeTemplateId ?? options.defaultWelcomeTemplateId ?? ""}
+          error={state.fields?.welcomeTemplateId}
+        />
       </div>
       <p className={cn(leftColumn, "text-caption text-ink-muted")}>
         計時賽（只有練習節的設定檔）要填開始與結束時間；正賽的開始時間選填，填了才會檢查伺服器時段。
@@ -411,6 +419,65 @@ export function RaceEventPartyForm({
       <p className="text-caption text-ink-muted">換到另一個派對時，名單上還沒報名那個派對的車手會由系統幫他們報名。</p>
       <button type="submit" disabled={pending} className={secondaryButton}>
         {pending ? "處理中…" : "更改所屬派對"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** The welcome message drivers read in the game chat on joining; blank = none (spec race-server-chat). */
+function WelcomeSelect({
+  id,
+  templates,
+  defaultValue,
+  error,
+}: {
+  id: string;
+  templates: RaceEventOptions["welcomeTemplates"];
+  defaultValue: string;
+  error?: string;
+}) {
+  return (
+    <>
+      <SelectField
+        // React resets the form after an answer to the first default; a new one brings back what was sent.
+        key={defaultValue}
+        id={id}
+        name="welcomeTemplateId"
+        label="歡迎訊息"
+        placeholder="不顯示"
+        options={templates.map((template) => ({ value: template.id, label: template.name }))}
+        defaultValue={defaultValue}
+        error={error}
+      />
+      <p className="mt-2 text-caption text-ink-muted">車手進場時在遊戲聊天看到的文字，開服前都可以改選。</p>
+    </>
+  );
+}
+
+/** Picking another welcome message before the server starts (spec race-server-chat「每場挑選歡迎訊息」). */
+export function RaceEventWelcomeForm({
+  action,
+  templates,
+  currentId,
+}: {
+  action: EventFormAction;
+  templates: RaceEventOptions["welcomeTemplates"];
+  currentId: string | null;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4">
+      <div className="w-full">
+        <WelcomeSelect
+          id="event-welcome-change"
+          templates={templates}
+          defaultValue={state.values?.welcomeTemplateId ?? currentId ?? ""}
+          error={state.fields?.welcomeTemplateId}
+        />
+      </div>
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "更改歡迎訊息"}
       </button>
       <FormMessage state={state} />
     </form>

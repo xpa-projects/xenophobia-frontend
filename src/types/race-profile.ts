@@ -7,6 +7,37 @@ export interface Choice {
   label: string;
 }
 
+/** One penalty the form can switch on, with the facts its note is worded from. */
+export interface PenaltyItem {
+  code: string;
+  label: string;
+  /** Kicks instead of a drive-through while kicking is allowed. */
+  kicks: boolean;
+  needsTrackBoundary: boolean;
+  hint: string | null;
+}
+
+/** A track's boundary data on one AC server, for the form's reminder. */
+export interface TrackBoundary {
+  server: string;
+  pit: "yes" | "no" | "unreadable";
+  track: "yes" | "no" | "unreadable";
+}
+
+/** The chosen options' Chinese names and the penalty rules as rows, from the backend. */
+export interface RuleLabels {
+  abs: string;
+  tc: string;
+  grip: string;
+  startRule: string;
+  /** One per weather. */
+  weathers: string[];
+  /** The BOP table the cars were read from (跟著賽道, 通用組 or a track). */
+  bopTable?: string;
+  /** Empty for a time attack: penalties work in the race only. */
+  penalties?: { label: string; value: string }[];
+}
+
 export interface ProfileParams {
   schemaVersion: number;
   trackId: string;
@@ -38,7 +69,8 @@ export interface ProfileParams {
   resultScreenSeconds: number;
   startRule: string;
   allowedTyresOut: number;
-  penalties: { kick: boolean; money: boolean };
+  /** `items`: the switched-on penalty codes (spec race-profiles「判罰項目」). */
+  penalties: { items: string[]; kick: boolean; massAccidentVsc: boolean; money: boolean };
   points: { table: number[]; poleBonus: number } | null;
 }
 
@@ -50,7 +82,8 @@ export interface ProfileOptions {
   pointTables: { code: string; label: string; table: number[]; poleBonus: number }[];
   /** `pictureUrl`: the car's own image, else its first skin with a preview (the backend's choice); a media path. */
   cars: { id: string; name: string; folder: string; pictureUrl: string | null; skins: ProfileSkinOption[] }[];
-  tracks: { id: string; name: string; folder: string; layout: string }[];
+  tracks: { id: string; name: string; folder: string; layout: string; boundaries: TrackBoundary[] }[];
+  penaltyItems: PenaltyItem[];
   assistLevels: Choice[];
   gripPresets: Choice[];
   weathers: Choice[];
@@ -106,8 +139,7 @@ export interface RaceProfileDetail extends RaceProfileSummary {
   }[];
   /** `bopTrack`: the borrowed BOP table's track left the list (the track's own table is used). */
   missing: { track: boolean; carIds: string[]; bopTrack?: boolean };
-  /** The chosen options' Chinese names, from the backend (one per weather; `bopTable` the BOP table). */
-  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[]; bopTable?: string };
+  labels: RuleLabels;
 }
 
 /** What importing ini files gives the new profile page (spec race-profiles「新增設定檔頁的匯入」). */

@@ -51,7 +51,7 @@ const shortRace: ProfileDefaults = {
   resultScreenSeconds: 60,
   startRule: "drivethrough",
   allowedTyresOut: 2,
-  penalties: { kick: false, money: false },
+  penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
   points: { table: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], poleBonus: 0 },
 };
 
@@ -71,7 +71,19 @@ const options: ProfileOptions = {
       ],
     },
   ],
-  tracks: [{ id: "spa", name: "Spa", folder: "spa", layout: "" }],
+  tracks: [
+    {
+      id: "spa",
+      name: "Spa",
+      folder: "spa",
+      layout: "",
+      boundaries: [{ server: "AC #2", pit: "yes", track: "no" }],
+    },
+  ],
+  penaltyItems: [
+    { code: "track_boundary_cut", label: "切出賽道邊界", kicks: false, needsTrackBoundary: true, hint: null },
+    { code: "max_collisions", label: "碰撞累計過多", kicks: true, needsTrackBoundary: false, hint: null },
+  ],
   assistLevels: [
     { code: "off", label: "禁用" },
     { code: "factory", label: "依車種原廠" },
@@ -349,6 +361,50 @@ describe("ProfileForm", () => {
   });
 });
 
+describe("penalties on the form (spec race-profiles 設定檔表單的判罰區)", () => {
+  const renderForm = (extra: Partial<ProfileDefaults["penalties"]> = {}) =>
+    render(
+      <ProfileForm
+        action={jest.fn()}
+        options={options}
+        initial={profileFormValues(
+          { ...shortRace, trackId: "spa", penalties: { ...shortRace.penalties, ...extra } },
+          { name: "x" },
+        )}
+        submitLabel="儲存設定檔"
+      />,
+    );
+  const note = () => document.querySelector("[data-boundary-notes]");
+  const group = () => screen.getByRole("group", { name: "判罰" });
+
+  it("has every switch in one group, all off, saying the admins judge then and which ones kick", () => {
+    renderForm();
+    const boxes = within(group()).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(5);
+    for (const box of boxes) expect(box).not.toBeChecked();
+    expect(group()).toHaveTextContent("全部不勾＝由管理員賽後判罰");
+    expect(
+      within(group())
+        .getByRole("checkbox", { name: /碰撞累計過多/ })
+        .closest("li"),
+    ).toHaveTextContent("允許踢人時會踢出伺服器，否則是進站通過");
+  });
+
+  it("reminds of missing track boundaries once a penalty needs them, following the form", () => {
+    renderForm();
+    expect(note()).toBeNull();
+    fireEvent.click(within(group()).getByRole("checkbox", { name: /切出賽道邊界/ }));
+    expect(note()).toHaveTextContent("Spa 在 AC #2 沒有賽道邊界，「切出賽道邊界」在那裡不會生效。");
+    fireEvent.click(within(group()).getByRole("checkbox", { name: /切出賽道邊界/ }));
+    expect(note()).toBeNull();
+  });
+
+  it("shows the reminder from the server for a saved profile, without JavaScript", () => {
+    renderForm({ items: ["track_boundary_cut"] });
+    expect(note()).not.toBeNull();
+  });
+});
+
 describe("/games/assetto-corsa/profiles/[id]", () => {
   it("shows the real BOP with its source, and marks a car with none", async () => {
     (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: detail });
@@ -528,7 +584,8 @@ describe("profile page layout", () => {
     ["節次", "#profile-sessions"],
     ["輔助與損壞", "#profile-assists"],
     ["賽道與天氣", "#profile-conditions"],
-    ["規則與判罰", "#profile-race-rules"],
+    ["比賽規則", "#profile-race-rules"],
+    ["判罰", "#profile-penalties"],
     ["積分", "#profile-points"],
   ];
   const AFTER = [

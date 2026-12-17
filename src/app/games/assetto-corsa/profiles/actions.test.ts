@@ -75,6 +75,19 @@ describe("createRaceProfileAction", () => {
         { carId: "lux", maxCount: null, bop: { ballastKg: 10, restrictor: 5 } },
       ],
       sessions: { race: { laps: 12, minutes: null }, practice: null },
+      penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
+    });
+  });
+
+  it("sends the penalties switched on", async () => {
+    respond(201, { id: "p1" });
+    const ticked = filled({ "penalties.item.max_collisions": "on", "penalties.massAccidentVsc": "on" });
+    await expect(createRaceProfileAction({}, ticked)).rejects.toThrow("REDIRECT");
+    expect(sentBody().penalties).toEqual({
+      items: ["max_collisions"],
+      kick: false,
+      massAccidentVsc: true,
+      money: false,
     });
   });
 
@@ -176,7 +189,7 @@ describe("importRaceProfileAction", () => {
     resultScreenSeconds: 60,
     startRule: "locked",
     allowedTyresOut: 2,
-    penalties: { kick: false, money: false },
+    penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
     points: null,
   };
 

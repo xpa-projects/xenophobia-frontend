@@ -1,4 +1,4 @@
-import type { ProfileDefaults, ProfileParams } from "@/types/race-profile";
+import type { PenaltyItem, ProfileDefaults, ProfileOptions, ProfileParams } from "@/types/race-profile";
 
 /**
  * The racing profile form works without JavaScript, so it is flat named fields (spec race-profiles
@@ -10,6 +10,7 @@ import type { ProfileDefaults, ProfileParams } from "@/types/race-profile";
 export type ProfileFormValues = Record<string, string>;
 
 const CHECKED = "on";
+const PENALTY_PREFIX = "penalties.item.";
 const str = (value: number | null | undefined) => (value === null || value === undefined ? "" : String(value));
 const box = (on: boolean) => (on ? CHECKED : "");
 
@@ -55,11 +56,13 @@ export function profileFormValues(
     startRule: source.startRule,
     allowedTyresOut: str(source.allowedTyresOut),
     "penalties.kick": box(source.penalties.kick),
+    "penalties.massAccidentVsc": box(source.penalties.massAccidentVsc),
     "penalties.money": box(source.penalties.money),
     "points.enabled": box(!!source.points),
     "points.table": source.points ? source.points.table.join(",") : "",
     "points.poleBonus": str(source.points?.poleBonus ?? 0),
   };
+  for (const code of source.penalties.items) values[`${PENALTY_PREFIX}${code}`] = CHECKED;
   for (const car of source.cars ?? []) {
     values[`car.${car.carId}.selected`] = CHECKED;
     values[`car.${car.carId}.maxCount`] = str(car.maxCount);
@@ -89,12 +92,41 @@ function num(text: string | undefined): number | string | undefined {
 
 const on = (values: ProfileFormValues, name: string) => values[name] === CHECKED;
 
-/** A car's ticked skins (`car.<id>.skin.<skinId>`), in the form's order; none = any skin. */
-function tickedSkins(values: ProfileFormValues, carId: string): string[] {
-  const prefix = `car.${carId}.skin.`;
+/** The ticked boxes named `<prefix><id>`, as their ids in the form's order. */
+function ticked(values: ProfileFormValues, prefix: string): string[] {
   return Object.keys(values)
     .filter((name) => name.startsWith(prefix) && values[name] === CHECKED)
     .map((name) => name.slice(prefix.length));
+}
+
+/** The penalty items switched on, in the form's order. */
+export const tickedPenalties = (values: ProfileFormValues) => ticked(values, PENALTY_PREFIX);
+
+/**
+ * What the chosen track's missing boundary data means for the penalties switched on (spec race-profiles
+ * 「設定檔的邊界資料提醒」); none while every penalty is off. Wording only: the statuses are the backend's.
+ */
+export function boundaryNotes(
+  track: ProfileOptions["tracks"][number] | undefined,
+  codes: string[],
+  items: PenaltyItem[],
+): string[] {
+  if (!track || codes.length === 0) return [];
+  const lacking = (kind: "pit" | "track") =>
+    track.boundaries.filter((item) => item[kind] === "no").map((item) => item.server);
+  const noPit = lacking("pit");
+  const noTrack = lacking("track");
+  const affected = items.filter((item) => item.needsTrackBoundary && codes.includes(item.code));
+  return [
+    ...(noPit.length > 0
+      ? [`${track.name} 在 ${noPit.join("、")} 沒有維修區邊界，不能在那裡開設這份設定檔的正賽。`]
+      : []),
+    ...(noTrack.length > 0 && affected.length > 0
+      ? [
+          `${track.name} 在 ${noTrack.join("、")} 沒有賽道邊界，${affected.map((item) => `「${item.label}」`).join("、")}在那裡不會生效。`,
+        ]
+      : []),
+  ];
 }
 
 /**
@@ -119,7 +151,8 @@ export function profilePayload(values: ProfileFormValues, carIds: string[]) {
         carId: id,
         maxCount: num(values[`car.${id}.maxCount`]) ?? null,
         bop: ballastKg === undefined && restrictor === undefined ? null : { ballastKg, restrictor },
-        skinIds: tickedSkins(values, id),
+        // None ticked = any skin.
+        skinIds: ticked(values, `car.${id}.skin.`),
       };
     }),
     sessions: {
@@ -157,7 +190,12 @@ export function profilePayload(values: ProfileFormValues, carIds: string[]) {
     resultScreenSeconds: num(values.resultScreenSeconds),
     startRule: values.startRule ?? "",
     allowedTyresOut: num(values.allowedTyresOut),
-    penalties: { kick: on(values, "penalties.kick"), money: on(values, "penalties.money") },
+    penalties: {
+      items: tickedPenalties(values),
+      kick: on(values, "penalties.kick"),
+      massAccidentVsc: on(values, "penalties.massAccidentVsc"),
+      money: on(values, "penalties.money"),
+    },
     points: on(values, "points.enabled")
       ? {
           table:
@@ -192,6 +230,7 @@ export function formFieldErrors(fields: Record<string, string> | undefined, sent
     if (session) put(`${session[1]}.minutes`, message);
     else if (path.startsWith("sessions.race")) put("race.value", message);
     else if (path.startsWith("sessions.secondRace")) put("secondRace.positions", message);
+    else if (path.startsWith("penalties.items")) put("penalties.items", message);
     else if (path.startsWith("points.table")) put("points.table", message);
     else put(path, message);
   }

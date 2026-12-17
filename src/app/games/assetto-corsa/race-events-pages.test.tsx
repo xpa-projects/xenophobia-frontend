@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import AssettoCorsaPage from "./page";
 import NewRaceEventPage from "./new/page";
 import RaceEventPage, { generateMetadata as raceEventMetadata } from "./events/[id]/page";
@@ -37,6 +37,7 @@ jest.mock("@/app/games/assetto-corsa/actions", () => {
     extendRaceEventAction: action(),
     reapplyRaceEventProfileAction: action(),
     setRaceEventPartyAction: action(),
+    setRaceEventWelcomeAction: action(),
     assignRaceEntryAction: action(),
     unassignRaceEntryAction: action(),
     addRaceEntryAction: action(),
@@ -82,7 +83,7 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
       resultScreenSeconds: 60,
       startRule: "drivethrough",
       allowedTyresOut: 2,
-      penalties: { kick: false, money: false },
+      penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
       points: null,
     },
     track: { folder: "ks_vallelunga", layout: "club_circuit", name: "Vallelunga Club" },
@@ -152,7 +153,15 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
     track: { name: "Vallelunga Club", download: null },
     cars: [{ carId: "mx5", name: "Mazda MX-5 Cup", download: { url: "https://example.com/mx5.zip" } }],
   },
-  viewer: { entry: null, canManage: false, profileId: null, join: null, partyRequired: false },
+  viewer: {
+    entry: null,
+    canManage: false,
+    profileId: null,
+    join: null,
+    partyRequired: false,
+    welcomeTemplate: null,
+    chatAdmin: null,
+  },
   ...extra,
 });
 
@@ -184,7 +193,13 @@ describe("racing guide buttons (spec member-guides 功能旁的說明)", () => {
   const eventPage = () => RaceEventPage({ params: Promise.resolve({ id: "e1" }) });
   const okOptions = {
     status: "ok",
-    data: { profiles: [], servers: [{ id: "ac", name: "AC #1", maxClients: 12 }], parties: [] },
+    data: {
+      profiles: [],
+      servers: [{ id: "ac", name: "AC #1", maxClients: 12 }],
+      parties: [],
+      welcomeTemplates: [],
+      defaultWelcomeTemplateId: null,
+    },
   };
 
   it("puts 「怎麼參加？」 in the events list header once 參加賽車 is published", async () => {
@@ -220,7 +235,17 @@ describe("racing guide buttons (spec member-guides 功能旁的說明)", () => {
     expect(fetchGuide).not.toHaveBeenCalledWith("race-host");
     unmount();
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
-      detail({ viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false } }),
+      detail({
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: "p1",
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
+      }),
     );
     (fetchRaceEventOptions as jest.Mock).mockResolvedValue(okOptions);
     render(await eventPage());
@@ -230,7 +255,17 @@ describe("racing guide buttons (spec member-guides 功能旁的說明)", () => {
 
   it("hides both while unpublished, the features unchanged", async () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
-      detail({ viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false } }),
+      detail({
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: "p1",
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
+      }),
     );
     (fetchRaceEventOptions as jest.Mock).mockResolvedValue(okOptions);
     render(await eventPage());
@@ -312,6 +347,8 @@ describe("/games/assetto-corsa/new", () => {
         profiles: [{ id: "p1", name: "單場短賽", visibility: "shared", trackName: "Spa", timeAttack: false }],
         servers: [{ id: "ac", name: "AC #1", maxClients: 12 }],
         parties: [{ id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" }],
+        welcomeTemplates: [],
+        defaultWelcomeTemplateId: null,
       },
     });
     render(await NewRaceEventPage());
@@ -391,6 +428,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
           canManage: false,
           profileId: null,
           partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
           join: {
             address: "ac.example.com",
             httpPort: 8081,
@@ -421,6 +460,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
           canManage: false,
           profileId: null,
           partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
           join: {
             address: "ac.example.com",
             httpPort: 8081,
@@ -620,7 +661,15 @@ describe("/games/assetto-corsa/events/[id]", () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
         status: "locked",
-        viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false },
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: "p1",
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
       }),
     );
     (fetchRaceEventOptions as jest.Mock).mockResolvedValue({
@@ -636,6 +685,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
           { id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" },
           { id: "later", title: "11/22 賽車夜", startDate: "" },
         ],
+        welcomeTemplates: [{ id: "winter", name: "冬季盃" }],
+        defaultWelcomeTemplateId: null,
       },
     });
     render(await page());
@@ -652,13 +703,88 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(party).toHaveValue("");
     expect(within(party).getByRole("option", { name: "11/22 賽車夜（日期待定）" })).toBeInTheDocument();
     expect(within(manage).getByRole("button", { name: "更改所屬派對" })).toBeInTheDocument();
+    const welcome = within(manage).getByRole("combobox", { name: "歡迎訊息" });
+    expect(welcome).toHaveValue("");
+    expect(within(welcome).getByRole("option", { name: "冬季盃" })).toBeInTheDocument();
+    expect(within(manage).getByRole("button", { name: "更改歡迎訊息" })).toBeInTheDocument();
+  });
+
+  describe("chat admins (spec race-server-chat)", () => {
+    const guide = {
+      commands: [{ command: "/kmr login <密碼>", description: "進入伺服器後先登入" }],
+      notes: ["那是遊戲伺服器的回應，不代表失敗。"],
+    };
+    const chat = (extra: object = {}) => ({
+      password: "Secret234567",
+      note: null,
+      slots: [
+        { slot: 0, nickname: "阿明" },
+        { slot: 1, nickname: "小華" },
+      ],
+      slotsNote: null,
+      guide,
+      ...extra,
+    });
+    const open = async (status: RaceEventDetail["status"], viewer: Partial<RaceEventDetail["viewer"]>) => {
+      const base = detail({ status });
+      (fetchRaceEvent as jest.Mock).mockResolvedValue({ ...base, viewer: { ...base.viewer, ...viewer } });
+      (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
+      render(await page());
+    };
+
+    it("tells the host how it works before the start, inside 管理", async () => {
+      const note = "密碼在開服後顯示，每次開服都會換一組。";
+      await open("registering", { canManage: true, chatAdmin: chat({ password: null, slots: null, note }) });
+      const region = within(screen.getByRole("region", { name: "管理" })).getByRole("region", {
+        name: "聊天室管理員",
+      });
+      expect(within(region).getByRole("note")).toHaveTextContent(note);
+      expect(within(region).getByText("/kmr login <密碼>")).toBeInTheDocument();
+      expect(within(region).getByText("那是遊戲伺服器的回應，不代表失敗。")).toBeInTheDocument();
+      expect(within(region).queryByText("聊天室密碼")).not.toBeInTheDocument();
+    });
+
+    it("gives a fixed chat admin the password and every slot number while running", async () => {
+      await open("running", { chatAdmin: chat() });
+      expect(screen.queryByRole("region", { name: "管理" })).not.toBeInTheDocument();
+      const region = screen.getByRole("region", { name: "聊天室管理員" });
+      expect(within(region).getByText("Secret234567")).toBeInTheDocument();
+      const slots = within(region).getByRole("list", { name: "格位號碼" });
+      expect(
+        within(slots)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual(["0：阿明", "1：小華"]);
+    });
+
+    it("says a timed event has no fixed slots", async () => {
+      await open("running", { chatAdmin: chat({ slots: null, slotsNote: "計時賽沒有固定的格位號碼。" }) });
+      expect(screen.getByText("計時賽沒有固定的格位號碼。")).toBeInTheDocument();
+    });
+
+    it("shows a host without Steam what to do, and other drivers nothing", async () => {
+      const note = "你還沒有綁定 Steam 帳號，要先綁定並重新開服才能登入。";
+      await open("running", { canManage: true, chatAdmin: chat({ password: null, slots: null, note }) });
+      expect(screen.getByText(note)).toBeInTheDocument();
+      cleanup();
+      await open("running", {});
+      expect(screen.queryByRole("region", { name: "聊天室管理員" })).not.toBeInTheDocument();
+    });
   });
 
   it("hides the reapply form once the server starts", async () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
         status: "running",
-        viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false },
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: "p1",
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
       }),
     );
     render(await page());
@@ -683,7 +809,15 @@ describe("/games/assetto-corsa/events/[id]", () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
         party: { id: "night", title: "11/8 賽車夜" },
-        viewer: { entry: null, canManage: false, profileId: null, join: null, partyRequired: true },
+        viewer: {
+          entry: null,
+          canManage: false,
+          profileId: null,
+          join: null,
+          partyRequired: true,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
       }),
     );
     render(await page());
@@ -701,7 +835,15 @@ describe("/games/assetto-corsa/events/[id]", () => {
         kind: "timed",
         status: "running",
         party: { id: "night", title: "11/8 賽車夜" },
-        viewer: { entry: null, canManage: false, profileId: null, join: null, partyRequired: true },
+        viewer: {
+          entry: null,
+          canManage: false,
+          profileId: null,
+          join: null,
+          partyRequired: true,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
       }),
     );
     render(await page());
@@ -735,6 +877,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
           profileId: null,
           join: null,
           partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
         },
       }),
     );
@@ -747,7 +891,17 @@ describe("/games/assetto-corsa/events/[id]", () => {
 
   it("gives the host 指定車, 解除指定 and 代報名 while registering, grouped by car", async () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
-      detail({ viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false } }),
+      detail({
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: "p1",
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
+      }),
     );
     (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "阿明" });
     render(await page());
@@ -766,7 +920,15 @@ describe("/games/assetto-corsa/events/[id]", () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
         status: "running",
-        viewer: { entry: null, canManage: true, profileId: null, join: null, partyRequired: false },
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: null,
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
       }),
     );
     render(await page());
@@ -815,6 +977,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
             canManage: true,
             profileId: null,
             partyRequired: false,
+            welcomeTemplate: null,
+            chatAdmin: null,
             join: { address: "ac.example.com", httpPort: 8081, password: "x", link: "acmanager://x" },
           },
         }),

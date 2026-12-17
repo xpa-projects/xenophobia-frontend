@@ -4,11 +4,18 @@ import { Check, ChevronDown } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
 import { CarThumb } from "@/components/racing/car-thumb";
+import { PenaltyFields } from "@/components/racing/penalty-fields";
 import { ProfilePageLayout, SECTION_SCROLL_MARGIN, type ProfileSection } from "@/components/racing/profile-layout";
 import { cn } from "@/lib/utils";
 import type { Choice, ProfileActionState, ProfileOptions } from "@/types/race-profile";
 import { mediaUrl } from "@/utils/media";
-import { rowPicture, type ProfileFormValues } from "@/utils/race-profile-form";
+import {
+  boundaryNotes,
+  formValues,
+  rowPicture,
+  tickedPenalties,
+  type ProfileFormValues,
+} from "@/utils/race-profile-form";
 
 export type ProfileFormAction = (state: ProfileActionState, form: FormData) => Promise<ProfileActionState>;
 
@@ -38,7 +45,8 @@ const GROUPS = {
   sessions: { id: "profile-sessions", label: "節次" },
   assists: { id: "profile-assists", label: "輔助與損壞" },
   conditions: { id: "profile-conditions", label: "賽道與天氣" },
-  rules: { id: "profile-race-rules", label: "規則與判罰" },
+  rules: { id: "profile-race-rules", label: "比賽規則" },
+  penalties: { id: "profile-penalties", label: "判罰" },
   points: { id: "profile-points", label: "積分" },
 } as const;
 
@@ -74,6 +82,15 @@ export function ProfileForm({
   };
   const values = state.values ?? initial;
   const errors = state.fields ?? {};
+  // What the boundary reminder follows: the track and the penalties picked since the last answer.
+  const [live, setLive] = useState<{ for: ProfileActionState; values: ProfileFormValues }>({ for: state, values });
+  const shown = live.for === state ? live.values : values;
+  const follow = (event: FormEvent<HTMLFormElement>) => {
+    const { name } = event.target as HTMLInputElement;
+    if (name === "trackId" || name.startsWith("penalties.item.")) {
+      setLive({ for: state, values: formValues(new FormData(event.currentTarget)) });
+    }
+  };
   const text = (name: string) => values[name] ?? "";
   const checked = (name: string) => values[name] === "on";
   const pointHint = options.pointTables.map((table) => `${table.label}：${table.table.join(",")}`).join("；");
@@ -97,7 +114,13 @@ export function ProfileForm({
           {section.content}
         </div>
       ))}
-      <form id={PROFILE_FORM_ID} action={formAction} onSubmit={guardSubmit} className="flex flex-col gap-10">
+      <form
+        id={PROFILE_FORM_ID}
+        action={formAction}
+        onSubmit={guardSubmit}
+        onChange={follow}
+        className="flex flex-col gap-10"
+      >
         <input type="hidden" name="carIds" value={options.cars.map((car) => car.id).join(",")} />
         {version !== undefined && <input type="hidden" name="version" value={version} />}
 
@@ -452,7 +475,7 @@ export function ProfileForm({
           </div>
         </Group>
 
-        <Group id={GROUPS.rules.id} title="規則與判罰">
+        <Group id={GROUPS.rules.id} title="比賽規則">
           <div className="grid gap-6 sm:grid-cols-3">
             <FormField
               id="profile-over-time"
@@ -500,14 +523,23 @@ export function ProfileForm({
               error={errors.allowedTyresOut}
             />
           </div>
-          <div className="flex flex-wrap gap-x-8 gap-y-3">
-            <CheckboxField id="profile-kick" name="penalties.kick" defaultChecked={checked("penalties.kick")}>
-              判罰外掛可以踢人
-            </CheckboxField>
-            <CheckboxField id="profile-money" name="penalties.money" defaultChecked={checked("penalties.money")}>
-              開啟判罰外掛的金錢系統
-            </CheckboxField>
-          </div>
+        </Group>
+
+        <Group
+          id={GROUPS.penalties.id}
+          title="判罰"
+          note="只在正賽生效：勾選的項目由判罰外掛在比賽中當場要求進站通過。全部不勾＝由管理員賽後判罰。"
+        >
+          <PenaltyFields
+            items={options.penaltyItems}
+            notes={boundaryNotes(
+              options.tracks.find((track) => track.id === shown.trackId),
+              tickedPenalties(shown),
+              options.penaltyItems,
+            )}
+            checked={checked}
+            error={errors["penalties.items"]}
+          />
         </Group>
 
         <Group id={GROUPS.points.id} title="積分" note="計時賽不計積分。">

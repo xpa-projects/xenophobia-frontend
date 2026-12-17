@@ -14,7 +14,7 @@ const rules: RaceRules = {
     timeOfDay: "14:00",
     timeMultiplier: 1,
     allowedTyresOut: 2,
-    penalties: { kick: false, money: false },
+    penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
     points: null,
   } as unknown as RaceRules["params"],
   track: { folder: "spa", layout: "", name: "Spa" },
@@ -29,10 +29,22 @@ const rules: RaceRules = {
       pictureUrl: null,
     },
   ],
-  labels: { abs: "依車種原廠", tc: "依車種原廠", grip: "Fast", startRule: "進站通過", weathers: ["晴朗"] },
+  labels: {
+    abs: "依車種原廠",
+    tc: "依車種原廠",
+    grip: "Fast",
+    startRule: "進站通過",
+    weathers: ["晴朗"],
+    penalties: [{ label: "自動判罰", value: "切出賽道邊界" }],
+  },
 };
 
 const options: RaceEventOptions = {
+  welcomeTemplates: [
+    { id: "usual", name: "一般" },
+    { id: "winter", name: "冬季盃" },
+  ],
+  defaultWelcomeTemplateId: "usual",
   parties: [{ id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" }],
   profiles: [
     {
@@ -88,6 +100,36 @@ describe("CreateRaceEventForm", () => {
     expect(within(bayro).getByRole("img", { name: "URD Bayro GT3" })).toBeInTheDocument();
     expect(within(cars).getByText("30 kg")).toBeInTheDocument();
     expect(within(cars).getByText("XPA 紅")).toBeInTheDocument();
+  });
+
+  it("previews the penalties and shows a server without pit boundaries beside the server", async () => {
+    const message = "Spa 在 AC #2 沒有維修區邊界，不能使用自動判罰";
+    const refuse = jest.fn().mockResolvedValue({
+      message,
+      fields: { serverId: message },
+      values: { profileId: "sprint", serverId: "ac2", welcomeTemplateId: "" },
+    });
+    render(<CreateRaceEventForm action={refuse} options={options} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "設定檔" }), { target: { value: "sprint" } });
+    expect(preview().getByText("切出賽道邊界")).toBeInTheDocument();
+    fireEvent.submit(screen.getByRole("button", { name: "開設賽事" }).closest("form") as HTMLFormElement);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "伺服器" })).toHaveAccessibleDescription(message));
+    // None was picked on purpose: the default does not come back.
+    expect(screen.getByRole("combobox", { name: "歡迎訊息" })).toHaveValue("");
+  });
+
+  it("starts with the default welcome message and offers every one and none", () => {
+    const { unmount } = render(<CreateRaceEventForm action={action} options={options} />);
+    const welcome = screen.getByRole("combobox", { name: "歡迎訊息" });
+    expect(welcome).toHaveValue("usual");
+    expect(
+      within(welcome)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["不顯示", "一般", "冬季盃"]);
+    unmount();
+    render(<CreateRaceEventForm action={action} options={{ ...options, defaultWelcomeTemplateId: null }} />);
+    expect(screen.getByRole("combobox", { name: "歡迎訊息" })).toHaveValue("");
   });
 
   it("says what is missing for a profile that cannot open", () => {

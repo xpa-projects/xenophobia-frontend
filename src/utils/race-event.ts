@@ -89,10 +89,6 @@ export function ruleGroups(rules: RaceRules, profileName: string): RuleGroup[] {
   const weather = params.weather
     .map((item, index) => `${labels.weathers[index] ?? item.graphics} ${item.ambientC}°C`)
     .join("、");
-  const penalties = [
-    yesNo(params.penalties.kick, "可以踢人", "不踢人"),
-    yesNo(params.penalties.money, "金錢系統開啟", "金錢系統關閉"),
-  ].join("・");
   const points = params.points
     ? `${params.points.table.join(", ")}${params.points.poleBonus ? `（桿位 +${params.points.poleBonus}）` : ""}`
     : "不計分";
@@ -130,7 +126,8 @@ export function ruleGroups(rules: RaceRules, profileName: string): RuleGroup[] {
       title: "計分與判罰",
       rows: [
         { label: "積分", value: points },
-        { label: "判罰外掛", value: penalties },
+        ...(labels.penalties ?? []),
+        { label: "金錢系統", value: yesNo(params.penalties.money, "開啟", "關閉") },
         { label: "可出界輪數", value: `${params.allowedTyresOut} 輪` },
         ...(labels.bopTable ? [{ label: "BOP 表", value: labels.bopTable }] : []),
         { label: "設定檔", value: profileName },

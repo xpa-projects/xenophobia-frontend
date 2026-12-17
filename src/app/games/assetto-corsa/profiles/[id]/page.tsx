@@ -10,13 +10,14 @@ import { ProfileAccessNote } from "@/components/racing/profile-access";
 import { PrivateQuotaFullNote } from "@/components/racing/private-quota";
 import { ProfileForm } from "@/components/racing/profile-form";
 import { ProfilePageLayout, SECTION_SCROLL_MARGIN, type ProfileSection } from "@/components/racing/profile-layout";
+import { BoundaryNotes } from "@/components/racing/penalty-fields";
 import { RuleGroupList } from "@/components/racing/rule-tables";
 import { CopyProfileForm, DeleteProfileForm } from "@/components/racing/profile-side-forms";
 import { fetchRaceProfile, fetchRaceProfileOptions } from "@/lib/member-session";
 import { fetchGuide } from "@/lib/public-content-client";
 import type { BopSource, RaceProfileDetail } from "@/types/race-profile";
 import { formatTaipeiDateTime } from "@/utils/datetime";
-import { profileFormValues } from "@/utils/race-profile-form";
+import { boundaryNotes, profileFormValues } from "@/utils/race-profile-form";
 import { copyRaceProfileAction, deleteRaceProfileAction, updateRaceProfileAction } from "../actions";
 
 export const metadata: Metadata = pageMetadata({
@@ -145,6 +146,11 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
     },
   ];
 
+  const notes = boundaryNotes(
+    options.tracks.find((track) => track.id === profile.params.trackId),
+    profile.params.penalties.items,
+    options.penaltyItems,
+  );
   const rulesSection: ProfileSection = {
     id: "profile-rules",
     label: "規則",
@@ -174,6 +180,11 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
             className="md:grid-cols-2"
           />
         </div>
+        {notes.length > 0 && (
+          <div className="mt-6">
+            <BoundaryNotes notes={notes} />
+          </div>
+        )}
       </section>
     ),
   };

@@ -10,6 +10,7 @@ import { GuideButton } from "@/components/guide/guide-button";
 import { MatchAutoRefresh } from "@/components/match/veto-live";
 import { Countdown } from "@/components/party/countdown";
 import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
+import { ChatAdminGuide } from "@/components/racing/chat-admin";
 import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
@@ -20,6 +21,7 @@ import {
   JoinRaceEventForm,
   RaceEventPartyForm,
   RaceEventStepForm,
+  RaceEventWelcomeForm,
   ReapplyProfileForm,
 } from "@/components/racing/event-forms";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib/member-session";
@@ -54,6 +56,7 @@ import {
   manageRaceEventAction,
   reapplyRaceEventProfileAction,
   setRaceEventPartyAction,
+  setRaceEventWelcomeAction,
   unassignRaceEntryAction,
 } from "../../actions";
 
@@ -279,8 +282,11 @@ function ResultsSection({ event }: { event: RaceEventDetail }) {
  * the same kind; the backend still checks everything). Null hides the form: not a manager, too late, or the
  * options were refused.
  */
-/** Before the server starts, what a manager may change: the profiles to reapply and the parties to move to. */
-type ManageChoices = { profiles: { id: string; label: string }[]; parties: RaceEventOptions["parties"] };
+/** Before the server starts, what a manager may change: the profile to reapply, the party, the welcome message. */
+type ManageChoices = { profiles: { id: string; label: string }[] } & Pick<
+  RaceEventOptions,
+  "parties" | "welcomeTemplates"
+>;
 
 async function manageChoices(event: RaceEventDetail): Promise<ManageChoices | null> {
   if (!event.viewer.canManage || !REAPPLY_STATUSES.includes(event.status)) return null;
@@ -294,6 +300,7 @@ async function manageChoices(event: RaceEventDetail): Promise<ManageChoices | nu
         label: `${profile.name}（${profile.visibility === "private" ? "私人" : "共用"}・${profile.trackName ?? "賽道已不在清單"}）`,
       })),
     parties: options.data.parties,
+    welcomeTemplates: options.data.welcomeTemplates,
   };
 }
 
@@ -497,6 +504,13 @@ function ManageSection({
           currentPartyId={event.party?.id ?? null}
         />
       )}
+      {choices && (
+        <RaceEventWelcomeForm
+          action={setRaceEventWelcomeAction.bind(null, event.id)}
+          templates={choices.welcomeTemplates}
+          currentId={event.viewer.welcomeTemplate?.id ?? null}
+        />
+      )}
       {(event.status === "starting" || event.status === "running") && (
         <RaceEventStepForm
           id="event-abort"
@@ -519,6 +533,29 @@ function ManageSection({
           />
         </>
       )}
+      {event.viewer.chatAdmin && (
+        <section aria-labelledby="event-chat" className="flex flex-col gap-4 border-t border-line-subtle pt-6">
+          <h3 id="event-chat" className="text-lead text-ink">
+            聊天室管理員
+          </h3>
+          <ChatAdminGuide chat={event.viewer.chatAdmin} />
+        </section>
+      )}
+    </section>
+  );
+}
+
+/** A fixed chat admin who does not manage the event: the same part as its own block (spec race-server-chat). */
+function ChatAdminSection({ event }: { event: RaceEventDetail }) {
+  if (!event.viewer.chatAdmin || event.viewer.canManage) return null;
+  return (
+    <section aria-labelledby="event-chat" className="mt-section-tight">
+      <Heading level={2} id="event-chat">
+        聊天室管理員
+      </Heading>
+      <div className="mt-4">
+        <ChatAdminGuide chat={event.viewer.chatAdmin} />
+      </div>
     </section>
   );
 }
@@ -613,6 +650,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
               event.kind === "timed" &&
               event.status === "running" &&
               event.viewer.partyRequired && <PartyRequiredNote party={event.party} goal="看到加入伺服器的方式" />}
+            <ChatAdminSection event={event} />
             <PrepareList downloads={event.downloads} guide={joinGuide} />
             <ResultsSection event={event} />
             <RulesSection event={event} />
