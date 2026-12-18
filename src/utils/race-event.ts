@@ -1,4 +1,4 @@
-import type { RaceEventDetail, RaceEventStatus, RaceRules, RuleCar } from "@/types/race-event";
+import type { ChatCommand, RaceEventDetail, RaceEventStatus, RaceRules, RuleCar } from "@/types/race-event";
 import { formatTaipeiDateTime, formatTaipeiMonthDayTime } from "@/utils/datetime";
 
 /** Words only: every rule (who may join, when it starts) is the backend's. */
@@ -307,4 +307,11 @@ export function eventPreviewText(event: { code: string; trackName: string; start
   return [event.code, event.trackName, event.startsAt ? formatTaipeiDateTime(event.startsAt) : null]
     .filter((part): part is string => Boolean(part))
     .join("・");
+}
+
+/** A chat command ready to send: the backend's text with its password or slot number filled in. */
+export function filledCommand(command: ChatCommand, values: { password?: string; slot?: number }): string {
+  return command.command
+    .replace("<密碼>", () => values.password ?? "<密碼>")
+    .replace("<格位號碼>", () => String(values.slot ?? "<格位號碼>"));
 }

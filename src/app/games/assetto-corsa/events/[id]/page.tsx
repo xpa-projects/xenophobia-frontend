@@ -11,13 +11,13 @@ import { MatchAutoRefresh } from "@/components/match/veto-live";
 import { Countdown } from "@/components/party/countdown";
 import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
 import { ChatAdminGuide } from "@/components/racing/chat-admin";
+import { LiveManagePanel, TimedControls } from "@/components/racing/live-manage";
 import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
 import {
   AddEntryForm,
   AssignCarForm,
-  ExtendRaceEventForm,
   JoinRaceEventForm,
   RaceEventPartyForm,
   RaceEventStepForm,
@@ -460,6 +460,11 @@ function ManageSection({
   guide: Guide | null;
 }) {
   if (!event.viewer.canManage) return null;
+  const live = eventPhase(event.status) === "live";
+  const endActions = {
+    extend: extendRaceEventAction.bind(null, event.id),
+    finish: manageRaceEventAction.bind(null, event.id, "finish"),
+  };
   return (
     <section aria-labelledby="event-manage" className="mt-section-tight flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
@@ -511,29 +516,11 @@ function ManageSection({
           currentId={event.viewer.welcomeTemplate?.id ?? null}
         />
       )}
-      {(event.status === "starting" || event.status === "running") && (
-        <RaceEventStepForm
-          id="event-abort"
-          action={manageRaceEventAction.bind(null, event.id, "abort")}
-          label="中止賽事"
-          confirm="確定要中止，伺服器會立刻關閉"
-        />
+      {event.status === "scheduled" && <TimedControls event={event} {...endActions} />}
+      {live && (
+        <LiveManagePanel event={event} abort={manageRaceEventAction.bind(null, event.id, "abort")} {...endActions} />
       )}
-      {event.kind === "timed" && ["scheduled", "starting", "running"].includes(event.status) && event.endsAt && (
-        <>
-          <ExtendRaceEventForm
-            action={extendRaceEventAction.bind(null, event.id)}
-            endsAt={toTaipeiLocal(event.endsAt)}
-          />
-          <RaceEventStepForm
-            id="event-finish"
-            action={manageRaceEventAction.bind(null, event.id, "finish")}
-            label="提早結束"
-            confirm="確定要提早結束這場計時賽"
-          />
-        </>
-      )}
-      {event.viewer.chatAdmin && (
+      {!live && event.viewer.chatAdmin && (
         <section aria-labelledby="event-chat" className="flex flex-col gap-4 border-t border-line-subtle pt-6">
           <h3 id="event-chat" className="text-lead text-ink">
             聊天室管理員
@@ -554,7 +541,7 @@ function ChatAdminSection({ event }: { event: RaceEventDetail }) {
         聊天室管理員
       </Heading>
       <div className="mt-4">
-        <ChatAdminGuide chat={event.viewer.chatAdmin} />
+        <ChatAdminGuide chat={event.viewer.chatAdmin} headingLevel={3} />
       </div>
     </section>
   );
@@ -563,7 +550,8 @@ function ChatAdminSection({ event }: { event: RaceEventDetail }) {
 /**
  * One racing event (spec race-events「賽事頁依階段排版」「成績頁」「加入伺服器」「正賽報名與挑車」): what leads
  * depends on the phase. Getting ready: the sign-ups (a race) or the opening times (timed), then 準備清單. Live:
- * how to join, 準備清單, then results so far. Over: the results, with the rules and sign-ups folded away. Managing always comes last.
+ * how to join, managing (the host needs it during the race), 準備清單, then results so far. Over: the results, with
+ * the rules and sign-ups folded away. Managing comes last in the other two.
  */
 export default async function RaceEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -650,6 +638,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
               event.kind === "timed" &&
               event.status === "running" &&
               event.viewer.partyRequired && <PartyRequiredNote party={event.party} goal="看到加入伺服器的方式" />}
+            <ManageSection event={event} choices={choices} guide={hostGuide} />
             <ChatAdminSection event={event} />
             <PrepareList downloads={event.downloads} guide={joinGuide} />
             <ResultsSection event={event} />
@@ -671,7 +660,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           </>
         )}
 
-        <ManageSection event={event} choices={choices} guide={hostGuide} />
+        {phase !== "live" && <ManageSection event={event} choices={choices} guide={hostGuide} />}
       </Section>
     </main>
   );

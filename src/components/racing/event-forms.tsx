@@ -1,8 +1,9 @@
 "use client";
 
 import { Car } from "lucide-react";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { ctaPrimaryClasses } from "@/components/brand/cta-link";
+import { ConfirmDialog } from "@/components/brand/confirm-dialog";
 import { PopoverDialog } from "@/components/brand/popover-dialog";
 import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -325,6 +326,61 @@ export function RaceEventStepForm({
       </button>
       <FormMessage state={state} />
     </form>
+  );
+}
+
+/**
+ * A step that ends an event: the button only opens a dialog saying what happens (`children`), whose own button
+ * sends it. A native popover, so it works without JavaScript.
+ */
+export function ConfirmedStepForm({
+  id,
+  action,
+  label,
+  confirmLabel,
+  note,
+  children,
+}: {
+  id: string;
+  action: EventFormAction;
+  label: string;
+  confirmLabel: string;
+  /** Beside the button, when pressing it is usually not needed. */
+  note?: string;
+  children: ReactNode;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  const dialogId = `${id}-dialog`;
+  useEffect(() => {
+    if (state.message) document.getElementById(dialogId)?.hidePopover?.();
+  }, [state, dialogId]);
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <button
+        type="button"
+        popoverTarget={dialogId}
+        popoverTargetAction="show"
+        disabled={pending}
+        className={cn(secondaryButton, "border-destructive/60 text-destructive hover:border-destructive")}
+      >
+        {pending ? "處理中…" : label}
+      </button>
+      {note && <p className="text-caption text-ink-muted">{note}</p>}
+      <FormMessage state={state} />
+      <ConfirmDialog
+        id={dialogId}
+        title={`${label}？`}
+        confirm={
+          <form action={formAction}>
+            <SubmitButton pending={pending} className="px-4 py-2">
+              {confirmLabel}
+            </SubmitButton>
+          </form>
+        }
+      >
+        {children}
+      </ConfirmDialog>
+    </div>
   );
 }
 

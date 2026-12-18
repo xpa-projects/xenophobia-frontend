@@ -1,11 +1,11 @@
-import { fireEvent, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import AssettoCorsaPage from "./page";
 import NewRaceEventPage from "./new/page";
 import RaceEventPage, { generateMetadata as raceEventMetadata } from "./events/[id]/page";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions, fetchRaceEvents } from "@/lib/member-session";
 import { fetchGuide } from "@/lib/public-content-client";
 import type { Guide } from "@/types/guide";
-import type { RaceEventDetail, RaceEventSummary } from "@/types/race-event";
+import type { ChatAdminView, RaceEventDetail, RaceEventSummary } from "@/types/race-event";
 import { lapTime, toTaipeiLocal } from "@/utils/race-event";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
@@ -712,8 +712,23 @@ describe("/games/assetto-corsa/events/[id]", () => {
   });
 
   describe("chat admins (spec race-server-chat)", () => {
-    const guide = {
-      commands: [{ command: "/kmr login <密碼>", description: "進入伺服器後先登入" }],
+    const guide: ChatAdminView["guide"] = {
+      commands: [
+        { command: "/kmr login <密碼>", description: "進入伺服器後先登入", label: "登入指令", target: "login" },
+        {
+          command: "/kmr player_give_drive_through <格位號碼>|1",
+          description: "判一次進站通過",
+          label: "進站通過",
+          target: "driver",
+        },
+        {
+          command: "/kmr virtual_safety_car_deploy 60",
+          description: "出安全車",
+          label: "虛擬安全車",
+          target: "everyone",
+        },
+        { command: "/kmr admin_say <文字>", description: "說話", label: "說話", target: "typed" },
+      ],
       notes: ["那是遊戲伺服器的回應，不代表失敗。"],
     };
     const chat = (extra: object = {}) => ({
@@ -755,8 +770,37 @@ describe("/games/assetto-corsa/events/[id]", () => {
       expect(
         within(slots)
           .getAllByRole("listitem")
-          .map((item) => item.textContent),
+          .map((item) => item.firstElementChild?.textContent),
       ).toEqual(["0：阿明", "1：小華"]);
+    });
+
+    it("copies ready commands: the password and each driver's slot filled in", async () => {
+      const writeText = jest.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      await open("running", { canManage: true, chatAdmin: chat() });
+      const region = within(screen.getByRole("region", { name: "聊天室管理員" }));
+      for (const [name, command] of [
+        ["複製登入指令", "/kmr login Secret234567"],
+        [/^複製進站通過.*小華/, "/kmr player_give_drive_through 1|1"],
+        ["複製虛擬安全車", "/kmr virtual_safety_car_deploy 60"],
+      ]) {
+        await act(async () => void fireEvent.click(region.getByRole("button", { name })));
+        expect(writeText).toHaveBeenLastCalledWith(command);
+      }
+      // What needs typing has no button; it is in the folded list.
+      expect(region.queryByRole("button", { name: /說話/ })).not.toBeInTheDocument();
+      expect(region.getByText("所有指令").closest("details")).not.toHaveAttribute("open");
+      Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    });
+
+    it("keeps ending the event apart, behind a confirmation", async () => {
+      await open("running", { canManage: true, chatAdmin: chat() });
+      const control = within(screen.getByRole("region", { name: "賽事控制" }));
+      expect(control.getByRole("button", { name: "中止賽事" })).toHaveAttribute("popovertarget", "event-abort-dialog");
+      const dialog = document.getElementById("event-abort-dialog") as HTMLElement;
+      expect(dialog).toHaveTextContent("伺服器會立刻關閉");
+      expect(within(dialog).getByText("確認中止")).toHaveAttribute("type", "submit");
+      expect(control.queryByText("提早結束")).not.toBeInTheDocument();
     });
 
     it("says a timed event has no fixed slots", async () => {
@@ -988,10 +1032,10 @@ describe("/games/assetto-corsa/events/[id]", () => {
       render(await page());
       expect(document.querySelector("[data-live-dot]")).not.toBeNull();
       const join = sectionNamed("加入伺服器");
-      expect(before(join, sectionNamed("準備清單"))).toBe(true);
+      expect(before(join, sectionNamed("管理"))).toBe(true);
+      expect(before(sectionNamed("管理"), sectionNamed("準備清單"))).toBe(true);
       expect(before(sectionNamed("準備清單"), sectionNamed("成績"))).toBe(true);
       expect(before(sectionNamed("成績"), sectionNamed("規則"))).toBe(true);
-      expect(before(sectionNamed("規則"), sectionNamed("管理"))).toBe(true);
     });
 
     it("leads with the results once finished, races first, the rules folded away", async () => {

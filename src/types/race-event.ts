@@ -133,7 +133,15 @@ export interface ChatAdminView {
   /** The slot numbers the commands take; null for a timed event (`slotsNote` says why) or without a password. */
   slots: { slot: number; nickname: string }[] | null;
   slotsNote: string | null;
-  guide: { commands: { command: string; description: string }[]; notes: string[] };
+  guide: { commands: ChatCommand[]; notes: string[] };
+}
+
+/** One chat command, its <密碼> or <格位號碼> still to fill in (`filledCommand()`). */
+export interface ChatCommand {
+  command: string;
+  description: string;
+  label: string;
+  target: "login" | "driver" | "everyone" | "typed";
 }
 
 export interface RaceEventSkin {
