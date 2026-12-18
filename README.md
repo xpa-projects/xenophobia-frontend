@@ -2,7 +2,7 @@
 
 XenoPhobiA（XPA）團隊官網的公開前台，提供派對（活動）目錄、團隊介紹、傳奇榜、最新消息與使用手冊、精彩片段，以及會員專區（活動報名、好友、影片投稿、點數與每日簽到、冰炫風、外觀收藏）、點數商店、Steam 登入、CS2 內戰（場次、排隊配對、比賽室與成績）與 Assetto Corsa 賽車（賽事、盃賽、計時排行、設定檔）。
 
-前台只負責呈現畫面：所有資料都在伺服器端向 [xenophobia-backend](https://github.com/jenny86520/xenophobia-backend) 的 REST API 取得，前台不保存任何業務資料或規則。
+前台只負責呈現畫面：所有資料都在伺服器端向 [xenophobia-backend](https://github.com/xpa-projects/xenophobia-backend) 的 REST API 取得，前台不保存任何業務資料或規則。
 
 ## 技術棧
 
@@ -19,7 +19,7 @@ XenoPhobiA（XPA）團隊官網的公開前台，提供派對（活動）目錄�
 
 ## 快速開始
 
-需要 Node.js 20 以上（開發環境使用 24）和 npm，並先啟動後端（預設 `http://localhost:3001`，步驟見[後端 README](https://github.com/jenny86520/xenophobia-backend/blob/main/README.md)）。
+需要 Node.js 20 以上（開發環境使用 24）和 npm，並先啟動後端（預設 `http://localhost:3001`，步驟見[後端 README](https://github.com/xpa-projects/xenophobia-backend/blob/main/README.md)）。
 
 ```bash
 npm install
@@ -228,7 +228,7 @@ public/brand/             # 網站 logo
 
 ## 設計系統
 
-完整規格見 [openspec/specs/visual-design-system](https://github.com/jenny86520/xenophobia-portal/blob/main/openspec/specs/visual-design-system/spec.md)。開發時最常用到的規則：
+完整規格見 [openspec/specs/visual-design-system](https://github.com/xpa-projects/xenophobia-portal/blob/main/openspec/specs/visual-design-system/spec.md)。開發時最常用到的規則：
 
 - **合併 class**：一律用 `@/lib/utils` 的 `cn()`。它用 `createCn` 把自訂字級（`text-display`、`text-h1`…`text-label`）登記為字級，否則 tailwind-merge 會把它們當成顏色而丟掉。新增字級 token 時要一起加到 `TEXT_SIZES`。
 - **顏色**：一律使用 `src/app/globals.css` 定義的 token（`ink`、`surface`、`line`、`signal`、`cta`…），不寫死色碼；唯一的例外是後台設定、經後端檢查過對比的外觀顏色（只以 CSS 自訂屬性進入頁面）。網站只有深色模式。
@@ -246,12 +246,12 @@ public/brand/             # 網站 logo
 
 - `NEXT_PUBLIC_BACKEND_URL` 必須是訪客瀏覽器連得到的公開位址；圖片和影片由瀏覽器直接向後端讀取。它在 `npm run build` 時就會寫進程式，改了之後要重新建置。
 - 正式環境要使用 HTTPS，會員 cookie 才能帶上 `Secure`。
-- nginx 要讓 `/member/videos/upload` 收 500 MB 的請求並關閉請求緩衝（[deploy/](https://github.com/jenny86520/xenophobia-portal/blob/main/deploy/README.md) 的設定已包含），其他路徑維持預設的 1 MB。
-- **前台只能經由 nginx 對外**：Next 會保留訪客自己帶來的 `X-Forwarded-For`，只有 nginx 設定的位址可信。前台伺服器的位址也要列在後端的 `TRUST_PROXY` 中。用根目錄 [deploy/](https://github.com/jenny86520/xenophobia-portal/blob/main/deploy/README.md) 的 Docker compose 部署時已設定好；其他部署方式見 [docs/deploy](https://github.com/jenny86520/xenophobia-portal/blob/main/docs/deploy/README.md)。
+- nginx 要讓 `/member/videos/upload` 收 500 MB 的請求並關閉請求緩衝（[deploy/](https://github.com/xpa-projects/xenophobia-portal/blob/main/deploy/README.md) 的設定已包含），其他路徑維持預設的 1 MB。
+- **前台只能經由 nginx 對外**：Next 會保留訪客自己帶來的 `X-Forwarded-For`，只有 nginx 設定的位址可信。前台伺服器的位址也要列在後端的 `TRUST_PROXY` 中。用根目錄 [deploy/](https://github.com/xpa-projects/xenophobia-portal/blob/main/deploy/README.md) 的 Docker compose 部署時已設定好；其他部署方式見 [docs/deploy](https://github.com/xpa-projects/xenophobia-portal/blob/main/docs/deploy/README.md)。
 
 ## 以容器執行
 
-正式環境用根目錄 [deploy/](https://github.com/jenny86520/xenophobia-portal/blob/main/deploy/README.md) 的 Docker compose 執行整套服務，這裡只說明前台映像。
+正式環境用根目錄 [deploy/](https://github.com/xpa-projects/xenophobia-portal/blob/main/deploy/README.md) 的 Docker compose 執行整套服務，這裡只說明前台映像。
 
 - **standalone**：`next.config.ts` 設定了 `output: "standalone"`。`Dockerfile` 只把 `.next/standalone`、`.next/static` 與 `public` 放進映像，以 `node` 使用者執行 `node server.js`（3000 埠）。本機的 `npm run dev` 不受影響。
 - **建置參數 `NEXT_PUBLIC_BACKEND_URL`（必填）**：瀏覽器連得到的後端網址，用來組出圖片與影片網址，在建置時寫入。改了要重新建置。
@@ -262,7 +262,7 @@ public/brand/             # 網站 logo
 
 ## 相關文件
 
-- [根目錄 README](https://github.com/jenny86520/xenophobia-portal/blob/main/README.md)：整套系統的啟動方式與文件索引
-- [後端 README](https://github.com/jenny86520/xenophobia-backend/blob/main/README.md)：API 與環境設定
-- [openspec/specs/](https://github.com/jenny86520/xenophobia-portal/tree/main/openspec/specs/)：系統行為規格（以此為準）
-- [CLAUDE.md](https://github.com/jenny86520/xenophobia-portal/blob/main/CLAUDE.md)：給開發者的實作細節與慣例
+- [根目錄 README](https://github.com/xpa-projects/xenophobia-portal/blob/main/README.md)：整套系統的啟動方式與文件索引
+- [後端 README](https://github.com/xpa-projects/xenophobia-backend/blob/main/README.md)：API 與環境設定
+- [openspec/specs/](https://github.com/xpa-projects/xenophobia-portal/tree/main/openspec/specs/)：系統行為規格（以此為準）
+- [CLAUDE.md](https://github.com/xpa-projects/xenophobia-portal/blob/main/CLAUDE.md)：給開發者的實作細節與慣例
