@@ -87,6 +87,9 @@ export function PrepareList({ downloads, guide = null }: { downloads: EventDownl
       <p className="mt-3 text-body text-ink-secondary">
         參加前先在自己的遊戲裝好下面的內容；標示「原廠內容」的不用另外下載。
       </p>
+      <p className="mt-2 text-body text-ink-secondary" data-version-note>
+        賽道與車種的版本要和伺服器相同，不同會在進場後被伺服器踢出。
+      </p>
       <ul className="mt-4 border-t border-line-subtle">
         {downloads.install && (
           <Row

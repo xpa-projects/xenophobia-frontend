@@ -33,6 +33,11 @@ describe("PrepareList", () => {
     expect(within(ferrari).queryByRole("link")).toBeNull();
   });
 
+  it("says the versions must match the server's", () => {
+    render(<PrepareList downloads={downloads()} />);
+    expect(screen.getByText("賽道與車種的版本要和伺服器相同，不同會在進場後被伺服器踢出。")).toBeInTheDocument();
+  });
+
   it("sends visitors to sign in where a link would be", () => {
     render(
       <PrepareList
