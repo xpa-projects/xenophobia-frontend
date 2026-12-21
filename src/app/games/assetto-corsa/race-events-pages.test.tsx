@@ -752,13 +752,16 @@ describe("/games/assetto-corsa/events/[id]", () => {
     it("tells the host how it works before the start, inside 管理", async () => {
       const note = "密碼在開服後顯示，每次開服都會換一組。";
       await open("registering", { canManage: true, chatAdmin: chat({ password: null, slots: null, note }) });
-      const region = within(screen.getByRole("region", { name: "管理" })).getByRole("region", {
-        name: "聊天室管理員",
-      });
-      expect(within(region).getByRole("note")).toHaveTextContent(note);
-      expect(within(region).getByText("/kmr login <密碼>")).toBeInTheDocument();
-      expect(within(region).getByText("那是遊戲伺服器的回應，不代表失敗。")).toBeInTheDocument();
-      expect(within(region).queryByText("聊天室密碼")).not.toBeInTheDocument();
+      // Folded in 管理 (spec race-events 準備階段的管理區), opened by its summary.
+      const fold = screen.getByRole("region", { name: "管理" }).querySelector("[data-manage-chat]") as HTMLElement;
+      expect(fold.tagName).toBe("DETAILS");
+      expect(fold).not.toHaveAttribute("open");
+      expect(within(fold).getByText("聊天室管理員", { selector: "summary" })).toBeInTheDocument();
+      const region = within(fold);
+      expect(region.getByRole("note")).toHaveTextContent(note);
+      expect(region.getByText("/kmr login <密碼>")).toBeInTheDocument();
+      expect(region.getByText("那是遊戲伺服器的回應，不代表失敗。")).toBeInTheDocument();
+      expect(region.queryByText("聊天室密碼")).not.toBeInTheDocument();
     });
 
     it("gives a fixed chat admin the password and every slot number while running", async () => {
@@ -935,50 +938,151 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(screen.getByRole("button", { name: "取消報名" })).toBeInTheDocument();
   });
 
-  it("gives the host 指定車, 解除指定 and 代報名 while registering, grouped by car", async () => {
-    (fetchRaceEvent as jest.Mock).mockResolvedValue(
-      detail({
-        viewer: {
-          entry: null,
-          canManage: true,
-          profileId: "p1",
-          join: null,
-          partyRequired: false,
-          welcomeTemplate: null,
-          chatAdmin: null,
-        },
-      }),
-    );
+  const hostViewer = {
+    entry: null,
+    canManage: true,
+    profileId: "p1",
+    join: null,
+    partyRequired: false,
+    welcomeTemplate: null,
+    chatAdmin: null,
+  };
+  const entriesList = () => screen.getByRole("list", { name: "報名名單" });
+  const entriesRegion = () => screen.getByRole("region", { name: "報名名單" });
+
+  it("gives the host 指定車／改車, 解除指定 and 代報名 on the sign-up list, outside the player frames", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ viewer: hostViewer }));
     (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "阿明" });
     render(await page());
-    const region = screen.getByRole("region", { name: "指定車與代報名" });
-    const select = within(region).getByRole("combobox", { name: "阿明 的車" });
+    const [ming, hua] = within(entriesList()).getAllByRole("listitem");
+    const assignMing = within(ming).getByRole("button", { name: /^指定車\s?：阿明$/ });
+    expect(ming.querySelector("[data-frame]")).toBeNull();
+    expect(ming.querySelector("[data-driver-actions]")).toContainElement(assignMing);
+    // 小華's car was assigned: 改車 and 解除指定.
+    expect(within(hua).getByRole("button", { name: /^改車\s?：小華$/ })).toBeInTheDocument();
+    expect(within(hua).getByRole("button", { name: /^解除指定\s?：小華$/ })).toBeInTheDocument();
+    expect(within(ming).queryByRole("button", { name: /解除指定/ })).toBeNull();
+    // The dialog holds one select of car・skin, preset and grouped by car.
+    const dialog = document.getElementById(assignMing.getAttribute("popovertarget")!)!;
+    const select = within(dialog).getByRole("combobox", { name: "車與車漆", hidden: true });
     expect(select).toHaveValue("mx5|xpa_red");
     expect(select.querySelector("optgroup")).toHaveAttribute("label", "Mazda MX-5 Cup");
-    expect(within(region).getAllByRole("button", { name: "指定車" })).toHaveLength(2);
-    expect(within(region).getByRole("button", { name: "解除 小華 的指定" })).toBeInTheDocument();
-    expect(within(region).queryByRole("button", { name: "解除 阿明 的指定" })).toBeNull();
-    expect(within(region).getByRole("textbox", { name: /會員編號/ })).toBeRequired();
-    expect(within(region).getByRole("button", { name: "代報名" })).toBeInTheDocument();
+    // 代報名 beside the heading, its dialog with the member number.
+    const [add] = within(entriesRegion()).getAllByRole("button", { name: "代報名" });
+    const addDialog = document.getElementById(add.getAttribute("popovertarget")!)!;
+    expect(within(addDialog).getByRole("textbox", { name: /會員編號/, hidden: true })).toBeRequired();
+    // 管理 lists no drivers any more.
+    const manage = screen.getByRole("region", { name: "管理" });
+    expect(within(manage).queryByRole("combobox", { name: "車與車漆", hidden: true })).toBeNull();
+    expect(within(manage).queryByRole("button", { name: /指定車|改車|代報名/ })).toBeNull();
+    const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("has no assignment tools once the server starts", async () => {
-    (fetchRaceEvent as jest.Mock).mockResolvedValue(
-      detail({
-        status: "running",
-        viewer: {
-          entry: null,
-          canManage: true,
-          profileId: null,
-          join: null,
-          partyRequired: false,
-          welcomeTemplate: null,
-          chatAdmin: null,
-        },
-      }),
-    );
+  it("gives other viewers no list actions", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail());
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "小美" });
+    const member = render(await page());
+    expect(within(entriesList()).queryByRole("button", { name: /指定車|改車|解除指定/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "代報名" })).toBeNull();
+    expect(document.querySelector("[data-driver-actions]")).toBeNull();
+    member.unmount();
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
     render(await page());
-    expect(screen.queryByRole("region", { name: "指定車與代報名" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /指定車|改車|代報名/ })).toBeNull();
+  });
+
+  it("has no list actions once the server starts", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ status: "running", viewer: hostViewer }));
+    render(await page());
+    expect(screen.queryByRole("button", { name: /指定車|改車|解除指定|代報名/ })).toBeNull();
+  });
+
+  describe("prepare-phase management (spec race-events 準備階段的管理區)", () => {
+    const options = {
+      status: "ok",
+      data: {
+        profiles: [{ id: "p1", name: "單場短賽", visibility: "shared", trackName: "Spa", timeAttack: false }],
+        servers: [],
+        parties: [],
+        welcomeTemplates: [],
+        defaultWelcomeTemplateId: null,
+      },
+    };
+
+    it("puts the flow first, the settings folded, and 開服 behind a confirmation", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ status: "locked", viewer: hostViewer }));
+      (fetchRaceEventOptions as jest.Mock).mockResolvedValue(options);
+      render(await page());
+      const manage = screen.getByRole("region", { name: "管理" });
+      const flow = within(manage).getByRole("region", { name: "流程" });
+      const start = within(flow).getByRole("button", { name: "開服" });
+      expect(start).toHaveAttribute("type", "button");
+      const dialog = document.getElementById(start.getAttribute("popovertarget")!)!;
+      expect(dialog).toHaveTextContent("開服失敗時賽事會回到「名單已鎖定」");
+      expect(within(dialog).getByRole("button", { name: "確認開服", hidden: true })).toHaveAttribute("type", "submit");
+      expect(within(flow).getByRole("button", { name: "解除鎖定" })).toBeInTheDocument();
+      const settings = manage.querySelector("[data-manage-settings]") as HTMLElement;
+      expect(settings.tagName).toBe("DETAILS");
+      expect(settings).not.toHaveAttribute("open");
+      expect(within(settings).getByRole("button", { name: "重新套用" })).toBeInTheDocument();
+      expect(within(settings).getByRole("button", { name: "更改所屬派對" })).toBeInTheDocument();
+      expect(within(settings).getByRole("button", { name: "更改歡迎訊息" })).toBeInTheDocument();
+    });
+
+    it("keeps the live panel as it was", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ status: "running", viewer: hostViewer }));
+      const { container } = render(await page());
+      expect(container.querySelector("[data-live-manage]")).not.toBeNull();
+      expect(container.querySelector("[data-prepare-manage]")).toBeNull();
+      expect(container.querySelector("[data-host-next-step]")).toBeNull();
+    });
+  });
+
+  describe("the host's next step under the title", () => {
+    const nextStep = () => document.querySelector("[data-host-next-step]") as HTMLElement | null;
+
+    it("is 鎖定名單 while registering", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ viewer: hostViewer }));
+      render(await page());
+      const step = within(nextStep()!);
+      expect(step.getByRole("button", { name: "鎖定名單" })).toHaveAttribute("type", "submit");
+      expect(step.getByRole("link", { name: "前往管理" })).toHaveAttribute("href", "#event-manage");
+      expect(document.getElementById("event-manage")).toHaveTextContent("管理");
+    });
+
+    it("is 開服 behind its own confirmation once locked", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ status: "locked", viewer: hostViewer }));
+      render(await page());
+      const start = within(nextStep()!).getByRole("button", { name: "開服" });
+      expect(start).toHaveAttribute("popovertarget", "header-event-start-dialog");
+      expect(screen.getAllByRole("button", { name: "開服" })).toHaveLength(2);
+      const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("is only 前往管理 for a timed event waiting for its start", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(
+        detail({
+          kind: "timed",
+          status: "scheduled",
+          startsAt: "2099-01-01T12:00:00.000Z",
+          endsAt: "2099-01-01T14:00:00.000Z",
+          viewer: hostViewer,
+        }),
+      );
+      render(await page());
+      expect(within(nextStep()!).queryByRole("button")).toBeNull();
+      expect(within(nextStep()!).getByRole("link", { name: "前往管理" })).toBeInTheDocument();
+    });
+
+    it("is not there for other viewers", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ status: "locked" }));
+      (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "小美" });
+      render(await page());
+      expect(nextStep()).toBeNull();
+      expect(screen.queryByRole("button", { name: "開服" })).toBeNull();
+    });
   });
 
   describe("by phase", () => {

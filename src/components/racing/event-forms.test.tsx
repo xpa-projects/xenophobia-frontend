@@ -1,6 +1,15 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { RaceEventActionState } from "@/types/race-event";
 import type { EntryCard } from "@/utils/race-event";
-import { ENTRY_PICKER_ID, JoinRaceEventForm } from "./event-forms";
+import {
+  ADD_ENTRY_DIALOG_ID,
+  AddEntryButton,
+  AssignCarButton,
+  ConfirmedStepForm,
+  ENTRY_PICKER_ID,
+  JoinRaceEventForm,
+  RaceEventStepForm,
+} from "./event-forms";
 
 const cards: EntryCard[] = [
   {
@@ -71,5 +80,120 @@ describe("JoinRaceEventForm", () => {
     expect(screen.getByText("Mazda MX-5 Cup・XPA 黑")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "更改車種與車漆" })).toBeInTheDocument();
     expect(picker().getByRole("button", { name: "更改", hidden: true })).toBeInTheDocument();
+  });
+});
+
+const groups = [
+  {
+    label: "Mazda MX-5 Cup",
+    options: [
+      { value: "mx5|", label: "Mazda MX-5 Cup・自選" },
+      { value: "mx5|xpa_black", label: "Mazda MX-5 Cup・XPA 黑" },
+    ],
+  },
+];
+
+/** jsdom has no popovers: stands in for hidePopover() on the dialog. */
+function hideSpy(id: string) {
+  const hide = jest.fn();
+  document.getElementById(id)!.hidePopover = hide;
+  return hide;
+}
+
+describe("AssignCarButton", () => {
+  it("names the button with the nickname and gives every row its own dialog", () => {
+    render(
+      <>
+        <AssignCarButton action={action} entryId="e1" nickname="阿明" groups={groups} current="mx5|" assigned={false} />
+        <AssignCarButton action={action} entryId="e2" nickname="小華" groups={groups} current="mx5|" assigned />
+      </>,
+    );
+    const ming = screen.getByRole("button", { name: /^指定車\s?：阿明$/ });
+    const hua = screen.getByRole("button", { name: /^改車\s?：小華$/ });
+    expect(ming).toHaveAttribute("popovertarget", "event-assign-e1-dialog");
+    expect(hua).toHaveAttribute("popovertarget", "event-assign-e2-dialog");
+    const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("shows a refusal by its field in the dialog and again beside the button", async () => {
+    const refuse = jest.fn(async (): Promise<RaceEventActionState> => ({
+      message: "這台車已經額滿",
+      fields: { carId: "這台車已經額滿" },
+      values: { entry: "mx5|xpa_black" },
+    }));
+    render(
+      <AssignCarButton action={refuse} entryId="e1" nickname="阿明" groups={groups} current="mx5|" assigned={false} />,
+    );
+    const dialog = within(document.getElementById("event-assign-e1-dialog")!);
+    fireEvent.click(dialog.getByRole("button", { name: "指定", hidden: true }));
+    await waitFor(() => expect(refuse).toHaveBeenCalled());
+    const select = await dialog.findByRole("combobox", { name: "車與車漆", hidden: true });
+    expect(select).toHaveAccessibleDescription("這台車已經額滿");
+    expect(select).toHaveValue("mx5|xpa_black");
+    // Beside the button, outside the dialog, for the page a no-JavaScript submit comes back to.
+    const beside = screen
+      .getAllByText("這台車已經額滿")
+      .filter((element) => !document.getElementById("event-assign-e1-dialog")!.contains(element));
+    expect(beside).toHaveLength(1);
+  });
+
+  it("closes the dialog once the backend agrees", async () => {
+    const agree = jest.fn(async (): Promise<RaceEventActionState> => ({ ok: true, message: "已指定阿明的車" }));
+    render(
+      <AssignCarButton action={agree} entryId="e1" nickname="阿明" groups={groups} current="mx5|" assigned={false} />,
+    );
+    const hide = hideSpy("event-assign-e1-dialog");
+    fireEvent.click(
+      within(document.getElementById("event-assign-e1-dialog")!).getByRole("button", { name: "指定", hidden: true }),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("已指定阿明的車");
+    await waitFor(() => expect(hide).toHaveBeenCalled());
+  });
+});
+
+describe("AddEntryButton", () => {
+  it("opens its own dialog with the member number and the car, and closes it on success", async () => {
+    const agree = jest.fn(async (): Promise<RaceEventActionState> => ({ ok: true, message: "已幫阿明報名" }));
+    render(<AddEntryButton action={agree} groups={groups} />);
+    const [open] = screen.getAllByRole("button", { name: "代報名" });
+    expect(open).toHaveAttribute("popovertarget", ADD_ENTRY_DIALOG_ID);
+    const dialog = within(document.getElementById(ADD_ENTRY_DIALOG_ID)!);
+    const number = dialog.getByRole("textbox", { name: /會員編號/, hidden: true });
+    expect(number).toBeRequired();
+    fireEvent.change(number, { target: { value: "XPA-0012" } });
+    fireEvent.change(dialog.getByRole("combobox", { name: "車與車漆", hidden: true }), {
+      target: { value: "mx5|xpa_black" },
+    });
+    const hide = hideSpy(ADD_ENTRY_DIALOG_ID);
+    fireEvent.click(dialog.getByRole("button", { name: "代報名", hidden: true }));
+    expect(await screen.findByRole("status")).toHaveTextContent("已幫阿明報名");
+    await waitFor(() => expect(hide).toHaveBeenCalled());
+  });
+});
+
+describe("step buttons", () => {
+  it("keeps steps that end an event red and gives 開服 the main look", () => {
+    render(
+      <>
+        <ConfirmedStepForm id="event-abort" action={action} label="中止賽事" confirmLabel="確認中止">
+          <p>伺服器會立刻關閉。</p>
+        </ConfirmedStepForm>
+        <ConfirmedStepForm id="event-start" action={action} label="開服" confirmLabel="確認開服" tone="primary">
+          <p>會占用伺服器。</p>
+        </ConfirmedStepForm>
+      </>,
+    );
+    const abort = screen.getByRole("button", { name: "中止賽事" });
+    const start = screen.getByRole("button", { name: "開服" });
+    expect(abort).toHaveClass("text-destructive");
+    expect(start).not.toHaveClass("text-destructive");
+    expect(start.className).not.toMatch(/destructive/);
+    expect(start).toHaveAttribute("popovertarget", "event-start-dialog");
+  });
+
+  it("names 解除指定 with the nickname", () => {
+    render(<RaceEventStepForm id="event-unassign-e1" action={action} label="解除指定" srLabel="：阿明" />);
+    expect(screen.getByRole("button", { name: /^解除指定\s?：阿明$/ })).toHaveAttribute("type", "submit");
   });
 });

@@ -159,4 +159,40 @@ describe("DriverList / DriverRow", () => {
     expect(wrapper).toHaveClass("@container");
     expect(wrapper.style.getPropertyValue("--driver-cols")).toBe("3.5rem 1.5rem minmax(0,1.6fr) minmax(0,1fr) 6rem");
   });
+
+  it("keeps the frame on the item without actions, and puts a host's buttons outside the frame with them", () => {
+    const frame = look("frame.orbit", { trailColor: "#00e5ff", count: "2", trailLength: "medium", speed: "slow" });
+    const plain = render(
+      <DriverList label="成績" columns={COLUMNS} ranked={false}>
+        <DriverRow looks={{ member: true, frame }} nickname="阿明" cells={[]} />
+      </DriverList>,
+    );
+    expect(plain.container.querySelector("li")).toHaveAttribute("data-frame");
+    plain.unmount();
+
+    const { container } = render(
+      <DriverList label="報名名單" columns={COLUMNS} ranked={false} withActions>
+        <DriverRow
+          looks={{ member: true, frame }}
+          nickname="阿明"
+          cells={[{ column: COLUMNS[0], value: "GT3" }]}
+          actions={
+            <button type="button">
+              改車<span className="sr-only">：阿明</span>
+            </button>
+          }
+        />
+      </DriverList>,
+    );
+    const item = screen.getByRole("listitem");
+    expect(item).not.toHaveAttribute("data-frame");
+    const framed = item.querySelector("[data-frame]")!;
+    const button = screen.getByRole("button", { name: /^改車\s?：阿明$/ });
+    expect(framed).not.toContainElement(button);
+    expect(item.querySelector("[data-driver-actions]")).toContainElement(button);
+    // The header gets an empty, hidden column over the buttons.
+    const header = container.querySelector("[data-driver-header]")!;
+    expect(header).toHaveAttribute("aria-hidden", "true");
+    expect(header.querySelector("[data-driver-header-actions]")).toBeEmptyDOMElement();
+  });
 });

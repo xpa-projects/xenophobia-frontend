@@ -25,6 +25,9 @@ const secondaryButton = cn(
   "hover:border-signal focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60",
 );
 
+/** A button on a list row: the secondary look, smaller. */
+const listButton = cn(secondaryButton, "px-3 py-1.5 text-caption");
+
 /** Every left-hand item sits in column 1 on wide screens; the preview spans their rows in column 2. */
 const leftColumn = "lg:col-start-1";
 
@@ -301,17 +304,30 @@ function EntryCardItem({
   );
 }
 
-/** One step for the host or an admin; `confirm` asks for a ticked box first (no dialog without JavaScript). */
+/** The look of a step's button: the page's main step (`primary`) or any other. */
+export type StepTone = "primary" | "secondary";
+
+/**
+ * One step for the host or an admin; `confirm` asks for a ticked box first (no dialog without JavaScript).
+ * `srLabel` follows the visible label for assistive tech only, e.g. 「：阿明」 on a list row's button.
+ */
 export function RaceEventStepForm({
   id,
   action,
   label,
+  srLabel,
   confirm,
+  tone = "secondary",
+  small = false,
 }: {
   id: string;
   action: EventFormAction;
   label: string;
+  srLabel?: string;
   confirm?: string;
+  tone?: StepTone;
+  /** The size of the other buttons on a list row. */
+  small?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
   return (
@@ -321,8 +337,13 @@ export function RaceEventStepForm({
           {confirm}
         </CheckboxField>
       )}
-      <button type="submit" disabled={pending} className={secondaryButton}>
+      <button
+        type="submit"
+        disabled={pending}
+        className={tone === "primary" ? ctaPrimaryClasses() : small ? listButton : secondaryButton}
+      >
         {pending ? "處理中…" : label}
+        {!pending && srLabel && <span className="sr-only">{srLabel}</span>}
       </button>
       <FormMessage state={state} />
     </form>
@@ -330,8 +351,9 @@ export function RaceEventStepForm({
 }
 
 /**
- * A step that ends an event: the button only opens a dialog saying what happens (`children`), whose own button
- * sends it. A native popover, so it works without JavaScript.
+ * A step behind a confirmation: the button only opens a dialog saying what happens (`children`), whose own button
+ * sends it. A native popover, so it works without JavaScript. `destructive` (the default) for steps that end an
+ * event; `primary` for the page's main step that is not destructive (開服).
  */
 export function ConfirmedStepForm({
   id,
@@ -339,6 +361,7 @@ export function ConfirmedStepForm({
   label,
   confirmLabel,
   note,
+  tone = "destructive",
   children,
 }: {
   id: string;
@@ -347,6 +370,7 @@ export function ConfirmedStepForm({
   confirmLabel: string;
   /** Beside the button, when pressing it is usually not needed. */
   note?: string;
+  tone?: "destructive" | "primary";
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
@@ -361,7 +385,12 @@ export function ConfirmedStepForm({
         popoverTarget={dialogId}
         popoverTargetAction="show"
         disabled={pending}
-        className={cn(secondaryButton, "border-destructive/60 text-destructive hover:border-destructive")}
+        data-tone={tone}
+        className={
+          tone === "primary"
+            ? ctaPrimaryClasses()
+            : cn(secondaryButton, "border-destructive/60 text-destructive hover:border-destructive")
+        }
       >
         {pending ? "處理中…" : label}
       </button>
@@ -605,65 +634,131 @@ function EntryChoiceSelect({
 }
 
 /**
- * The host assigning one driver's car (spec race-events「指定與代報名的操作畫面」): one select of car・skin,
- * preset to the driver's current choice. Works without JavaScript.
+ * The answer beside a list button: success as a status, a refusal as plain text (field errors included), so it
+ * is still read on the page a no-JavaScript submit comes back to, where the dialog starts closed.
  */
-export function AssignCarForm({
+function AnswerBeside({ state }: { state: RaceEventActionState }) {
+  if (!state.message) return null;
+  if (state.ok) return <FormMessage state={state} />;
+  const error = state.fields?.memberNumber ?? state.fields?.carId ?? state.fields?.skin;
+  return <p className="text-caption text-destructive">{error ?? state.message}</p>;
+}
+
+/**
+ * The host assigning one driver's car from the sign-up list (spec race-events「指定與代報名的操作畫面」): a button
+ * outside the player frame, 「指定車」 or 「改車」 once assigned, named with the nickname for assistive tech; it
+ * opens a native popover with one select of car・skin preset to the driver's current choice. The dialog closes
+ * on success; a refusal stays beside the field in it and beside the button. Works without JavaScript.
+ */
+export function AssignCarButton({
   action,
   entryId,
   nickname,
   groups,
   current,
+  assigned,
 }: {
   action: EventFormAction;
   entryId: string;
   nickname: string;
   groups: ChoiceGroup[];
   current: string;
+  assigned: boolean;
 }) {
   const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  const dialogId = `event-assign-${entryId}-dialog`;
+  useEffect(() => {
+    if (state.ok) document.getElementById(dialogId)?.hidePopover?.();
+  }, [state, dialogId]);
+  const label = assigned ? "改車" : "指定車";
   return (
-    <form action={formAction} className="flex max-w-xl flex-col items-start gap-3">
-      <EntryChoiceSelect
-        id={`event-assign-${entryId}`}
-        label={`${nickname} 的車`}
-        groups={groups}
-        defaultValue={state.values?.entry ?? current}
-        error={state.fields?.carId ?? state.fields?.skin}
-      />
-      <button type="submit" disabled={pending} className={secondaryButton}>
-        {pending ? "處理中…" : "指定車"}
+    <div className="flex flex-col items-end gap-2">
+      <button
+        type="button"
+        popoverTarget={dialogId}
+        popoverTargetAction="show"
+        disabled={pending}
+        className={listButton}
+      >
+        {pending ? "處理中…" : label}
+        {!pending && <span className="sr-only">：{nickname}</span>}
       </button>
-      <FormMessage state={state} />
-    </form>
+      <AnswerBeside state={state} />
+      <PopoverDialog id={dialogId} title={`指定 ${nickname} 的車`}>
+        <form action={formAction} className="flex flex-col items-start gap-4">
+          <p className="text-caption text-ink-muted">
+            指定後車手不能自己換車，仍可取消報名；台數與伺服器格位上限照樣檢查。
+          </p>
+          <div className="w-full">
+            <EntryChoiceSelect
+              // React resets the form to the first default after an answer; a new key brings back what was sent.
+              key={state.values?.entry ?? current}
+              id={`event-assign-${entryId}`}
+              label="車與車漆"
+              groups={groups}
+              defaultValue={state.values?.entry ?? current}
+              error={state.fields?.carId ?? state.fields?.skin}
+            />
+          </div>
+          <SubmitButton pending={pending}>指定</SubmitButton>
+          {!state.ok && <FormMessage state={state} />}
+        </form>
+      </PopoverDialog>
+    </div>
   );
 }
 
-/** The host putting a member on the list by number (spec race-events「主辦代報名」). */
-export function AddEntryForm({ action, groups }: { action: EventFormAction; groups: ChoiceGroup[] }) {
+/** The dialog for 代報名; one per page. */
+export const ADD_ENTRY_DIALOG_ID = "event-add-entry-dialog";
+
+/**
+ * The host putting a member on the list by number (spec race-events「主辦代報名」): a button beside the list's
+ * heading opening a native popover with the number and the car・skin. Works without JavaScript.
+ */
+export function AddEntryButton({ action, groups }: { action: EventFormAction; groups: ChoiceGroup[] }) {
   const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  useEffect(() => {
+    if (state.ok) document.getElementById(ADD_ENTRY_DIALOG_ID)?.hidePopover?.();
+  }, [state]);
   return (
-    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4">
-      <FormField
-        id="event-add-member"
-        name="memberNumber"
-        label="會員編號"
-        required
-        hint="例如 XPA-0012；會員要已綁定 Steam。屬於派對的賽事會一併幫他報名派對。"
-        defaultValue={state.values?.memberNumber}
-        error={state.fields?.memberNumber}
-      />
-      <EntryChoiceSelect
-        id="event-add-entry"
-        label="車與車漆"
-        groups={groups}
-        defaultValue={state.values?.entry}
-        error={state.fields?.carId ?? state.fields?.skin}
-      />
-      <button type="submit" disabled={pending} className={secondaryButton}>
+    <div className="flex flex-col items-start gap-2">
+      <button
+        type="button"
+        popoverTarget={ADD_ENTRY_DIALOG_ID}
+        popoverTargetAction="show"
+        disabled={pending}
+        className={listButton}
+      >
         {pending ? "處理中…" : "代報名"}
       </button>
-      <FormMessage state={state} />
-    </form>
+      <AnswerBeside state={state} />
+      <PopoverDialog id={ADD_ENTRY_DIALOG_ID} title="代報名">
+        <form action={formAction} className="flex flex-col items-start gap-4">
+          <div className="w-full">
+            <FormField
+              id="event-add-member"
+              name="memberNumber"
+              label="會員編號"
+              required
+              hint="例如 XPA-0012；會員要已綁定 Steam。屬於派對的賽事會一併幫他報名派對。"
+              defaultValue={state.values?.memberNumber}
+              error={state.fields?.memberNumber}
+            />
+          </div>
+          <div className="w-full">
+            <EntryChoiceSelect
+              key={state.values?.entry ?? ""}
+              id="event-add-entry"
+              label="車與車漆"
+              groups={groups}
+              defaultValue={state.values?.entry}
+              error={state.fields?.carId ?? state.fields?.skin}
+            />
+          </div>
+          <SubmitButton pending={pending}>代報名</SubmitButton>
+          {!state.ok && <FormMessage state={state} />}
+        </form>
+      </PopoverDialog>
+    </div>
   );
 }

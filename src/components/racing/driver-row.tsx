@@ -19,6 +19,11 @@ import type { DriverLooks } from "@/types/race-driver";
  * values); narrower, two lines, the values on the second from the nickname's left edge, split by 「・」.
  * Every value carries its column's name: sr-only on the wide layout, visible before numbers on the
  * narrow one (no header there), so a row read on its own says what each number is.
+ *
+ * Host actions (spec race-events「指定與代報名的操作畫面」): with `withActions` on the list and `actions` on a
+ * row, the frame wraps only the row's content and the buttons sit outside it, a column of their own from 42rem
+ * (header, list and rows share it through subgrid, so frames stay even and the header still lines up with the
+ * content), under the frame on narrower lists. The 16px gap clears the 12px ring and flame frames reach out.
  */
 
 export type DriverColumn = {
@@ -48,43 +53,78 @@ function listStyle(columns: DriverColumn[], ranked: boolean): CSSProperties {
 /** The row grid: two lines narrow, the list's own tracks from 42rem. */
 const ROW_GRID = "grid grid-cols-(--driver-cols-narrow) items-center gap-x-3 gap-y-1 @2xl:grid-cols-(--driver-cols)";
 
+/** With actions, from 42rem: the content (frame) and the buttons, shared by header, list and rows. */
+const ACTIONS_GRID = "@2xl:grid @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:gap-x-4";
+const ACTIONS_SUBGRID = "@2xl:col-span-2 @2xl:grid @2xl:grid-cols-subgrid";
+
 /**
  * A list of driver rows: `<ol>` when `ranked` (places), else `<ul>`. `label` names the list for
- * assistive tech; the header row above it is only for sighted readers.
+ * assistive tech; the header row above it is only for sighted readers. `withActions` makes room for
+ * each row's `actions` outside its frame.
  */
 export function DriverList({
   label,
   columns,
   ranked,
+  withActions = false,
   children,
   className,
 }: {
   label: string;
   columns: DriverColumn[];
   ranked: boolean;
+  withActions?: boolean;
   children: ReactNode;
   className?: string;
 }) {
   const List = ranked ? "ol" : "ul";
+  const headerCells = (
+    <>
+      {ranked && <span>名次</span>}
+      <span />
+      <span>車手</span>
+      {columns.map((column) => (
+        <span key={column.key} className={cn(column.numeric && "text-right")}>
+          {column.label}
+        </span>
+      ))}
+    </>
+  );
+  const list = (
+    <List aria-label={label} className={withActions ? ACTIONS_SUBGRID : undefined}>
+      {children}
+    </List>
+  );
   return (
     <div className={cn("@container", className)} style={listStyle(columns, ranked)} data-driver-list>
-      {columns.length > 0 && (
-        <div
-          aria-hidden="true"
-          data-driver-header
-          className={cn(ROW_GRID, "hidden border-b border-line px-2 pb-2 text-caption text-ink-muted @2xl:grid")}
-        >
-          {ranked && <span>名次</span>}
-          <span />
-          <span>車手</span>
-          {columns.map((column) => (
-            <span key={column.key} className={cn(column.numeric && "text-right")}>
-              {column.label}
-            </span>
-          ))}
+      {withActions ? (
+        <div className={ACTIONS_GRID}>
+          {columns.length > 0 && (
+            <div
+              aria-hidden="true"
+              data-driver-header
+              className={cn("hidden border-b border-line pb-2 text-caption text-ink-muted", ACTIONS_SUBGRID)}
+            >
+              <div className={cn(ROW_GRID, "px-2")}>{headerCells}</div>
+              <span data-driver-header-actions />
+            </div>
+          )}
+          {list}
         </div>
+      ) : (
+        <>
+          {columns.length > 0 && (
+            <div
+              aria-hidden="true"
+              data-driver-header
+              className={cn(ROW_GRID, "hidden border-b border-line px-2 pb-2 text-caption text-ink-muted @2xl:grid")}
+            >
+              {headerCells}
+            </div>
+          )}
+          {list}
+        </>
       )}
-      <List aria-label={label}>{children}</List>
     </div>
   );
 }
@@ -107,6 +147,7 @@ export function DriverRow({
   place = null,
   placeText,
   under,
+  actions,
 }: {
   looks: DriverLooks;
   nickname: string;
@@ -117,10 +158,12 @@ export function DriverRow({
   place?: number | null;
   placeText?: string;
   under?: ReactNode;
+  /** The host's buttons, outside the frame; the list needs `withActions`. */
+  actions?: ReactNode;
 }) {
   const medal = place !== null ? MEDALS[place] : undefined;
-  return (
-    <li {...frameRow(looks.frame, cn(ROW_GRID, "border-b border-line-subtle px-2 py-3 text-body"))}>
+  const content = (
+    <>
       {ranked && (
         <span data-driver-place className="inline-flex items-center gap-1.5 font-mono tabular-nums">
           {medal && !placeText && <Trophy aria-hidden="true" className={cn("size-4 shrink-0", medal.text)} />}
@@ -179,6 +222,25 @@ export function DriverRow({
           ))}
         </span>
       )}
+    </>
+  );
+  if (actions === undefined) {
+    return (
+      <li {...frameRow(looks.frame, cn(ROW_GRID, "border-b border-line-subtle px-2 py-3 text-body"))}>{content}</li>
+    );
+  }
+  return (
+    <li
+      data-driver-row-actions
+      className={cn(
+        "flex flex-col gap-4 border-b border-line-subtle pb-3 @2xl:items-center @2xl:pb-0",
+        ACTIONS_SUBGRID,
+      )}
+    >
+      <div {...frameRow(looks.frame, cn(ROW_GRID, "px-2 py-3 text-body"))}>{content}</div>
+      <div data-driver-actions className="flex flex-wrap items-start justify-end gap-2">
+        {actions}
+      </div>
     </li>
   );
 }

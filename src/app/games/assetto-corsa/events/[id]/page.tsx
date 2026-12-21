@@ -11,13 +11,14 @@ import { MatchAutoRefresh } from "@/components/match/veto-live";
 import { Countdown } from "@/components/party/countdown";
 import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
 import { ChatAdminGuide } from "@/components/racing/chat-admin";
-import { LiveManagePanel, TimedControls } from "@/components/racing/live-manage";
+import { LiveManagePanel, PrepareManagePanel, StartConfirmText } from "@/components/racing/live-manage";
 import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
 import {
-  AddEntryForm,
-  AssignCarForm,
+  AddEntryButton,
+  AssignCarButton,
+  ConfirmedStepForm,
   JoinRaceEventForm,
   RaceEventPartyForm,
   RaceEventStepForm,
@@ -314,7 +315,18 @@ function PartyRequiredNote({ party, goal }: { party: RaceEventDetail["party"]; g
   );
 }
 
-/** The sign-up list, with the form while registering (race events only). */
+/**
+ * Whether the host manages the sign-ups on the list itself (spec race-events「指定與代報名的操作畫面」): a race,
+ * registering or locked, for whoever manages it. The backend still checks everything.
+ */
+function managesEntries(event: RaceEventDetail): boolean {
+  return event.viewer.canManage && event.kind === "race" && ["registering", "locked"].includes(event.status);
+}
+
+/**
+ * The sign-up list, with the form while registering (race events only). For the host (`managesEntries()`),
+ * 代報名 beside the heading and each row's 指定車／改車 and 解除指定 outside its player frame.
+ */
 function EntrySection({
   event,
   signedIn,
@@ -325,6 +337,8 @@ function EntrySection({
   folded?: boolean;
 }) {
   if (event.kind !== "race") return null;
+  const manage = !folded && managesEntries(event);
+  const groups = manage ? entryChoiceGroups(entryCards(event.rules.cars, mediaUrl)) : [];
   return (
     <section aria-labelledby="event-entries" className={folded ? "mt-6" : "mt-section-tight"}>
       {folded ? (
@@ -332,11 +346,19 @@ function EntrySection({
           報名名單
         </h3>
       ) : (
-        <Heading level={2} id="event-entries">
-          報名名單
-        </Heading>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <Heading level={2} id="event-entries">
+            報名名單
+          </Heading>
+          {manage && <AddEntryButton action={addRaceEntryAction.bind(null, event.id)} groups={groups} />}
+        </div>
       )}
       <MetaLabel className="mt-2">{event.entries.length} 人</MetaLabel>
+      {manage && (
+        <p className="mt-2 text-caption text-ink-muted" data-assign-note>
+          指定後車手不能自己換車，仍可取消報名；台數與伺服器格位上限照樣檢查。
+        </p>
+      )}
       {event.status === "registering" &&
         (signedIn && event.viewer.partyRequired && !event.viewer.entry ? (
           <PartyRequiredNote party={event.party} goal="報名這場賽事" />
@@ -364,14 +386,38 @@ function EntrySection({
           </p>
         ))}
       {event.entries.length > 0 && (
-        <DriverList label="報名名單" columns={ENTRY_COLUMNS} ranked={false} className="mt-6">
+        <DriverList label="報名名單" columns={ENTRY_COLUMNS} ranked={false} withActions={manage} className="mt-6">
           {event.entries.map((entry) => (
             <DriverRow
-              key={entry.nickname}
+              // By id, so a renamed driver keeps an open dialog.
+              key={entry.id}
               looks={entry}
               nickname={entry.nickname}
               under={entry.assigned && <AssignedMark />}
               cells={[{ column: ENTRY_COLUMNS[0], value: `${entry.carName}・${entry.skinName}` }]}
+              actions={
+                manage ? (
+                  <>
+                    <AssignCarButton
+                      action={assignRaceEntryAction.bind(null, event.id, entry.id)}
+                      entryId={entry.id}
+                      nickname={entry.nickname}
+                      groups={groups}
+                      current={entryChoiceOf(entry)}
+                      assigned={entry.assigned}
+                    />
+                    {entry.assigned && (
+                      <RaceEventStepForm
+                        id={`event-unassign-${entry.id}`}
+                        action={unassignRaceEntryAction.bind(null, event.id, entry.id)}
+                        label="解除指定"
+                        srLabel={`：${entry.nickname}`}
+                        small
+                      />
+                    )}
+                  </>
+                ) : undefined
+              }
             />
           ))}
         </DriverList>
@@ -387,44 +433,6 @@ function AssignedMark() {
       <UserCheck aria-hidden="true" className="size-3.5" />
       主辦指定
     </span>
-  );
-}
-
-/**
- * The host's assignment tools (spec race-events「指定與代報名的操作畫面」): a race registering or locked, one
- * 指定車 form per driver, 解除指定 on assigned ones, then 代報名. The backend checks everything.
- */
-function AssignSection({ event }: { event: RaceEventDetail }) {
-  if (event.kind !== "race" || !["registering", "locked"].includes(event.status)) return null;
-  const groups = entryChoiceGroups(entryCards(event.rules.cars, mediaUrl));
-  return (
-    <section aria-labelledby="event-assign" className="flex flex-col gap-6 border-t border-line-subtle pt-6">
-      <h3 id="event-assign" className="text-lead text-ink">
-        指定車與代報名
-      </h3>
-      <p className="text-caption text-ink-muted">
-        指定後車手不能自己換車，仍可取消報名；台數與伺服器格位上限照樣檢查。
-      </p>
-      {event.entries.map((entry) => (
-        <div key={entry.id} className="flex flex-col gap-3">
-          <AssignCarForm
-            action={assignRaceEntryAction.bind(null, event.id, entry.id)}
-            entryId={entry.id}
-            nickname={entry.nickname}
-            groups={groups}
-            current={entryChoiceOf(entry)}
-          />
-          {entry.assigned && (
-            <RaceEventStepForm
-              id={`event-unassign-${entry.id}`}
-              action={unassignRaceEntryAction.bind(null, event.id, entry.id)}
-              label={`解除 ${entry.nickname} 的指定`}
-            />
-          )}
-        </div>
-      ))}
-      <AddEntryForm action={addRaceEntryAction.bind(null, event.id)} groups={groups} />
-    </section>
   );
 }
 
@@ -460,7 +468,8 @@ function ManageSection({
   guide: Guide | null;
 }) {
   if (!event.viewer.canManage) return null;
-  const live = eventPhase(event.status) === "live";
+  const phase = eventPhase(event.status);
+  const live = phase === "live";
   const endActions = {
     extend: extendRaceEventAction.bind(null, event.id),
     finish: manageRaceEventAction.bind(null, event.id, "finish"),
@@ -473,54 +482,40 @@ function ManageSection({
         </Heading>
         <GuideButton guide={guide} label="怎麼管理？" />
       </div>
-      {event.status === "registering" && (
-        <RaceEventStepForm
-          id="event-lock"
-          action={manageRaceEventAction.bind(null, event.id, "lock")}
-          label="鎖定名單"
+      {phase === "prepare" && (
+        <PrepareManagePanel
+          event={event}
+          lock={manageRaceEventAction.bind(null, event.id, "lock")}
+          start={manageRaceEventAction.bind(null, event.id, "start")}
+          unlock={manageRaceEventAction.bind(null, event.id, "unlock")}
+          {...endActions}
+          settings={
+            choices && (
+              <>
+                <ReapplyProfileForm
+                  action={reapplyRaceEventProfileAction.bind(null, event.id)}
+                  profiles={choices.profiles}
+                  currentProfileId={event.viewer.profileId}
+                />
+                <RaceEventPartyForm
+                  action={setRaceEventPartyAction.bind(null, event.id)}
+                  parties={choices.parties}
+                  currentPartyId={event.party?.id ?? null}
+                />
+                <RaceEventWelcomeForm
+                  action={setRaceEventWelcomeAction.bind(null, event.id)}
+                  templates={choices.welcomeTemplates}
+                  currentId={event.viewer.welcomeTemplate?.id ?? null}
+                />
+              </>
+            )
+          }
         />
       )}
-      {event.status === "locked" && (
-        <>
-          <RaceEventStepForm
-            id="event-start"
-            action={manageRaceEventAction.bind(null, event.id, "start")}
-            label="開服"
-          />
-          <RaceEventStepForm
-            id="event-unlock"
-            action={manageRaceEventAction.bind(null, event.id, "unlock")}
-            label="解除鎖定"
-          />
-        </>
-      )}
-      <AssignSection event={event} />
-      {choices && (
-        <ReapplyProfileForm
-          action={reapplyRaceEventProfileAction.bind(null, event.id)}
-          profiles={choices.profiles}
-          currentProfileId={event.viewer.profileId}
-        />
-      )}
-      {choices && (
-        <RaceEventPartyForm
-          action={setRaceEventPartyAction.bind(null, event.id)}
-          parties={choices.parties}
-          currentPartyId={event.party?.id ?? null}
-        />
-      )}
-      {choices && (
-        <RaceEventWelcomeForm
-          action={setRaceEventWelcomeAction.bind(null, event.id)}
-          templates={choices.welcomeTemplates}
-          currentId={event.viewer.welcomeTemplate?.id ?? null}
-        />
-      )}
-      {event.status === "scheduled" && <TimedControls event={event} {...endActions} />}
       {live && (
         <LiveManagePanel event={event} abort={manageRaceEventAction.bind(null, event.id, "abort")} {...endActions} />
       )}
-      {!live && event.viewer.chatAdmin && (
+      {phase === "over" && event.viewer.chatAdmin && (
         <section aria-labelledby="event-chat" className="flex flex-col gap-4 border-t border-line-subtle pt-6">
           <h3 id="event-chat" className="text-lead text-ink">
             聊天室管理員
@@ -529,6 +524,41 @@ function ManageSection({
         </section>
       )}
     </section>
+  );
+}
+
+/**
+ * The host's next step under the title (spec race-events「賽事頁依階段排版」): before the server starts, the main
+ * step of the status (鎖定名單; 開服 behind its confirmation; nothing to press for a timed event, which opens by
+ * itself) and 前往管理 to the management area. The same actions as the area's own buttons; ids carry `header-`.
+ */
+function HostNextStep({ event }: { event: RaceEventDetail }) {
+  if (!event.viewer.canManage || eventPhase(event.status) !== "prepare") return null;
+  return (
+    <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3" data-host-next-step>
+      {event.status === "registering" && (
+        <RaceEventStepForm
+          id="header-event-lock"
+          action={manageRaceEventAction.bind(null, event.id, "lock")}
+          label="鎖定名單"
+          tone="primary"
+        />
+      )}
+      {event.status === "locked" && (
+        <ConfirmedStepForm
+          id="header-event-start"
+          action={manageRaceEventAction.bind(null, event.id, "start")}
+          label="開服"
+          confirmLabel="確認開服"
+          tone="primary"
+        >
+          <StartConfirmText />
+        </ConfirmedStepForm>
+      )}
+      <TextLink href="#event-manage" className="text-body">
+        前往管理
+      </TextLink>
+    </div>
   );
 }
 
@@ -595,6 +625,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
               <RaceEventStatusBadge status={event.status} className="text-body" />
               {nextStep && <p className="text-body text-ink-secondary">{nextStep}</p>}
             </div>
+            <HostNextStep event={event} />
             {event.party && (
               <p className="mt-4 text-body">
                 所屬派對：<TextLink href={`/party/${event.party.id}`}>{event.party.title}</TextLink>
