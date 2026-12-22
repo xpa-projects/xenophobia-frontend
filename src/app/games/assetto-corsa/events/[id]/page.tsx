@@ -23,6 +23,7 @@ import {
   ConfirmedStepForm,
   JoinRaceEventForm,
   RaceEventMockForm,
+  RaceEventTitleForm,
   RaceEventPartyForm,
   RaceEventStepForm,
   RaceEventWelcomeForm,
@@ -60,6 +61,7 @@ import {
   manageRaceEventAction,
   reapplyRaceEventProfileAction,
   setRaceEventMockAction,
+  setRaceEventTitleAction,
   setRaceEventPartyAction,
   setRaceEventWelcomeAction,
   unassignRaceEntryAction,
@@ -478,6 +480,9 @@ function ManageSection({
     extend: extendRaceEventAction.bind(null, event.id),
     finish: manageRaceEventAction.bind(null, event.id, "finish"),
   };
+  const titleForm = (
+    <RaceEventTitleForm action={setRaceEventTitleAction.bind(null, event.id)} title={event.title} serverUp={live} />
+  );
   return (
     <section aria-labelledby="event-manage" className="mt-section-tight flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
@@ -494,37 +499,41 @@ function ManageSection({
           unlock={manageRaceEventAction.bind(null, event.id, "unlock")}
           {...endActions}
           settings={
-            (choices || event.kind === "race") && (
-              <>
-                {event.kind === "race" && (
-                  <RaceEventMockForm action={setRaceEventMockAction.bind(null, event.id)} mock={event.mock === true} />
-                )}
-                {choices && (
-                  <>
-                    <ReapplyProfileForm
-                      action={reapplyRaceEventProfileAction.bind(null, event.id)}
-                      profiles={choices.profiles}
-                      currentProfileId={event.viewer.profileId}
-                    />
-                    <RaceEventPartyForm
-                      action={setRaceEventPartyAction.bind(null, event.id)}
-                      parties={choices.parties}
-                      currentPartyId={event.party?.id ?? null}
-                    />
-                    <RaceEventWelcomeForm
-                      action={setRaceEventWelcomeAction.bind(null, event.id)}
-                      templates={choices.welcomeTemplates}
-                      currentId={event.viewer.welcomeTemplate?.id ?? null}
-                    />
-                  </>
-                )}
-              </>
-            )
+            <>
+              {titleForm}
+              {event.kind === "race" && (
+                <RaceEventMockForm action={setRaceEventMockAction.bind(null, event.id)} mock={event.mock === true} />
+              )}
+              {choices && (
+                <>
+                  <ReapplyProfileForm
+                    action={reapplyRaceEventProfileAction.bind(null, event.id)}
+                    profiles={choices.profiles}
+                    currentProfileId={event.viewer.profileId}
+                  />
+                  <RaceEventPartyForm
+                    action={setRaceEventPartyAction.bind(null, event.id)}
+                    parties={choices.parties}
+                    currentPartyId={event.party?.id ?? null}
+                  />
+                  <RaceEventWelcomeForm
+                    action={setRaceEventWelcomeAction.bind(null, event.id)}
+                    templates={choices.welcomeTemplates}
+                    currentId={event.viewer.welcomeTemplate?.id ?? null}
+                  />
+                </>
+              )}
+            </>
           }
         />
       )}
       {live && (
-        <LiveManagePanel event={event} abort={manageRaceEventAction.bind(null, event.id, "abort")} {...endActions} />
+        <LiveManagePanel
+          event={event}
+          abort={manageRaceEventAction.bind(null, event.id, "abort")}
+          rename={titleForm}
+          {...endActions}
+        />
       )}
       {phase === "over" && event.viewer.chatAdmin && (
         <section aria-labelledby="event-chat" className="flex flex-col gap-4 border-t border-line-subtle pt-6">

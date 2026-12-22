@@ -243,6 +243,41 @@ export function RaceEventMockForm({ action, mock }: { action: EventFormAction; m
   );
 }
 
+/**
+ * Renaming the event (spec race-events「修改賽事名稱」), for its host until it ends. A server already up keeps the
+ * name it started with, which the note says.
+ */
+export function RaceEventTitleForm({
+  action,
+  title,
+  serverUp,
+}: {
+  action: EventFormAction;
+  title: string;
+  /** The server is starting or running: its own name changes only at the next start. */
+  serverUp: boolean;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4" data-event-title-form>
+      <FormField
+        id="event-title-change"
+        name="title"
+        label="賽事名稱"
+        required
+        maxLength={60}
+        defaultValue={state.values?.title ?? title}
+        error={state.fields?.title}
+        hint={serverUp ? "伺服器上顯示的名稱要到下次開服才會換。" : undefined}
+      />
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "儲存名稱"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
 /** The dialog's id; one sign-up form per page. */
 export const ENTRY_PICKER_ID = "entry-picker";
 

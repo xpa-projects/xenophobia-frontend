@@ -39,6 +39,7 @@ jest.mock("@/app/games/assetto-corsa/actions", () => {
     setRaceEventPartyAction: action(),
     setRaceEventWelcomeAction: action(),
     setRaceEventMockAction: action(),
+    setRaceEventTitleAction: action(),
     assignRaceEntryAction: action(),
     unassignRaceEntryAction: action(),
     addRaceEntryAction: action(),
@@ -684,6 +685,29 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(within(manage).getByRole("checkbox", { name: "模擬賽" })).toBeChecked();
   });
 
+  it("lets the host rename in the settings before the start (spec race-events 修改賽事名稱)", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        kind: "timed",
+        status: "scheduled",
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: "p1",
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
+      }),
+    );
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
+    const { container } = render(await page());
+    const settings = container.querySelector("[data-manage-settings]") as HTMLElement;
+    expect(within(settings).getByRole("textbox", { name: /賽事名稱/ })).toHaveValue("週五 GT3");
+    expect(within(settings).queryByText(/下次開服才會換/)).not.toBeInTheDocument();
+  });
+
   it("offers the host's steps by status", async () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
@@ -831,6 +855,12 @@ describe("/games/assetto-corsa/events/[id]", () => {
       expect(dialog).toHaveTextContent("伺服器會立刻關閉");
       expect(within(dialog).getByText("確認中止")).toHaveAttribute("type", "submit");
       expect(control.queryByText("提早結束")).not.toBeInTheDocument();
+    });
+
+    it("keeps the name form under the controls while running (spec race-events 修改賽事名稱)", async () => {
+      await open("running", { canManage: true, chatAdmin: chat() });
+      const control = within(screen.getByRole("region", { name: "賽事控制" }));
+      expect(control.getByRole("textbox", { name: /賽事名稱/ })).toHaveAccessibleDescription(/下次開服才會換/);
     });
 
     it("says a timed event has no fixed slots", async () => {

@@ -198,6 +198,23 @@ export async function setRaceEventMockAction(
   return { ok: true, message: mock ? "已改為模擬賽" : "已改為正賽" };
 }
 
+/** The host renaming their event until it ends (spec race-events「修改賽事名稱」). */
+export async function setRaceEventTitleAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const title = String(form.get("title") ?? "").trim();
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/title`, {
+    method: "PUT",
+    body: JSON.stringify({ title }),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: `已改名為「${title}」` };
+}
+
 const entryPath = (id: string, entryId: string) =>
   `${BASE}/${encodeURIComponent(id)}/manage/entries/${encodeURIComponent(entryId)}`;
 

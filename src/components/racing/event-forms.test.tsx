@@ -9,6 +9,7 @@ import {
   ENTRY_PICKER_ID,
   JoinRaceEventForm,
   RaceEventMockForm,
+  RaceEventTitleForm,
   RaceEventStepForm,
 } from "./event-forms";
 
@@ -213,5 +214,28 @@ describe("RaceEventMockForm (spec race-events 模擬賽)", () => {
     fireEvent.submit(screen.getByRole("button", { name: "儲存模擬賽設定" }).closest("form") as HTMLFormElement);
     await waitFor(() => expect(screen.getByText("這場賽事在「冬季盃」裡，不能改成模擬賽")).toBeInTheDocument());
     expect(screen.getByRole("checkbox", { name: "模擬賽" })).toBeChecked();
+  });
+});
+
+describe("RaceEventTitleForm (spec race-events 修改賽事名稱)", () => {
+  it("starts from the title, notes the server keeps its name while up, and keeps a refused value", async () => {
+    const refuse = jest.fn(async () => ({
+      ok: false,
+      message: "請檢查欄位",
+      fields: { title: "請填寫標題" },
+      values: { title: "新名稱" },
+    }));
+    render(<RaceEventTitleForm action={refuse} title="週五 GT3" serverUp />);
+    const field = screen.getByRole("textbox", { name: /賽事名稱/ });
+    expect(field).toHaveValue("週五 GT3");
+    expect(field).toHaveAccessibleDescription(/下次開服才會換/);
+    fireEvent.submit(screen.getByRole("button", { name: "儲存名稱" }).closest("form") as HTMLFormElement);
+    await waitFor(() => expect(screen.getByText("請填寫標題")).toBeInTheDocument());
+    expect(screen.getByRole("textbox", { name: /賽事名稱/ })).toHaveValue("新名稱");
+  });
+
+  it("has no server note before the start", () => {
+    render(<RaceEventTitleForm action={jest.fn()} title="週五 GT3" serverUp={false} />);
+    expect(screen.queryByText(/下次開服才會換/)).not.toBeInTheDocument();
   });
 });

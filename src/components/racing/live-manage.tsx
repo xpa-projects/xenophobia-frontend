@@ -57,7 +57,7 @@ export function PrepareManagePanel({
   unlock: EventFormAction;
   extend: EventFormAction;
   finish: EventFormAction;
-  /** The profile, party and welcome forms; null when the backend gave no choices. */
+  /** The name, mock, profile, party and welcome forms. */
   settings: ReactNode;
 }) {
   const chat = event.viewer.chatAdmin;
@@ -89,7 +89,7 @@ export function PrepareManagePanel({
         <details className="group border-t border-line-subtle pt-6" data-manage-settings>
           <summary className={foldSummary}>
             <FoldArrow />
-            賽事設定<span className="text-caption text-ink-muted">設定檔、所屬派對、歡迎訊息</span>
+            賽事設定<span className="text-caption text-ink-muted">名稱、設定檔、所屬派對、歡迎訊息</span>
           </summary>
           <div className="mt-6 flex flex-col gap-8">{settings}</div>
         </details>
@@ -120,11 +120,14 @@ export function LiveManagePanel({
   abort,
   extend,
   finish,
+  rename,
 }: {
   event: RaceEventDetail;
   abort: EventFormAction;
   extend: EventFormAction;
   finish: EventFormAction;
+  /** The name form, folded under the controls (spec race-events「修改賽事名稱」). */
+  rename?: ReactNode;
 }) {
   const chat = event.viewer.chatAdmin;
   return (
@@ -157,6 +160,15 @@ export function LiveManagePanel({
         >
           <p>伺服器會立刻關閉，場上的車手都會斷線，中止後不能恢復。</p>
         </ConfirmedStepForm>
+        {rename && (
+          <details className="group border-t border-line-subtle pt-6" data-manage-rename>
+            <summary className={foldSummary}>
+              <FoldArrow />
+              賽事名稱
+            </summary>
+            <div className="mt-6">{rename}</div>
+          </details>
+        )}
       </section>
     </div>
   );

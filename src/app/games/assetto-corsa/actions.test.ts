@@ -17,6 +17,7 @@ import {
   assignRaceEntryAction,
   createRaceEventAction,
   setRaceEventMockAction,
+  setRaceEventTitleAction,
   setRaceEventWelcomeAction,
   unassignRaceEntryAction,
 } from "./actions";
@@ -95,6 +96,23 @@ describe("mock races (spec race-events 模擬賽)", () => {
       ok: false,
       message: "這場賽事在「冬季盃」裡，不能改成模擬賽",
       values: { mock: "on" },
+    });
+  });
+
+  it("renames with the trimmed title, or keeps what was typed with the backend's field error", async () => {
+    respond(200);
+    expect(await setRaceEventTitleAction("e1", {}, form({ title: "  週五決賽 " }))).toEqual({
+      ok: true,
+      message: "已改名為「週五決賽」",
+    });
+    expect(call()[0]).toMatch(/\/api\/race-events\/e1\/manage\/title$/);
+    expect(call()[1].method).toBe("PUT");
+    expect(sentBody()).toEqual({ title: "週五決賽" });
+    respond(409, { message: "賽事結束後只有管理員可以改名稱" });
+    expect(await setRaceEventTitleAction("e1", {}, form({ title: "x" }))).toMatchObject({
+      ok: false,
+      message: "賽事結束後只有管理員可以改名稱",
+      values: { title: "x" },
     });
   });
 });
