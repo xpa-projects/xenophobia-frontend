@@ -43,6 +43,11 @@ describe("RaceEventCard", () => {
     expect(screen.getByText("報名中")).toBeInTheDocument();
   });
 
+  it("calls a mock race 模擬賽", () => {
+    renderCard({ ...event, mock: true });
+    expect(screen.getByText("模擬賽 / Spa")).toBeInTheDocument();
+  });
+
   it("puts the track's photo on top as decoration", () => {
     const { container } = renderCard(event);
     const image = container.querySelector("[data-card-media] img")!;

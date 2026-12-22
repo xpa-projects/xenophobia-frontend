@@ -38,6 +38,7 @@ jest.mock("@/app/games/assetto-corsa/actions", () => {
     reapplyRaceEventProfileAction: action(),
     setRaceEventPartyAction: action(),
     setRaceEventWelcomeAction: action(),
+    setRaceEventMockAction: action(),
     assignRaceEntryAction: action(),
     unassignRaceEntryAction: action(),
     addRaceEntryAction: action(),
@@ -655,6 +656,32 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(rows[0]).toHaveTextContent("判罰：+5 秒：第 3 圈切彎");
     expect(rows[1].querySelector("[data-driver-place]")).toHaveTextContent("名次 DSQ");
     expect(rows[1]).toHaveTextContent("DSQ：危險駕駛");
+  });
+
+  it("marks a mock race beside the status and lets the host switch it in the settings", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        mock: true,
+        status: "registering",
+        viewer: {
+          entry: null,
+          canManage: true,
+          profileId: "p1",
+          join: null,
+          partyRequired: false,
+          welcomeTemplate: null,
+          chatAdmin: null,
+        },
+      }),
+    );
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
+    const { container } = render(await page());
+    const status = container.querySelector("[data-event-status]") as HTMLElement;
+    expect(within(status).getByText("模擬賽")).toBeInTheDocument();
+    expect(container.querySelector("[data-mock-note]")).toHaveTextContent("不給出賽點數");
+    expect(screen.getByText(/^模擬賽・/)).toBeInTheDocument();
+    const manage = screen.getByRole("region", { name: "管理" });
+    expect(within(manage).getByRole("checkbox", { name: "模擬賽" })).toBeChecked();
   });
 
   it("offers the host's steps by status", async () => {

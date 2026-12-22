@@ -3,6 +3,7 @@ import { ArrowRight, Car, Users } from "lucide-react";
 import { CardMedia } from "@/components/brand/card-media";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
+import { raceKindText } from "@/components/racing/mock-race-badge";
 import type { RaceEventSummary } from "@/types/race-event";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 
@@ -39,7 +40,7 @@ export function RaceEventCard({ event }: { event: RaceEventSummary }) {
           </h3>
           <div className="flex flex-col gap-1">
             <MetaLabel>
-              {event.kind === "timed" ? "計時賽" : "正賽"} / {event.trackName}
+              {raceKindText(event)} / {event.trackName}
             </MetaLabel>
             <MetaLabel>{eventTime(event)}</MetaLabel>
           </div>

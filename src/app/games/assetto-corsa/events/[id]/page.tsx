@@ -15,12 +15,14 @@ import { LiveManagePanel, PrepareManagePanel, StartConfirmText } from "@/compone
 import { LiveRaceSection } from "@/components/racing/live-race";
 import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
+import { MOCK_RACE_NOTE, MockRaceBadge, raceKindText } from "@/components/racing/mock-race-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
 import {
   AddEntryButton,
   AssignCarButton,
   ConfirmedStepForm,
   JoinRaceEventForm,
+  RaceEventMockForm,
   RaceEventPartyForm,
   RaceEventStepForm,
   RaceEventWelcomeForm,
@@ -57,6 +59,7 @@ import {
   leaveRaceEventAction,
   manageRaceEventAction,
   reapplyRaceEventProfileAction,
+  setRaceEventMockAction,
   setRaceEventPartyAction,
   setRaceEventWelcomeAction,
   unassignRaceEntryAction,
@@ -199,7 +202,7 @@ function TimedStandingsSection({ lines }: { lines: NonNullable<RaceEventDetail["
 
 /** 「正賽・Spa・AC #1・開場者 阿明」 under the title. */
 function eventDescription(event: RaceEventDetail): string {
-  return `${event.kind === "timed" ? "計時賽" : "正賽"}・${event.rules.track.name}・${event.serverName}・開場者 ${event.hostName}`;
+  return `${raceKindText(event)}・${event.rules.track.name}・${event.serverName}・開場者 ${event.hostName}`;
 }
 
 /** Driver-row columns (spec race-driver-display): a session's results and the sign-ups. */
@@ -491,23 +494,30 @@ function ManageSection({
           unlock={manageRaceEventAction.bind(null, event.id, "unlock")}
           {...endActions}
           settings={
-            choices && (
+            (choices || event.kind === "race") && (
               <>
-                <ReapplyProfileForm
-                  action={reapplyRaceEventProfileAction.bind(null, event.id)}
-                  profiles={choices.profiles}
-                  currentProfileId={event.viewer.profileId}
-                />
-                <RaceEventPartyForm
-                  action={setRaceEventPartyAction.bind(null, event.id)}
-                  parties={choices.parties}
-                  currentPartyId={event.party?.id ?? null}
-                />
-                <RaceEventWelcomeForm
-                  action={setRaceEventWelcomeAction.bind(null, event.id)}
-                  templates={choices.welcomeTemplates}
-                  currentId={event.viewer.welcomeTemplate?.id ?? null}
-                />
+                {event.kind === "race" && (
+                  <RaceEventMockForm action={setRaceEventMockAction.bind(null, event.id)} mock={event.mock === true} />
+                )}
+                {choices && (
+                  <>
+                    <ReapplyProfileForm
+                      action={reapplyRaceEventProfileAction.bind(null, event.id)}
+                      profiles={choices.profiles}
+                      currentProfileId={event.viewer.profileId}
+                    />
+                    <RaceEventPartyForm
+                      action={setRaceEventPartyAction.bind(null, event.id)}
+                      parties={choices.parties}
+                      currentPartyId={event.party?.id ?? null}
+                    />
+                    <RaceEventWelcomeForm
+                      action={setRaceEventWelcomeAction.bind(null, event.id)}
+                      templates={choices.welcomeTemplates}
+                      currentId={event.viewer.welcomeTemplate?.id ?? null}
+                    />
+                  </>
+                )}
               </>
             )
           }
@@ -624,8 +634,14 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
             {event.trackImageUrl && <p className="mt-6 text-lead text-ink-secondary">{eventDescription(event)}</p>}
             <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" data-event-status>
               <RaceEventStatusBadge status={event.status} className="text-body" />
+              {event.mock && <MockRaceBadge className="text-body" />}
               {nextStep && <p className="text-body text-ink-secondary">{nextStep}</p>}
             </div>
+            {event.mock && (
+              <p className="mt-3 text-caption text-ink-muted" data-mock-note>
+                {MOCK_RACE_NOTE}
+              </p>
+            )}
             <HostNextStep event={event} />
             {event.party && (
               <p className="mt-4 text-body">

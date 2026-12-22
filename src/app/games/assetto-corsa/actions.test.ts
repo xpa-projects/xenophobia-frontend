@@ -16,6 +16,7 @@ import {
   addRaceEntryAction,
   assignRaceEntryAction,
   createRaceEventAction,
+  setRaceEventMockAction,
   setRaceEventWelcomeAction,
   unassignRaceEntryAction,
 } from "./actions";
@@ -67,6 +68,34 @@ describe("welcome message (spec race-server-chat)", () => {
     expect((await setRaceEventWelcomeAction("e1", {}, form({ welcomeTemplateId: "winter" }))).message).toBe(
       "開服後不能再改歡迎訊息",
     );
+  });
+});
+
+describe("mock races (spec race-events 模擬賽)", () => {
+  it("opens a mock race only when ticked", async () => {
+    respond(201, { id: "e9" });
+    await expect(createRaceEventAction({}, form({ title: "練習賽", mock: "on" }))).rejects.toThrow("REDIRECT");
+    expect(sentBody()).toMatchObject({ mock: true });
+    respond(201, { id: "e9" });
+    await expect(createRaceEventAction({}, form({ title: "週五" }))).rejects.toThrow("REDIRECT");
+    expect(sentBody()).not.toHaveProperty("mock");
+  });
+
+  it("switches before the start, or shows why not with what was ticked", async () => {
+    respond(200);
+    expect(await setRaceEventMockAction("e1", {}, form({ mock: "on" }))).toEqual({ ok: true, message: "已改為模擬賽" });
+    expect(call()[0]).toMatch(/\/api\/race-events\/e1\/manage\/mock$/);
+    expect(call()[1].method).toBe("PUT");
+    expect(sentBody()).toEqual({ mock: true });
+    respond(200);
+    expect((await setRaceEventMockAction("e1", {}, form({}))).message).toBe("已改為正賽");
+    expect(sentBody()).toEqual({ mock: false });
+    respond(409, { message: "這場賽事在「冬季盃」裡，不能改成模擬賽" });
+    expect(await setRaceEventMockAction("e1", {}, form({ mock: "on" }))).toMatchObject({
+      ok: false,
+      message: "這場賽事在「冬季盃」裡，不能改成模擬賽",
+      values: { mock: "on" },
+    });
   });
 });
 

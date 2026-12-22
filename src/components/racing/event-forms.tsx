@@ -54,11 +54,13 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
   const profile = options.profiles.find((item) => item.id === profileId) ?? null;
   // The backend needs both times for a time attack; the tags follow the chosen profile.
   const timed = profile?.timeAttack ?? false;
+  // Only members who may open races see the mock switch (the backend's kinds; older backends send none).
+  const racesAllowed = options.kinds?.race ?? true;
 
   return (
     <form
       action={formAction}
-      className="grid gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:grid-rows-[repeat(10,auto)_1fr] lg:gap-x-12"
+      className="grid gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:grid-rows-[repeat(11,auto)_1fr] lg:gap-x-12"
     >
       <div className={leftColumn}>
         <FormField
@@ -89,11 +91,21 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
           error={state.fields?.profileId}
         />
       </div>
-      <div className="lg:col-start-2 lg:row-span-11 lg:row-start-1">
+      <div className="lg:col-start-2 lg:row-span-12 lg:row-start-1">
         <div className="lg:sticky lg:top-24">
           <ProfilePreview profile={profile} hydrated={hydrated} />
         </div>
       </div>
+      {racesAllowed && (
+        <div className={leftColumn}>
+          <MockField
+            id="event-mock"
+            defaultChecked={values.mock === "on"}
+            disabled={timed}
+            error={state.fields?.mock}
+          />
+        </div>
+      )}
       <div className={leftColumn}>
         <SelectField
           id="event-server"
@@ -164,6 +176,69 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
       <div className={leftColumn}>
         <FormMessage state={state} />
       </div>
+    </form>
+  );
+}
+
+/**
+ * The mock race switch (spec race-events「模擬賽」): a native checkbox, so it works without JavaScript. Disabled
+ * while a time attack is chosen (a disabled box is not sent; the backend refuses a timed mock race anyway).
+ */
+function MockField({
+  id,
+  defaultChecked,
+  disabled = false,
+  error,
+}: {
+  id: string;
+  defaultChecked: boolean;
+  disabled?: boolean;
+  error?: string;
+}) {
+  const hintId = `${id}-hint`;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start gap-3">
+        <input
+          id={id}
+          name="mock"
+          type="checkbox"
+          defaultChecked={defaultChecked}
+          disabled={disabled}
+          aria-describedby={error ? `${hintId} ${id}-error` : hintId}
+          aria-invalid={error ? true : undefined}
+          className="mt-1 size-4 shrink-0 accent-signal focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60"
+        />
+        <label htmlFor={id} className="text-body text-ink">
+          模擬賽
+        </label>
+      </div>
+      <p id={hintId} className="text-caption text-ink-muted">
+        模擬賽照正賽的流程進行，但不給出賽點數、不算傳奇榜、不能加入盃賽；圈速照常進計時排行。計時賽不能是模擬賽。
+      </p>
+      {error && (
+        <p id={`${id}-error`} className="text-caption text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Marking a race as a mock race or back before the server starts (spec race-events「模擬賽」); a refusal (e.g. the
+ * race is a championship round) shows beside the button.
+ */
+export function RaceEventMockForm({ action, mock }: { action: EventFormAction; mock: boolean }) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  const checked = state.values ? state.values.mock === "on" : mock;
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4">
+      <MockField key={String(checked)} id="event-mock-change" defaultChecked={checked} error={state.fields?.mock} />
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "儲存模擬賽設定"}
+      </button>
+      <FormMessage state={state} />
     </form>
   );
 }

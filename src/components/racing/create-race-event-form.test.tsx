@@ -87,6 +87,31 @@ const action = jest.fn();
 const preview = () => within(document.querySelector("[data-profile-preview]") as HTMLElement);
 
 describe("CreateRaceEventForm", () => {
+  it("offers the mock race switch to members who may open races, off for a time attack", () => {
+    const withTimed: RaceEventOptions = {
+      ...options,
+      profiles: [...options.profiles, { ...options.profiles[0], id: "attack", name: "計時", timeAttack: true }],
+    };
+    const { unmount } = render(<CreateRaceEventForm action={action} options={withTimed} />);
+    const mock = screen.getByRole("checkbox", { name: "模擬賽" });
+    expect(mock).not.toBeChecked();
+    expect(mock).toBeEnabled();
+    fireEvent.change(screen.getByRole("combobox", { name: "設定檔" }), { target: { value: "attack" } });
+    expect(mock).toBeDisabled();
+    unmount();
+
+    render(<CreateRaceEventForm action={action} options={{ ...withTimed, kinds: { race: false, timed: true } }} />);
+    expect(screen.queryByRole("checkbox", { name: "模擬賽" })).not.toBeInTheDocument();
+  });
+
+  it("sends the mock switch without JavaScript, as a plain checkbox in the form", () => {
+    document.body.innerHTML = renderToString(<CreateRaceEventForm action={action} options={options} />);
+    const box = document.querySelector('input[name="mock"]') as HTMLInputElement;
+    expect(box.type).toBe("checkbox");
+    expect(box.closest("form")).not.toBeNull();
+    document.body.innerHTML = "";
+  });
+
   it("previews the chosen profile's rules and cars", () => {
     render(<CreateRaceEventForm action={action} options={options} />);
     expect(preview().getByText("選擇設定檔後會在這裡顯示內容。")).toBeInTheDocument();

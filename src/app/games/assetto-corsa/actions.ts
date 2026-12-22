@@ -58,6 +58,8 @@ export async function createRaceEventAction(_: RaceEventActionState, form: FormD
     ...(text("startsAt") ? { startsAt: text("startsAt") } : {}),
     ...(text("endsAt") ? { endsAt: text("endsAt") } : {}),
     ...(text("partyId") ? { partyId: text("partyId") } : {}),
+    // A mock race only when ticked (spec race-events「模擬賽」); the backend refuses it on a timed event.
+    ...(form.get("mock") === "on" ? { mock: true } : {}),
     // Always sent: omitted would mean the default message, while blank means none.
     welcomeTemplateId: text("welcomeTemplateId") || null,
   };
@@ -177,6 +179,23 @@ export async function setRaceEventWelcomeAction(
   if (!response.ok) return refused(response, form);
   refresh(id);
   return { ok: true, message: "已更改歡迎訊息" };
+}
+
+/** Marks the race as a mock race or back, before the server starts (spec race-events「模擬賽」). */
+export async function setRaceEventMockAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const mock = form.get("mock") === "on";
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/mock`, {
+    method: "PUT",
+    body: JSON.stringify({ mock }),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: mock ? "已改為模擬賽" : "已改為正賽" };
 }
 
 const entryPath = (id: string, entryId: string) =>

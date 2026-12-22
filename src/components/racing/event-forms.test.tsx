@@ -8,6 +8,7 @@ import {
   ConfirmedStepForm,
   ENTRY_PICKER_ID,
   JoinRaceEventForm,
+  RaceEventMockForm,
   RaceEventStepForm,
 } from "./event-forms";
 
@@ -195,5 +196,22 @@ describe("step buttons", () => {
   it("names 解除指定 with the nickname", () => {
     render(<RaceEventStepForm id="event-unassign-e1" action={action} label="解除指定" srLabel="：阿明" />);
     expect(screen.getByRole("button", { name: /^解除指定\s?：阿明$/ })).toHaveAttribute("type", "submit");
+  });
+});
+
+describe("RaceEventMockForm (spec race-events 模擬賽)", () => {
+  it("starts from the event's setting and shows a refusal beside the button, keeping what was ticked", async () => {
+    const refuse = jest.fn(async () => ({
+      ok: false,
+      message: "這場賽事在「冬季盃」裡，不能改成模擬賽",
+      values: { mock: "on" },
+    }));
+    render(<RaceEventMockForm action={refuse} mock={false} />);
+    const box = screen.getByRole("checkbox", { name: "模擬賽" });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    fireEvent.submit(screen.getByRole("button", { name: "儲存模擬賽設定" }).closest("form") as HTMLFormElement);
+    await waitFor(() => expect(screen.getByText("這場賽事在「冬季盃」裡，不能改成模擬賽")).toBeInTheDocument());
+    expect(screen.getByRole("checkbox", { name: "模擬賽" })).toBeChecked();
   });
 });

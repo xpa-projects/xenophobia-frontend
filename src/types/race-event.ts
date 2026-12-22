@@ -11,6 +11,8 @@ export interface RaceEventSummary {
   code: string;
   title: string;
   kind: "race" | "timed";
+  /** A race that counts nothing (spec race-events「模擬賽」); missing (older backends) = not one. */
+  mock?: boolean;
   status: RaceEventStatus;
   trackName: string;
   serverName: string;
@@ -167,6 +169,8 @@ export interface RaceEventOptions {
   /** The welcome messages an event may show (one chat message per line), and the one new events take. */
   welcomeTemplates: { id: string; name: string; lines: string[] }[];
   defaultWelcomeTemplateId: string | null;
+  /** The kinds the viewer may open; only those kinds' profiles are listed. Missing (older backends) = both. */
+  kinds?: { race: boolean; timed: boolean };
 }
 
 /** What a profile would open as now (spec race-events「開設賽事頁的設定檔預覽」); rules null = content missing. */
