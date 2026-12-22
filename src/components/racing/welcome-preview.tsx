@@ -17,7 +17,7 @@ export function WelcomePreview({
   if (!template) return <p className="mt-3 text-caption text-ink-secondary">車手進場時不會看到歡迎訊息。</p>;
   return (
     <div className="mt-3 border-l-2 border-line-strong pl-4" data-welcome-preview>
-      <p className="text-caption text-ink-muted">聊天室會顯示</p>
+      <p className="text-caption text-ink-muted">聊天室會顯示（每行前面加上「【XPA】」）</p>
       <ul aria-label="歡迎訊息預覽" className="mt-1 flex flex-col gap-1 text-body text-ink">
         {template.lines.map((line, index) => (
           <li key={index} className="[overflow-wrap:anywhere]">
