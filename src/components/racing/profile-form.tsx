@@ -216,7 +216,7 @@ export function ProfileForm({
         <Group
           id={GROUPS.sessions.id}
           title="節次"
-          note="練習、排位、正賽各至多一節，順序固定。只有練習節＝計時賽（不計積分）。"
+          note="練習、排位、正賽各至多一節，順序固定。正賽前要有練習或排位，讓車手有時間進入伺服器。只有練習節＝計時賽（不計積分）。"
         >
           {errors.sessions && <FieldError id="profile-sessions-error">{errors.sessions}</FieldError>}
           <SessionRow

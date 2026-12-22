@@ -56,7 +56,9 @@ export function PenaltyFields({
       <div className="flex flex-col gap-4 border-t border-line-subtle pt-6">
         <CheckboxField id="profile-kick" name="penalties.kick" defaultChecked={checked("penalties.kick")}>
           允許踢人
-          <span className="block text-caption text-ink-muted">沒有完成進站通過的車手會被踢出伺服器</span>
+          <span className="block text-caption text-ink-muted">
+            沒有完成進站通過的車手會被踢出伺服器；被踢的車手這次開服期間不能再進場，管理員也無法解除
+          </span>
         </CheckboxField>
         <CheckboxField
           id="profile-mass-accident"
