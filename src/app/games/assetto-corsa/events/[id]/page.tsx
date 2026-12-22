@@ -12,6 +12,7 @@ import { Countdown } from "@/components/party/countdown";
 import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
 import { ChatAdminGuide } from "@/components/racing/chat-admin";
 import { LiveManagePanel, PrepareManagePanel, StartConfirmText } from "@/components/racing/live-manage";
+import { LiveRaceSection } from "@/components/racing/live-race";
 import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
@@ -669,6 +670,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
               event.kind === "timed" &&
               event.status === "running" &&
               event.viewer.partyRequired && <PartyRequiredNote party={event.party} goal="看到加入伺服器的方式" />}
+            {event.live && <LiveRaceSection live={event.live} />}
             <ManageSection event={event} choices={choices} guide={hostGuide} />
             <ChatAdminSection event={event} />
             <PrepareList downloads={event.downloads} guide={joinGuide} />

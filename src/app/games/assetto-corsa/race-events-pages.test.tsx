@@ -1142,6 +1142,54 @@ describe("/games/assetto-corsa/events/[id]", () => {
       expect(before(sectionNamed("成績"), sectionNamed("規則"))).toBe(true);
     });
 
+    const live = {
+      stale: false,
+      waiting: false,
+      session: { type: "RACE" as const, label: "正賽・第 8 / 12 圈" },
+      standings: [],
+      map: { viewBox: [1000, 600] as [number, number], outline: null, cars: [] },
+    };
+
+    it("puts 即時賽況 after joining and before the host's area (spec race-live-timing)", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(
+        detail({
+          status: "running",
+          live,
+          viewer: {
+            entry: null,
+            canManage: true,
+            profileId: null,
+            partyRequired: false,
+            welcomeTemplate: null,
+            chatAdmin: null,
+            join: { address: "ac.example.com", httpPort: 8081, password: "x", link: "acmanager://x" },
+          },
+        }),
+      );
+      render(await page());
+      expect(before(sectionNamed("加入伺服器"), sectionNamed("即時賽況"))).toBe(true);
+      expect(before(sectionNamed("即時賽況"), sectionNamed("管理"))).toBe(true);
+    });
+
+    it("shows 即時賽況 first to someone who cannot join, and only the map for a timed event", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(
+        detail({ status: "running", kind: "timed", live: { ...live, standings: null } }),
+      );
+      render(await page());
+      const section = sectionNamed("即時賽況");
+      expect(section).toBeInTheDocument();
+      expect(within(section).queryByRole("list", { name: "即時排行" })).toBeNull();
+      expect(before(section, sectionNamed("準備清單"))).toBe(true);
+    });
+
+    it("has no 即時賽況 once the event is over", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(
+        detail({ status: "finished", finishedAt: "2026-11-20T14:00:00.000Z", downloads: null, live: null }),
+      );
+      render(await page());
+      expect(screen.queryByRole("region", { name: "即時賽況" })).toBeNull();
+    });
+
     it("leads with the results once finished, races first, the rules folded away", async () => {
       (fetchRaceEvent as jest.Mock).mockResolvedValue(
         detail({

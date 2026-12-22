@@ -110,6 +110,8 @@ export interface RaceEventDetail extends RaceEventSummary {
   trackId: string | null;
   /** 準備清單; null once the event is over. */
   downloads: EventDownloads | null;
+  /** 即時賽況 (spec race-live-timing): only while the server is up, else null. Older backends send none. */
+  live?: RaceLiveView | null;
   viewer: {
     entry: { carId: string; skin: string | null; assigned: boolean } | null;
     canManage: boolean;
@@ -219,3 +221,36 @@ export type MemberRaceEntry = {
   skinName: string | null;
   party: { id: string; title: string } | null;
 };
+
+/** A line of the live standings (spec race-live-timing), a driver row; the backend orders and words it. */
+export interface RaceLiveLine extends DriverLooks {
+  position: number;
+  name: string;
+  carName: string;
+  /** From the sign-up list; null for 自選 or a driver not on it. */
+  skinName: string | null;
+  laps: number;
+  /** 「領先」「+1.2」「+1 圈」「—」 */
+  gap: string;
+  lastLapMs: number | null;
+  lastLapCut: boolean;
+  bestLapMs: number | null;
+  /** The best clean lap of the session. */
+  fastest: boolean;
+  status: "running" | "finished" | "disconnected";
+}
+
+/** The event page's 即時賽況; the map's coordinates are already in the drawing's frame. */
+export interface RaceLiveView {
+  stale: boolean;
+  waiting: boolean;
+  session: { type: "PRACTICE" | "QUALIFY" | "RACE"; label: string } | null;
+  /** Null for timed events: their table is the timed standings. */
+  standings: RaceLiveLine[] | null;
+  map: {
+    viewBox: [number, number];
+    /** Null when the track has no outline yet. */
+    outline: [number, number][] | null;
+    cars: { position: number | null; x: number; y: number }[];
+  } | null;
+}
