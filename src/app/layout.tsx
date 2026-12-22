@@ -126,7 +126,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {friends && <FriendsSidebar overview={friends} pending={pending.friends} />}
         {queue && <QueueIndicator initial={queue} />}
         <BackToTop />
-        <MobileTabBar memberIceCreams={pending.iceCreams} />
+        <MobileTabBar memberIceCreams={pending.iceCreams} newsUnread={news.unread} />
         <ConsoleGreeting />
         <ServiceWorkerRegistration />
       </body>

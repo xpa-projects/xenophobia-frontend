@@ -3575,13 +3575,15 @@ body {
   height: 2px;
   background-color: var(--xpa-signal);
 }
-/* Games' links: a native popover just above the bar, across the gutter. */
+/*
+ * A group's links (Games, Community): a native popover above its own tab, anchored where CSS anchor positioning is
+ * supported (centred on the tab, shifted back in at the screen's edges), else just above the bar at the left gutter.
+ */
 .tab-bar-menu {
   inset: auto;
-  bottom: calc(var(--tab-bar-space) + 0.5rem);
-  left: var(--container-gutter);
-  right: var(--container-gutter);
-  margin: 0;
+  position-area: top;
+  margin: 0 0 0.5rem;
+  min-width: 11rem;
   padding: 0.5rem 1rem;
   flex-direction: column;
   border: 1px solid var(--xpa-line);
@@ -3591,6 +3593,13 @@ body {
 }
 .tab-bar-menu:popover-open {
   display: flex;
+}
+@supports not (position-area: top) {
+  .tab-bar-menu {
+    bottom: calc(var(--tab-bar-space) + 0.5rem);
+    left: var(--container-gutter);
+    margin: 0;
+  }
 }
 
 /*
