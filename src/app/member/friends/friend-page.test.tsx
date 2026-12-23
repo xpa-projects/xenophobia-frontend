@@ -110,30 +110,26 @@ describe("/member/friends/[memberId]", () => {
     expect(cards[0].querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("shows the friend's helmet as a hidden avatar, or the grey default helmet", async () => {
+  it("shows the friend's avatar hidden from assistive tech, or a person outline", async () => {
     (fetchMemberFriendProfile as jest.Mock).mockResolvedValue({
       ...hua,
-      helmet: {
-        template: "helmet.pattern",
-        params: {
-          lineColor: "#f4f4f5",
-          shellColor: "#1f1f23",
-          patternColor: "#f4f4f5",
-          visorColor: "#3b82f6",
-          pattern: "checker",
-        },
-        imageUrl: null,
+      avatar: {
+        canvas: { size: 1024, face: { x: 312, y: 112, size: 400 } },
+        layers: [
+          { slot: "base", imageUrl: "/media/images/base.png" },
+          { slot: "headwear", imageUrl: "/media/images/cap.png" },
+        ],
       },
     });
     const { container, unmount } = render(await FriendPage(props()));
-    const avatar = container.querySelector("[data-helmet-avatar]") as HTMLElement;
+    const avatar = container.querySelector('[data-avatar="full"]') as HTMLElement;
     expect(avatar).toHaveAttribute("aria-hidden", "true");
-    expect(avatar.querySelector("svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(avatar.querySelectorAll("img")).toHaveLength(2);
     unmount();
 
-    (fetchMemberFriendProfile as jest.Mock).mockResolvedValue({ ...hua, helmet: null });
+    (fetchMemberFriendProfile as jest.Mock).mockResolvedValue({ ...hua, avatar: null });
     const plain = render(await FriendPage(props()));
-    expect(plain.container.querySelector("[data-helmet-avatar]")).toHaveClass("text-ink-muted");
+    expect(plain.container.querySelector("[data-avatar-fallback]")).not.toBeNull();
   });
 
   it("says when the friend has no ice creams", async () => {

@@ -1,4 +1,14 @@
-import { CalendarCheck, Clapperboard, Coins, LayoutDashboard, Sparkles, Swords, Timer, UserRound } from "lucide-react";
+import {
+  CalendarCheck,
+  Clapperboard,
+  Coins,
+  LayoutDashboard,
+  Shirt,
+  Sparkles,
+  Swords,
+  Timer,
+  UserRound,
+} from "lucide-react";
 import { IceCreamIcon } from "@/components/brand/ice-cream-icon";
 
 /** The member page's tabs, in display order; the first is the default. The icon is decorative. */
@@ -12,6 +22,7 @@ export const MEMBER_TABS = [
   { value: "points", label: "點數", icon: Coins },
   { value: "ice-creams", label: "冰炫風", icon: IceCreamIcon },
   { value: "cosmetics", label: "收藏", icon: Sparkles },
+  { value: "avatar", label: "頭像", icon: Shirt },
 ] as const;
 
 export type MemberTab = (typeof MEMBER_TABS)[number]["value"];

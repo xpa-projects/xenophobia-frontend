@@ -1,3 +1,4 @@
+import type { AvatarCanvas, ShopAvatarPart } from "./avatar";
 import type { CupStock, CupView, ShopCosmetic, ShopCosmeticCategory } from "./cosmetic";
 import type { ShopQuest } from "./quest";
 
@@ -121,6 +122,9 @@ export type Shop = {
   cosmetics?: ShopCosmetic[];
   /** The admins' cosmetic categories in display order; an older backend may leave it out. */
   cosmeticCategories?: ShopCosmeticCategory[];
+  /** The 頭像部件 shelf and its canvas; an older backend leaves them out. */
+  avatarParts?: ShopAvatarPart[];
+  avatarCanvas?: AvatarCanvas;
 };
 
 /** A running 限時領點 campaign on the shop's 點數任務 shelf (spec point-shop). */

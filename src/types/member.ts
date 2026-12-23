@@ -1,3 +1,4 @@
+import type { AvatarView } from "./avatar";
 import type { CosmeticLook } from "./cosmetic";
 import type { LegalKey } from "./legal";
 import type { SteamAccount } from "./player";
@@ -42,8 +43,8 @@ export type MemberProfile = {
   canHostRaceEvents: boolean;
   /** The title the member has equipped; null or missing when none. */
   memberTitle?: CosmeticLook | null;
-  /** The equipped helmet, shown as the page's avatar; null or missing when none (spec member-cosmetics 頭盔頭像). */
-  helmet?: CosmeticLook | null;
+  /** The member's avatar for the page header (spec member-avatar); missing from an older backend. */
+  avatar?: AvatarView | null;
   /** Whether the member must agree to renewed terms before any member action (decided by the backend). */
   legalConsent: LegalConsent;
 };

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { CtaLink } from "@/components/brand/cta-link";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
-import { WithHelmetAvatar } from "@/components/cosmetics/helmet-avatar";
+import { WithAvatar } from "@/components/avatar/page-avatar";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
@@ -14,6 +14,7 @@ import { MemberLapsPanel } from "@/components/racing/member-laps-panel";
 import { MemberTabPanel, MemberTabs } from "@/components/member/member-tabs";
 import { LegalConsentPanel } from "@/components/member/legal-consent-panel";
 import { MemberCosmeticsPanel } from "@/components/member/member-cosmetics-panel";
+import { MemberAvatarPanel } from "@/components/member/member-avatar-panel";
 import { MemberOverviewPanel } from "@/components/member/member-overview-panel";
 import { MemberIceCreamsPanel } from "@/components/member/member-ice-creams-panel";
 import { MemberPointsPanel } from "@/components/member/member-points-panel";
@@ -21,6 +22,7 @@ import { MemberVideosPanel } from "@/components/member/member-videos-panel";
 import { MemberSteam } from "@/components/player/member-steam";
 import {
   fetchMemberCosmetics,
+  fetchMemberAvatar,
   fetchMemberIceCreams,
   fetchMemberLegalChanges,
   fetchMemberLegends,
@@ -90,7 +92,7 @@ export default async function MemberPage({ searchParams }: PageProps<"/member">)
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
-        <WithHelmetAvatar look={profile.helmet}>
+        <WithAvatar avatar={profile.avatar}>
           <PageHeader
             eyebrow={`MEMBER / ${profile.memberCode ?? "PROFILE"}`}
             title={profile.nickname}
@@ -102,7 +104,7 @@ export default async function MemberPage({ searchParams }: PageProps<"/member">)
               </form>
             }
           />
-        </WithHelmetAvatar>
+        </WithAvatar>
         <MemberSteam
           steam={profile.steam}
           result={typeof query.steam === "string" ? query.steam : undefined}
@@ -255,6 +257,10 @@ async function tabContent(
   if (tab === "cosmetics") {
     const collection = (await fetchMemberCosmetics()) ?? { owned: [], cups: [] };
     return <MemberCosmeticsPanel collection={collection} nickname={profile.nickname} kind={kind} />;
+  }
+
+  if (tab === "avatar") {
+    return <MemberAvatarPanel editor={await fetchMemberAvatar()} />;
   }
 
   if (tab === "videos") {

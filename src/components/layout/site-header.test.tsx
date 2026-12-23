@@ -271,4 +271,34 @@ describe("SiteHeader", () => {
     );
     expect(screen.getByRole("button", { name: "通知 （3 則未讀通知）" })).toBeInTheDocument();
   });
+
+  it("shows the member badge instead of the Member link, and the Member link for visitors", () => {
+    const badge = {
+      points: 1234,
+      avatar: {
+        canvas: { size: 1024, face: { x: 312, y: 112, size: 400 } },
+        layers: [{ slot: "base", imageUrl: "/media/images/face.png" }],
+      },
+    };
+    mockPathname.mockReturnValue("/member");
+    const { rerender } = render(<SiteHeader brandName="XenoPhobiA" cta={null} memberIceCreams={2} badge={badge} />);
+    const nav = screen.getByRole("navigation", { name: "主要導覽" });
+    expect(within(nav).queryByRole("link", { name: /^Member/ })).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /^會員專區，\s*1,234 點\s*（2 件待處理）$/ });
+    expect(link).toHaveAttribute("href", "/member");
+    expect(link).toHaveAttribute("aria-current", "page");
+    const avatar = link.querySelector('[data-avatar="face"]') as HTMLElement;
+    expect(avatar).toHaveAttribute("aria-hidden", "true");
+    expect(avatar.querySelectorAll("img")).toHaveLength(1);
+    // The full-screen menu keeps its Member link.
+    expect(screen.getByRole("button", { name: "Menu" })).toBeInTheDocument();
+
+    mockPathname.mockReturnValue("/party");
+    rerender(<SiteHeader brandName="XenoPhobiA" cta={null} badge={badge} />);
+    expect(screen.getByRole("link", { name: /^會員專區，\s*1,234 點$/ })).not.toHaveAttribute("aria-current");
+
+    rerender(<SiteHeader brandName="XenoPhobiA" cta={null} />);
+    expect(screen.queryByRole("link", { name: /會員專區/ })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Member" })).toHaveAttribute("href", "/member");
+  });
 });

@@ -562,6 +562,21 @@ export async function buyCosmeticAction(itemId: string, price: number): Promise<
   return { ok: true, message: `${verb}「${result.item.name}」` };
 }
 
+/**
+ * Buys an avatar part at the price the member saw (both bound in the server component; spec
+ * member-avatar 在商店購買頭像部件). Revalidates the layout: the header badge shows the points.
+ */
+export async function buyAvatarPartAction(partId: string, price: number, name: string): Promise<MemberActionState> {
+  const sent = await friendRequest(`/api/member/avatar-parts/${encodeURIComponent(partId)}/purchase`, {
+    method: "POST",
+    body: JSON.stringify({ price }),
+  });
+  if ("state" in sent) return sent.state;
+  if (!sent.response.ok) return errorState(sent.response, "購買失敗，請稍後再試");
+  revalidatePath("/", "layout");
+  return { ok: true, message: `已購買「${name}」` };
+}
+
 /** Equips a collectible of `kind`, or takes that kind off with `itemId` null (both bound). */
 export async function equipCosmeticAction(kind: string, itemId: string | null): Promise<MemberActionState> {
   const sent = await friendRequest("/api/member/cosmetics/loadout", {
@@ -649,4 +664,23 @@ export async function reportClipAction(
   if (!sent.response.ok) return { ...(await errorState(sent.response, "檢舉失敗，請稍後再試")), values };
   revalidatePath("/clips");
   return { ok: true, message: "已收到檢舉，管理員會盡快處理" };
+}
+
+/**
+ * Saves the avatar's parts (spec member-avatar 會員換裝): every `part.<slot>` radio, "" = none. The
+ * header, the member page and friends show it at once.
+ */
+export async function saveAvatarAction(_: MemberActionState, form: FormData): Promise<MemberActionState> {
+  const values: Record<string, string> = {};
+  const parts: Record<string, string | null> = {};
+  for (const [name, value] of form.entries()) {
+    if (!name.startsWith("part.") || typeof value !== "string") continue;
+    values[name] = value;
+    parts[name.slice("part.".length)] = value || null;
+  }
+  const sent = await friendRequest("/api/member/avatar", { method: "PUT", body: JSON.stringify({ parts }) });
+  if ("state" in sent) return { ...sent.state, values };
+  if (!sent.response.ok) return { ...(await errorState(sent.response, "儲存失敗，請稍後再試")), values };
+  revalidatePath("/", "layout");
+  return { ok: true, message: "已儲存頭像。" };
 }

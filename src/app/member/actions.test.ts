@@ -16,6 +16,7 @@ import {
   acceptLegalAction,
   acceptMatchInviteAction,
   answerFriendRequestAction,
+  buyAvatarPartAction,
   buyCosmeticAction,
   buyCosmeticPaletteAction,
   changeCupAction,
@@ -30,6 +31,7 @@ import {
   redeemIceCreamAction,
   dismissMatchInviteAction,
   equipCosmeticAction,
+  saveAvatarAction,
   setCosmeticPaletteAction,
   removeFriendAction,
   saveIceShowcaseAction,
@@ -686,6 +688,38 @@ describe("cosmetic actions", () => {
   it("shows the backend's refusal as it is", async () => {
     respond(409, { message: "價格已更新，請重新確認" });
     await expect(buyCosmeticAction("t1", 25)).resolves.toMatchObject({ ok: false, message: "價格已更新，請重新確認" });
+    expect(mockRevalidate).not.toHaveBeenCalled();
+  });
+
+  it("buys an avatar part at the price seen, refreshing the whole site for the header's points", async () => {
+    respond(200, { balance: 30 });
+    await expect(buyAvatarPartAction("cap", 20, "鴨舌帽")).resolves.toEqual({ ok: true, message: "已購買「鴨舌帽」" });
+    const [url, init] = call();
+    expect(url).toMatch(/\/api\/member\/avatar-parts\/cap\/purchase$/);
+    expect(init.method).toBe("POST");
+    expect(sentBody()).toEqual({ price: 20 });
+    expect(mockRevalidate).toHaveBeenCalledWith("/");
+  });
+
+  it("saves the avatar's parts, empty as none, refreshing the whole site", async () => {
+    respond(200, {});
+    await expect(
+      saveAvatarAction({}, form({ "part.base": "face", "part.headwear": "", "part.eyes": "eyes2", other: "x" })),
+    ).resolves.toEqual({ ok: true, message: "已儲存頭像。" });
+    const [url, init] = call();
+    expect(url).toMatch(/\/api\/member\/avatar$/);
+    expect(init.method).toBe("PUT");
+    expect(sentBody()).toEqual({ parts: { base: "face", headwear: null, eyes: "eyes2" } });
+    expect(mockRevalidate).toHaveBeenCalledWith("/");
+
+    jest.clearAllMocks();
+    respond(400, { message: ["這個部位一定要選一個"], fields: { "parts.eyes": "這個部位一定要選一個" } });
+    await expect(saveAvatarAction({}, form({ "part.base": "face", "part.eyes": "" }))).resolves.toEqual({
+      ok: false,
+      message: "這個部位一定要選一個",
+      fields: { "parts.eyes": "這個部位一定要選一個" },
+      values: { "part.base": "face", "part.eyes": "" },
+    });
     expect(mockRevalidate).not.toHaveBeenCalled();
   });
 

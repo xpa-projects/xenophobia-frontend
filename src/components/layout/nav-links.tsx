@@ -34,6 +34,8 @@ type NavLinksProps = {
    * full-screen menu, where there is room: a heading over the links, nothing to open).
    */
   groups?: "popover" | "heading";
+  /** Leave out the Member link (the header's member badge stands in for it). */
+  hideMember?: boolean;
 };
 
 /** Primary navigation links, marking the current section with aria-current="page". */
@@ -43,6 +45,7 @@ export function NavLinks({
   memberIceCreams = 0,
   newsUnread = 0,
   groups = "popover",
+  hideMember = false,
 }: NavLinksProps) {
   const pathname = usePathname() ?? "/";
   const counts: Record<NavCount, number> = { iceCreams: memberIceCreams, news: newsUnread };
@@ -60,7 +63,7 @@ export function NavLinks({
   );
   return (
     <ul className={cn("flex", className)}>
-      {NAV_ITEMS.map((item) =>
+      {NAV_ITEMS.filter((item) => !(hideMember && item.kind === "link" && item.href === "/member")).map((item) =>
         item.kind === "link" ? (
           <li key={item.href}>{link(item)}</li>
         ) : groups === "heading" ? (

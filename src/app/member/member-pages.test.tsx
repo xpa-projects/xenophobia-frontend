@@ -3,6 +3,7 @@ import { PhysicalArrangementNote } from "@/components/member/member-ice-creams-p
 import { cleanup, render, screen, within } from "@testing-library/react";
 import {
   fetchMemberCosmetics,
+  fetchMemberAvatar,
   fetchMemberPendingSummary,
   fetchMemberIceCreams,
   fetchMemberLegalChanges,
@@ -34,6 +35,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchMemberQuests: jest.fn().mockResolvedValue(null),
   fetchMemberIceCreams: jest.fn(),
   fetchMemberCosmetics: jest.fn(),
+  fetchMemberAvatar: jest.fn(),
   fetchMemberPendingSummary: jest.fn(),
   fetchMemberLegalChanges: jest.fn(),
   fetchMemberNewsSummary: jest.fn(),
@@ -55,6 +57,7 @@ jest.mock("./actions", () => ({
   setPasswordAction: jest.fn(),
   startSteamLinkAction: jest.fn(),
   updateProfileAction: jest.fn(),
+  saveAvatarAction: jest.fn(),
   acceptLegalAction: jest.fn(),
   checkInAction: jest.fn(),
   claimQuestAction: jest.fn(),
@@ -281,35 +284,83 @@ describe("/member", () => {
     expect(fetchMemberVideoSubmissions).not.toHaveBeenCalled();
   });
 
-  it("shows the equipped helmet as an avatar hidden from assistive tech, or the grey default helmet", async () => {
+  it("shows the member's avatar hidden from assistive tech, or a person outline", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue({
       ...profile,
-      helmet: {
-        template: "helmet.pattern",
-        params: {
-          lineColor: "#f4f4f5",
-          shellColor: "#1f1f23",
-          patternColor: "#f4f4f5",
-          visorColor: "#3b82f6",
-          pattern: "checker",
-        },
-        imageUrl: null,
+      helmet: { template: "helmet.solid", params: { lineColor: "#f4f4f5" }, imageUrl: null },
+      avatar: {
+        canvas: { size: 1024, face: { x: 312, y: 112, size: 400 } },
+        layers: [
+          { slot: "base", imageUrl: "/media/images/base.png" },
+          { slot: "headwear", imageUrl: "/media/images/cap.png" },
+        ],
       },
     });
     const { container, unmount } = render(await MemberPage(memberProps()));
-    const avatar = container.querySelector("[data-helmet-avatar]") as HTMLElement;
+    const avatar = container.querySelector('[data-avatar="full"]') as HTMLElement;
     expect(avatar).toHaveAttribute("aria-hidden", "true");
-    expect(avatar.querySelector("svg")).toHaveAttribute("data-helmet", "helmet.pattern");
-    expect(avatar.querySelector('[data-helmet-layer="pattern"]')).toHaveAttribute("data-pattern", "checker");
+    expect([...avatar.querySelectorAll("img")].map((img) => img.dataset.avatarLayer)).toEqual(["base", "headwear"]);
+    // The helmet is no longer the member page's avatar.
+    expect(container.querySelector("[data-helmet]")).toBeNull();
     // The page title still names the member; the avatar adds nothing to it.
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(profile.nickname);
     unmount();
 
-    (fetchMemberProfile as jest.Mock).mockResolvedValue({ ...profile, helmet: null });
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ ...profile, avatar: undefined });
     const plain = render(await MemberPage(memberProps()));
-    const none = plain.container.querySelector("[data-helmet-avatar]") as HTMLElement;
-    expect(none).toHaveClass("text-ink-muted");
-    expect(none.querySelector("svg")).not.toHaveAttribute("data-helmet");
+    expect(plain.container.querySelector('[data-avatar="full"] [data-avatar-fallback]')).not.toBeNull();
+  });
+
+  it("opens the 頭像 tab with the dress-up form, or says avatars are still being prepared", async () => {
+    const canvas = { size: 1024, face: { x: 312, y: 112, size: 400 } };
+    (fetchMemberAvatar as jest.Mock).mockResolvedValue({
+      canvas,
+      slots: [
+        {
+          key: "base",
+          label: "基本角色",
+          required: true,
+          parts: [{ id: "face", name: "標準臉", imageUrl: "/media/images/face.png" }],
+          selected: "face",
+        },
+      ],
+      avatar: { canvas, layers: [{ slot: "base", imageUrl: "/media/images/face.png" }] },
+    });
+    const { unmount } = render(await MemberPage(memberProps("avatar")));
+    const region = screen.getByRole("region", { name: "頭像" });
+    expect(within(region).getByRole("radio", { name: "標準臉" })).toBeChecked();
+    expect(screen.getByRole("link", { name: "頭像" })).toHaveAttribute("aria-current", "page");
+    expect(within(region).queryByRole("link", { name: "點數商店的頭像部件" })).not.toBeInTheDocument();
+    unmount();
+
+    (fetchMemberAvatar as jest.Mock).mockResolvedValue({ canvas, slots: [], avatar: { canvas, layers: [] } });
+    render(await MemberPage(memberProps("avatar")));
+    expect(screen.getByRole("region", { name: "頭像" })).toHaveTextContent("頭像還在準備中");
+    expect(screen.queryByRole("button", { name: "儲存頭像" })).not.toBeInTheDocument();
+  });
+
+  it("links the 頭像 tab to the shop's shelf when more parts are for sale", async () => {
+    const canvas = { size: 1024, face: { x: 312, y: 112, size: 400 } };
+    (fetchMemberAvatar as jest.Mock).mockResolvedValue({
+      canvas,
+      slots: [
+        {
+          key: "base",
+          label: "基本角色",
+          required: true,
+          parts: [{ id: "face", name: "標準臉", imageUrl: "/media/images/face.png" }],
+          selected: "face",
+        },
+      ],
+      avatar: { canvas, layers: [] },
+      moreInShop: true,
+    });
+    render(await MemberPage(memberProps("avatar")));
+    const region = screen.getByRole("region", { name: "頭像" });
+    expect(within(region).getByRole("link", { name: "點數商店的頭像部件" })).toHaveAttribute(
+      "href",
+      "/shop#shelf-avatar-parts",
+    );
   });
 
   it("shows the equipped title among the details, or where to equip one", async () => {
@@ -355,6 +406,7 @@ describe("/member", () => {
       ["點數", "/member?tab=points"],
       ["冰炫風", "/member?tab=ice-creams"],
       ["收藏", "/member?tab=cosmetics"],
+      ["頭像", "/member?tab=avatar"],
     ]);
     expect(within(tabs).getByRole("link", { name: "個人資料" })).toHaveAttribute("aria-current", "page");
     expect(within(tabs).getByRole("link", { name: "投稿影片" })).not.toHaveAttribute("aria-current");
@@ -1420,7 +1472,7 @@ describe("/member 收藏 tab", () => {
     render(await MemberPage(collectionProps("helmet")));
 
     const region = screen.getByRole("region", { name: "頭盔" });
-    expect(region).toHaveTextContent("會員頁與好友頁");
+    expect(region).not.toHaveTextContent("會員頁與好友頁");
     expect(region).toHaveTextContent("Assetto Corsa");
     const cards = within(screen.getByRole("list", { name: "頭盔" })).getAllByRole("listitem");
     const flag = cards.find((card) => card.textContent?.includes("終點旗"))!;

@@ -4,7 +4,7 @@ import { BestLapList } from "@/components/racing/best-lap-list";
 import { CtaLink } from "@/components/brand/cta-link";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
-import { WithHelmetAvatar } from "@/components/cosmetics/helmet-avatar";
+import { WithAvatar } from "@/components/avatar/page-avatar";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
@@ -79,10 +79,10 @@ export default async function FriendPage({ params }: PageProps<"/member/friends/
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
-        <WithHelmetAvatar look={friend.helmet}>
+        <WithAvatar avatar={friend.avatar}>
           <PageHeader eyebrow={`FRIEND / ${friend.memberCode ?? "—"}`} title={friend.nickname} />
           {friend.memberTitle && <MemberTitleTag look={friend.memberTitle} className="mt-4 text-body" />}
-        </WithHelmetAvatar>
+        </WithAvatar>
         <dl className="mt-section-tight grid max-w-3xl grid-cols-1 border-t border-line md:grid-cols-2">
           {details.map((item) => (
             <div key={item.label} className="flex flex-col gap-1 border-b border-line py-4 md:pr-6">

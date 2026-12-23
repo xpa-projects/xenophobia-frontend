@@ -11,6 +11,7 @@ jest.mock("@/app/member/actions", () => ({
   claimQuestAction: jest.fn(),
   claimPointCampaignAction: jest.fn(),
   buyCosmeticAction: jest.fn(),
+  buyAvatarPartAction: jest.fn(),
   equipCosmeticAction: jest.fn(),
 }));
 
@@ -775,5 +776,64 @@ describe("/shop", () => {
       ["外觀", "#shelf-cosmetics"],
     ]);
     expect(document.getElementById("shelf-tasks")).toHaveTextContent("點數任務");
+  });
+
+  describe("頭像部件 shelf (spec point-shop 頭像部件貨架)", () => {
+    const CANVAS = { size: 1024, face: { x: 312, y: 112, size: 400 } };
+    const cap = {
+      id: "cap",
+      slot: "headwear",
+      slotLabel: "帽子",
+      name: "鴨舌帽",
+      imageUrl: "/media/images/cap.png",
+      price: 20,
+      owned: false,
+      purchase: { balance: 50, balanceAfter: 30 },
+    };
+    const cardOf = (id: string) => document.getElementById(`product-avatar-part-${id}`)!.closest("li") as HTMLElement;
+
+    it("is left out, with its jump link, when nothing is on sale", async () => {
+      await renderPage(shop({ avatarParts: [], avatarCanvas: CANVAS }), false);
+      expect(document.getElementById("shelf-avatar-parts")).toBeNull();
+      const nav = screen.getByRole("navigation", { name: "商店分類" });
+      expect(within(nav).queryByRole("link", { name: "頭像部件" })).toBeNull();
+    });
+
+    it("lists the parts with price and a confirmed purchase for members", async () => {
+      await renderPage(
+        shop({
+          avatarParts: [
+            cap,
+            { ...cap, id: "glasses", slot: "glasses", slotLabel: "眼鏡", name: "圓框", owned: true, purchase: null },
+          ],
+          avatarCanvas: CANVAS,
+        }),
+        true,
+      );
+      expect(document.getElementById("shelf-avatar-parts")).toHaveTextContent("頭像部件");
+      const card = cardOf("cap");
+      expect(card).toHaveTextContent("鴨舌帽");
+      expect(card).toHaveTextContent("20 點");
+      expect(card).toHaveTextContent("頭像・帽子");
+      expect(within(card).getByRole("button", { name: "購買" })).toHaveAttribute(
+        "popovertarget",
+        "buy-avatar-part-cap",
+      );
+      expect(card).toHaveTextContent("目前 50 點");
+      expect(card.querySelector('[data-avatar="full"]')).not.toBeNull();
+      const owned = cardOf("glasses");
+      expect(owned).toHaveTextContent("已擁有");
+      expect(within(owned).getByRole("link", { name: "到頭像分頁換上" })).toHaveAttribute("href", "/member?tab=avatar");
+      expect(owned.querySelector('[data-avatar="face"]')).not.toBeNull();
+      const nav = screen.getByRole("navigation", { name: "商店分類" });
+      expect(within(nav).getByRole("link", { name: "頭像部件" })).toHaveAttribute("href", "#shelf-avatar-parts");
+    });
+
+    it("gives visitors a sign-in link", async () => {
+      await renderPage(shop({ avatarParts: [{ ...cap, owned: null, purchase: null }], avatarCanvas: CANVAS }), false);
+      const card = cardOf("cap");
+      expect(within(card).getByRole("link", { name: "登入會員後即可購買" })).toHaveAttribute("href", "/member/login");
+      expect(within(card).queryByRole("button", { name: "購買" })).toBeNull();
+    });
   });
 });

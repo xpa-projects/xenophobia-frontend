@@ -24,7 +24,7 @@ const KIND_NOTES: Record<LookKind, string> = {
   title: "顯示在暱稱旁，傳奇榜、比賽室、好友與參加者名單都看得到。",
   frame: "內戰比賽室與 Assetto Corsa 的車手名單上，你的那一列會套上這個框。",
   stamp: "點數分頁的集點卡改用這個印章，只有你看得到。",
-  helmet: "當作你的頭像，顯示在會員頁與好友頁，也出現在 Assetto Corsa 賽車的車手名單上。",
+  helmet: "出現在 Assetto Corsa 賽車的車手名單上。",
 };
 
 const LOOK_KINDS = COLLECTION_KINDS.filter((kind) => kind.value !== "cup") as ReadonlyArray<{

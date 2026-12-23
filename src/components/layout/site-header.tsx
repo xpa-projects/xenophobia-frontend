@@ -4,7 +4,9 @@ import { BrandName } from "@/components/brand/brand-name";
 import { Container } from "@/components/brand/container";
 import { CtaLink } from "@/components/brand/cta-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import type { MemberBadge as MemberBadgeData } from "@/types/avatar";
 import type { NotificationSummary } from "@/types/notification";
+import { MemberBadge } from "./member-badge";
 import { MobileMenu } from "./mobile-menu";
 import { NavLinks } from "./nav-links";
 
@@ -18,6 +20,8 @@ type SiteHeaderProps = {
   newsUnread?: number;
   /** The notification bell's summary; null (no bell) when signed out, for Steam guests or on failure. */
   notifications?: NotificationSummary | null;
+  /** The signed-in member's points and avatar; null (no badge, Member link as before) otherwise. */
+  badge?: MemberBadgeData | null;
 };
 
 /**
@@ -32,6 +36,7 @@ export function SiteHeader({
   memberIceCreams = 0,
   newsUnread = 0,
   notifications = null,
+  badge = null,
 }: SiteHeaderProps) {
   return (
     <header className="site-header border-b border-line-subtle">
@@ -45,8 +50,9 @@ export function SiteHeader({
             <BrandName name={brandName} />
           </span>
         </Link>
-        {/* The bell sits between the nav and the CTA from xl, beside the menu button from md, and
-            beside the brand below md, so a signed-in member sees it at every width. */}
+        {/* The member badge and the bell sit between the nav and the CTA from xl, beside the menu
+            button from md, and beside the brand below md, so a signed-in member sees them at every
+            width; from xl the badge stands in for the Member link. */}
         <div className="flex items-center gap-3 xl:gap-6 2xl:gap-10">
           <nav aria-label="主要導覽" className="hidden xl:block">
             <NavLinks
@@ -54,8 +60,10 @@ export function SiteHeader({
               linkClassName="text-body text-ink-secondary hover:text-ink aria-[current=page]:text-ink"
               memberIceCreams={memberIceCreams}
               newsUnread={newsUnread}
+              hideMember={badge !== null}
             />
           </nav>
+          {badge && <MemberBadge badge={badge} iceCreams={memberIceCreams} />}
           <NotificationBell summary={notifications} />
           {cta && (
             <div className="hidden xl:block">

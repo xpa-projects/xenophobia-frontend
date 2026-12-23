@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { forwardedForHeader } from "@/lib/forwarded-for";
 import { backendBaseUrl } from "@/lib/public-content-client";
+import type { MemberAvatarEditor, MemberBadge } from "@/types/avatar";
 import type { ClipList } from "@/types/clip";
 import type { CosmeticCollection } from "@/types/cosmetic";
 import type { FriendProfile, FriendsOverview } from "@/types/friends";
@@ -153,6 +154,11 @@ export function fetchMemberIceCreams(): Promise<MemberIceCreams | null> {
 /** The member's cosmetics (collection, what is equipped, cup stock); null when signed out. */
 export function fetchMemberCosmetics(): Promise<CosmeticCollection | null> {
   return memberGetJson<CosmeticCollection>("/api/member/cosmetics");
+}
+
+/** The 頭像 tab's parts and current choice; null when signed out or refused. */
+export function fetchMemberAvatar(): Promise<MemberAvatarEditor | null> {
+  return memberGetJson<MemberAvatarEditor>("/api/member/avatar");
 }
 
 /** Clips per page: four full rows of three (each one an embedded player, loaded lazily). */
@@ -327,6 +333,23 @@ export const fetchMemberNotificationSummary = cache(async (): Promise<Notificati
     const response = await memberFetch("/api/member/notifications/summary", {}, token);
     if (!response.ok) return null;
     return (await response.json()) as NotificationSummary;
+  } catch {
+    return null;
+  }
+});
+
+/**
+ * The header's member badge (points and avatar, spec member-avatar 頁首的點數與頭像). Never throws:
+ * signed out, Steam guests, a refused token, an older backend or any failure is null, and the header
+ * then shows the Member link as before. Cached per request.
+ */
+export const fetchMemberBadge = cache(async (): Promise<MemberBadge | null> => {
+  try {
+    const token = await memberToken();
+    if (!token) return null;
+    const response = await memberFetch("/api/member/badge", {}, token);
+    if (!response.ok) return null;
+    return (await response.json()) as MemberBadge;
   } catch {
     return null;
   }

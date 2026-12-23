@@ -5,7 +5,7 @@ import { choice, skinVars } from "@/utils/cosmetics";
 
 /**
  * Paths on lucide's 24 grid: a streamlined full-face racing helmet in three-quarter view, visor to
- * the left (spec member-cosmetics 頭盔頭像). The admin app's `components/cosmetic/helmet-icon.tsx`
+ * the left (spec member-cosmetics 頭盔的顯示). The admin app's `components/cosmetic/helmet-icon.tsx`
  * keeps a copy of these paths: change both together.
  */
 /** The shell: chin bar at the lower left, brow, dome, rounded back and a lower edge sweeping forward. */
@@ -125,7 +125,7 @@ function helmetStyle(look: CosmeticLook | null): CSSProperties | undefined {
 }
 
 /**
- * A member's helmet (spec member-cosmetics 頭盔頭像), streamlined and seen three-quarters from the front: decorative, never the only signal. Without a
+ * A member's helmet (spec member-cosmetics 頭盔的顯示), streamlined and seen three-quarters from the front: decorative, never the only signal. Without a
  * look (or with a template it does not know) it is the plain line helmet in the text colour; with one,
  * fill layers sit under the same outline and the outline takes the helmet's line colour. Colours only
  * reach CSS as `--helmet-*` custom properties through `skinVars()`.

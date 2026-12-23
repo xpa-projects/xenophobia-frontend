@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { FriendsSidebar } from "@/components/friends/friends-sidebar";
 import {
+  fetchMemberBadge,
   fetchMemberFriends,
   fetchMemberNewsSummary,
   fetchMemberNotificationSummary,
@@ -71,7 +72,7 @@ export const viewport: Viewport = { themeColor: APP_BACKGROUND };
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Header and footer must not take the whole site down with the backend; pages that
   // need this data fetch it themselves (React.cache de-duplicates) and surface errors.
-  const [about, privacy, terms, pending, news, friends, queue, notifications] = await Promise.all([
+  const [about, privacy, terms, pending, news, friends, queue, notifications, badge] = await Promise.all([
     fetchAboutContent().catch(() => null),
     // The footer's legal dialogs say "cannot load" on failure instead of breaking the page.
     fetchLegalDocument("privacy").catch(() => null),
@@ -86,6 +87,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     fetchMemberQueueStatus(),
     // The header's notification bell; null (no bell) when signed out, for Steam guests or on failure.
     fetchMemberNotificationSummary(),
+    // The header's member badge (avatar and points); null (Member link as before) when signed out, for Steam guests or on failure.
+    fetchMemberBadge(),
   ]);
   const profile = about?.teamProfile;
   const brandName = profile?.name || "XenoPhobiA";
@@ -116,6 +119,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           memberIceCreams={pending.iceCreams}
           newsUnread={news.unread}
           notifications={notifications}
+          badge={badge}
         />
         <NewsReminder reminders={news.reminders} />
         <div className="flex flex-1 flex-col">{children}</div>

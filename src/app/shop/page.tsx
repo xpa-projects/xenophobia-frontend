@@ -3,6 +3,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import type { ReactNode } from "react";
 import { CalendarCheck, ChevronDown, Flame, Gift } from "lucide-react";
 import {
+  buyAvatarPartAction,
   buyCosmeticAction,
   claimIceCampaignAction,
   claimPointCampaignAction,
@@ -16,6 +17,10 @@ import { CosmeticPreview } from "@/components/cosmetics/cosmetic-preview";
 import { FriendActionButton } from "@/components/member/friend-forms";
 import { Heading } from "@/components/brand/typography";
 import { BuyCosmeticForm } from "@/components/shop/buy-cosmetic-form";
+import { BuyAvatarPartForm } from "@/components/shop/buy-avatar-part-form";
+import { AvatarImage } from "@/components/avatar/avatar-image";
+import { FACE_SLOTS } from "@/types/avatar";
+import type { Shop } from "@/types/ice-cream";
 import {
   ProductCard,
   type ProductCardProps,
@@ -278,6 +283,43 @@ function CosmeticsShelf({
 }
 
 /**
+ * The 頭像部件 shelf (spec point-shop 頭像部件貨架): the parts on sale, each pictured on the avatar
+ * canvas (face parts as the face square). Left out when nothing is on sale.
+ */
+function AvatarPartsShelf({ shop, signIn }: { shop: Shop; signIn: (label: string) => ReactNode }) {
+  const parts = shop.avatarParts ?? [];
+  const canvas = shop.avatarCanvas;
+  if (parts.length === 0 || !canvas) return null;
+  return (
+    <ProductShelf id="shelf-avatar-parts" title="頭像部件">
+      {parts.map((part) => (
+        <ProductCard
+          key={part.id}
+          id={`product-avatar-part-${part.id}`}
+          picture={
+            <AvatarImage
+              avatar={{ canvas, layers: [{ slot: part.slot, imageUrl: part.imageUrl }] }}
+              crop={FACE_SLOTS.has(part.slot) ? "face" : "full"}
+              className="size-32"
+            />
+          }
+          name={part.name}
+          price={`${part.price} 點`}
+          terms={[`頭像・${part.slotLabel}`, "永久"]}
+          action={
+            part.owned === null ? (
+              signIn("登入會員後即可購買")
+            ) : (
+              <BuyAvatarPartForm buy={buyAvatarPartAction.bind(null, part.id, part.price, part.name)} part={part} />
+            )
+          }
+        />
+      ))}
+    </ProductShelf>
+  );
+}
+
+/**
  * The point shop, open to everyone: square product cards on two shelves, each under its heading.
  * 冰炫風 holds the limited ice creams running now (tagged 期間限定; members claim one each per period)
  * and issuing your own; 點數任務 holds the ways to earn points: daily check-in, the running streak
@@ -299,7 +341,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
           description="簽到攢點數，換點好料。限定冰炫風手刀搶，自己發的冰炫風送朋友。"
           actions={<TextLink href="/ice-creams">冰炫風成長史冊</TextLink>}
         />
-        <ShopJumpNav />
+        <ShopJumpNav avatarParts={(shop.avatarParts ?? []).length > 0} />
       </Section>
 
       <Section spacing="tight">
@@ -404,6 +446,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
             })}
           </ProductShelf>
           <CosmeticsShelf shop={shop} query={query} nickname={profile?.nickname ?? null} signIn={signIn} />
+          <AvatarPartsShelf shop={shop} signIn={signIn} />
         </div>
       </Section>
       {shop.balance !== null && <ShopBalance balance={shop.balance} />}

@@ -4,7 +4,11 @@ jest.mock("next/font/google", () => {
   const font = () => ({ variable: "font" });
   return { Geist: font, Geist_Mono: font, Noto_Serif_TC: font };
 });
-jest.mock("@/components/layout/site-header", () => ({ SiteHeader: () => null }));
+jest.mock("@/components/layout/site-header", () => ({
+  SiteHeader: ({ badge }: { badge: { points: number } | null }) => (
+    <p data-header-badge={badge ? String(badge.points) : "none"} />
+  ),
+}));
 jest.mock("@/components/layout/site-footer", () => ({ SiteFooter: () => null }));
 jest.mock("@/components/legal/legal-dialog", () => ({ LegalDialog: () => null }));
 jest.mock("@/components/news/news-reminder", () => ({ NewsReminder: () => null }));
@@ -13,7 +17,9 @@ jest.mock("@/components/queue/queue-indicator", () => ({
   QueueIndicator: ({ initial }: { initial: { state: string } }) => <p data-queue-notice={initial.state} />,
 }));
 const fetchMemberQueueStatus = jest.fn();
+const fetchMemberBadge = jest.fn();
 jest.mock("@/lib/member-session", () => ({
+  fetchMemberBadge: () => fetchMemberBadge(),
   fetchMemberFriends: () => Promise.resolve(null),
   fetchMemberNewsSummary: () => Promise.resolve({ unread: 0, reminders: [] }),
   fetchMemberNotificationSummary: () => Promise.resolve(null),
@@ -31,6 +37,15 @@ const page = async () =>
   renderToString(await RootLayout({ children: <main />, params: Promise.resolve({}) } as LayoutProps<"/">));
 
 describe("RootLayout", () => {
+  beforeEach(() => fetchMemberBadge.mockResolvedValue(null));
+
+  it("hands the header the member badge, or none", async () => {
+    fetchMemberQueueStatus.mockResolvedValue(null);
+    expect(await page()).toContain('data-header-badge="none"');
+    fetchMemberBadge.mockResolvedValue({ points: 42, avatar: { canvas: {}, layers: [] } });
+    expect(await page()).toContain('data-header-badge="42"');
+  });
+
   it("renders the floating queue notice with the member's state", async () => {
     fetchMemberQueueStatus.mockResolvedValue({
       state: "queued",

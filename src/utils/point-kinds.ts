@@ -19,6 +19,7 @@ const POINT_KIND_LABELS: Record<string, string> = {
   ice_delete_refund: "刪除冰炫風退回",
   video_report_reward: "檢舉影片成立",
   point_campaign: "限時領點",
+  avatar_part: "購買頭像部件",
 };
 
 export function pointKindLabel(kind: string): string {
