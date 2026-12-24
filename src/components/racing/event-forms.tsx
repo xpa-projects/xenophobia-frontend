@@ -10,8 +10,6 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { cn } from "@/lib/utils";
 import type { RaceEventActionState, RaceEventOptions } from "@/types/race-event";
 import { entryLabel, type EntryCard } from "@/utils/race-event";
-import { ProfilePreview } from "./profile-preview";
-import { ServerBookings } from "./server-bookings";
 import { WelcomePreview } from "./welcome-preview";
 
 /**
@@ -28,163 +26,11 @@ const secondaryButton = cn(
 /** A button on a list row: the secondary look, smaller. */
 const listButton = cn(secondaryButton, "px-3 py-1.5 text-caption");
 
-/** Every left-hand item sits in column 1 on wide screens; the preview spans their rows in column 2. */
-const leftColumn = "lg:col-start-1";
-
-/**
- * Opening an event (spec race-events「開場與快照」「開設賽事頁的設定檔預覽」「開設表單列出伺服器已排的時段」):
- * the chosen profile's preview beside the form (right after the profile select on narrow screens) and the chosen
- * server's bookings under its select. The previews and bookings are the backend's; the form only follows the
- * selects. A refusal (a clash comes back keyed `startsAt`) shows beside its field.
- */
-export function CreateRaceEventForm({ action, options }: { action: EventFormAction; options: RaceEventOptions }) {
-  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
-  const values = state.values ?? {};
-  const hydrated = useHydrated();
-  // What the selects show: the visitor's pick since the last answer, else the values sent back with it (the form
-  // is reset to those after every submit).
-  const [picked, setPicked] = useState<{ for: RaceEventActionState; profileId?: string; serverId?: string }>({
-    for: state,
-  });
-  const current = picked.for === state ? picked : { for: state };
-  const profileId = current.profileId ?? values.profileId ?? "";
-  const serverId = current.serverId ?? values.serverId ?? "";
-  const pick = (change: { profileId?: string; serverId?: string }) =>
-    setPicked({ ...current, profileId, serverId, ...change });
-  const profile = options.profiles.find((item) => item.id === profileId) ?? null;
-  // The backend needs both times for a time attack; the tags follow the chosen profile.
-  const timed = profile?.timeAttack ?? false;
-  // Only members who may open races see the mock switch (the backend's kinds; older backends send none).
-  const racesAllowed = options.kinds?.race ?? true;
-
-  return (
-    <form
-      action={formAction}
-      className="grid gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:grid-rows-[repeat(11,auto)_1fr] lg:gap-x-12"
-    >
-      <div className={leftColumn}>
-        <FormField
-          id="event-title"
-          name="title"
-          label="標題"
-          required
-          maxLength={60}
-          defaultValue={values.title}
-          error={state.fields?.title}
-        />
-      </div>
-      <div className={leftColumn}>
-        <SelectField
-          id="event-profile"
-          name="profileId"
-          label="設定檔"
-          required
-          placeholder="請選擇設定檔"
-          options={options.profiles.map((item) => ({
-            value: item.id,
-            label: `${item.name}（${item.visibility === "private" ? "私人" : "共用"}・${item.trackName ?? "賽道已不在清單"}${
-              item.timeAttack ? "・計時賽" : ""
-            }）`,
-          }))}
-          defaultValue={values.profileId}
-          onChange={(event) => pick({ profileId: event.target.value })}
-          error={state.fields?.profileId}
-        />
-      </div>
-      <div className="lg:col-start-2 lg:row-span-12 lg:row-start-1">
-        <div className="lg:sticky lg:top-24">
-          <ProfilePreview profile={profile} hydrated={hydrated} />
-        </div>
-      </div>
-      {racesAllowed && (
-        <div className={leftColumn}>
-          <MockField
-            id="event-mock"
-            defaultChecked={values.mock === "on"}
-            disabled={timed}
-            error={state.fields?.mock}
-          />
-        </div>
-      )}
-      <div className={leftColumn}>
-        <SelectField
-          id="event-server"
-          name="serverId"
-          label="伺服器"
-          required
-          placeholder="請選擇伺服器"
-          options={options.servers.map((server) => ({
-            value: server.id,
-            label: `${server.name}（最多 ${server.maxClients} 格）`,
-          }))}
-          defaultValue={values.serverId}
-          onChange={(event) => pick({ serverId: event.target.value })}
-          error={state.fields?.serverId}
-        />
-      </div>
-      <div className={leftColumn}>
-        <ServerBookings servers={options.servers} selectedId={serverId} hydrated={hydrated} />
-      </div>
-      <div className={leftColumn}>
-        <SelectField
-          id="event-party"
-          name="partyId"
-          label="所屬派對"
-          placeholder="不屬於派對"
-          options={partyOptions(options.parties)}
-          defaultValue={values.partyId}
-          error={state.fields?.partyId}
-        />
-        <p className="mt-2 text-caption text-ink-muted">屬於派對的賽事只有報名派對的會員能報名，包含開場者自己。</p>
-      </div>
-      <div className={leftColumn}>
-        <WelcomeSelect
-          id="event-welcome"
-          templates={options.welcomeTemplates}
-          defaultValue={values.welcomeTemplateId ?? options.defaultWelcomeTemplateId ?? ""}
-          error={state.fields?.welcomeTemplateId}
-        />
-      </div>
-      <p className={cn(leftColumn, "text-caption text-ink-muted")}>
-        計時賽（只有練習節的設定檔）要填開始與結束時間；正賽的開始時間選填，填了才會檢查伺服器時段。
-      </p>
-      <div className={leftColumn}>
-        <FormField
-          id="event-starts"
-          name="startsAt"
-          label="開始時間"
-          type="datetime-local"
-          required={timed}
-          defaultValue={values.startsAt}
-          error={state.fields?.startsAt}
-        />
-      </div>
-      <div className={leftColumn}>
-        <FormField
-          id="event-ends"
-          name="endsAt"
-          label="結束時間（計時賽）"
-          type="datetime-local"
-          required={timed}
-          defaultValue={values.endsAt}
-          error={state.fields?.endsAt}
-        />
-      </div>
-      <div className={leftColumn}>
-        <SubmitButton pending={pending}>開設賽事</SubmitButton>
-      </div>
-      <div className={leftColumn}>
-        <FormMessage state={state} />
-      </div>
-    </form>
-  );
-}
-
 /**
  * The mock race switch (spec race-events「模擬賽」): a native checkbox, so it works without JavaScript. Disabled
  * while a time attack is chosen (a disabled box is not sent; the backend refuses a timed mock race anyway).
  */
-function MockField({
+export function MockField({
   id,
   defaultChecked,
   disabled = false,
@@ -544,48 +390,6 @@ export function ExtendRaceEventForm({ action, endsAt }: { action: EventFormActio
   );
 }
 
-/**
- * Reapplies a profile before the server starts (spec race-events「開服前重新套用設定檔」): the current one is
- * preselected (it may have been edited since), a ticked box confirms. The backend refuses rules that would
- * leave a driver without a car and says who.
- */
-export function ReapplyProfileForm({
-  action,
-  profiles,
-  currentProfileId,
-}: {
-  action: EventFormAction;
-  profiles: { id: string; label: string }[];
-  currentProfileId: string | null;
-}) {
-  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
-  const current = profiles.some((profile) => profile.id === currentProfileId) ? currentProfileId : null;
-  return (
-    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4">
-      <SelectField
-        id="event-reapply-profile"
-        name="profileId"
-        label="重新套用設定檔"
-        required
-        placeholder="請選擇設定檔"
-        options={profiles.map((profile) => ({ value: profile.id, label: profile.label }))}
-        defaultValue={state.values?.profileId ?? current ?? undefined}
-        error={state.fields?.profileId}
-      />
-      <p className="text-caption text-ink-muted">
-        用設定檔現在的規則與 BOP 取代這場賽事的規則，報名名單不變；會讓已報名的人沒有車位時無法套用。
-      </p>
-      <CheckboxField id="event-reapply-confirm" name="confirm" required>
-        確定要用這份設定檔取代目前的規則
-      </CheckboxField>
-      <button type="submit" disabled={pending} className={secondaryButton}>
-        {pending ? "處理中…" : "重新套用"}
-      </button>
-      <FormMessage state={state} />
-    </form>
-  );
-}
-
 /** A games party as a select option: its title and start date (the backend's list, newest first). */
 export function partyOptions(parties: RaceEventOptions["parties"]): { value: string; label: string }[] {
   return parties.map((party) => ({ value: party.id, label: `${party.title}（${party.startDate || "日期待定"}）` }));
@@ -633,7 +437,7 @@ interface WelcomeSelectProps {
 }
 
 /** The welcome message drivers read in the game chat on joining; blank = none (spec race-server-chat). */
-function WelcomeSelect(props: WelcomeSelectProps) {
+export function WelcomeSelect(props: WelcomeSelectProps) {
   // React resets the form after an answer to the first default; a new one brings back what was sent, preview too.
   return <WelcomeSelectWithPreview key={props.defaultValue} {...props} />;
 }

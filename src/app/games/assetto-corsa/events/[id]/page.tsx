@@ -27,7 +27,6 @@ import {
   RaceEventPartyForm,
   RaceEventStepForm,
   RaceEventWelcomeForm,
-  ReapplyProfileForm,
 } from "@/components/racing/event-forms";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib/member-session";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -46,6 +45,8 @@ import {
   keepsRefreshing,
   lapTime,
   REAPPLY_STATUSES,
+  rulesSourceOf,
+  rulesSourceText,
   eventPhase,
   nextStepText,
   orderSessions,
@@ -59,7 +60,6 @@ import {
   joinRaceEventAction,
   leaveRaceEventAction,
   manageRaceEventAction,
-  reapplyRaceEventProfileAction,
   setRaceEventMockAction,
   setRaceEventTitleAction,
   setRaceEventPartyAction,
@@ -100,7 +100,7 @@ function RulesSection({ event, folded = false }: { event: RaceEventDetail; folde
       )}
       <RuleGroupList
         rules={event.rules}
-        profileName={event.profileName}
+        profileName={rulesSourceOf(event)}
         headingLevel={folded ? "h4" : "h3"}
         idPrefix="rules"
         className="mt-4 md:grid-cols-2 xl:grid-cols-4"
@@ -285,27 +285,16 @@ function ResultsSection({ event }: { event: RaceEventDetail }) {
 }
 
 /**
- * The profiles the host may reapply, as the open form lists them (only while the backend allows it, and only of
- * the same kind; the backend still checks everything). Null hides the form: not a manager, too late, or the
- * options were refused.
+ * Before the server starts, what a manager may change besides the rules (the party, the welcome message). Null
+ * hides the forms: not a manager, too late, or the options were refused; the backend still checks everything.
  */
-/** Before the server starts, what a manager may change: the profile to reapply, the party, the welcome message. */
-type ManageChoices = { profiles: { id: string; label: string }[] } & Pick<
-  RaceEventOptions,
-  "parties" | "welcomeTemplates"
->;
+type ManageChoices = Pick<RaceEventOptions, "parties" | "welcomeTemplates">;
 
 async function manageChoices(event: RaceEventDetail): Promise<ManageChoices | null> {
   if (!event.viewer.canManage || !REAPPLY_STATUSES.includes(event.status)) return null;
   const options = await fetchRaceEventOptions();
   if (options.status !== "ok") return null;
   return {
-    profiles: options.data.profiles
-      .filter((profile) => profile.timeAttack === (event.kind === "timed"))
-      .map((profile) => ({
-        id: profile.id,
-        label: `${profile.name}（${profile.visibility === "private" ? "私人" : "共用"}・${profile.trackName ?? "賽道已不在清單"}）`,
-      })),
     parties: options.data.parties,
     welcomeTemplates: options.data.welcomeTemplates,
   };
@@ -506,11 +495,13 @@ function ManageSection({
               )}
               {choices && (
                 <>
-                  <ReapplyProfileForm
-                    action={reapplyRaceEventProfileAction.bind(null, event.id)}
-                    profiles={choices.profiles}
-                    currentProfileId={event.viewer.profileId}
-                  />
+                  <div className="flex flex-col items-start gap-2" data-event-rules-link>
+                    <p className="text-body text-ink-secondary">{rulesSourceText(rulesSourceOf(event))}</p>
+                    <TextLink href={`/games/assetto-corsa/events/${event.id}/rules`}>修改規則</TextLink>
+                    <p className="text-caption text-ink-muted">
+                      開服前可以直接調整這場的規則，或改從另一份設定檔帶入；報名名單不變。
+                    </p>
+                  </div>
                   <RaceEventPartyForm
                     action={setRaceEventPartyAction.bind(null, event.id)}
                     parties={choices.parties}

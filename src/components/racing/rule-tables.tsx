@@ -1,7 +1,7 @@
 import { CarThumb } from "@/components/racing/car-thumb";
 import { cn } from "@/lib/utils";
 import type { RaceRules, RuleCar } from "@/types/race-event";
-import { bopCells, ruleGroups } from "@/utils/race-event";
+import { bopCells, ruleGroups, type RulesSourceRow } from "@/utils/race-event";
 
 /**
  * An event's rules (or a profile's preview, which has the same shape): the four groups as description lists and
@@ -15,7 +15,8 @@ export function RuleGroupList({
   className,
 }: {
   rules: RaceRules;
-  profileName: string;
+  /** The profile's name, or the event's source row (「範本」, 「（本場已調整）」). */
+  profileName: string | RulesSourceRow;
   headingLevel: "h3" | "h4";
   /** Keeps the group headings' ids unique on the page. */
   idPrefix: string;

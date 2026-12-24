@@ -13,7 +13,13 @@ import type { NewsSummary } from "@/types/news";
 import type { Quest } from "@/types/quest";
 import type { QueueStatus, QueueView } from "@/types/queue";
 import type { ProfileOptions, RaceProfileDetail, RaceProfileSummary } from "@/types/race-profile";
-import type { MemberRaceEntry, RaceEventDetail, RaceEventOptions, RaceEventSummary } from "@/types/race-event";
+import type {
+  MemberRaceEntry,
+  RaceEventDetail,
+  RaceEventOptions,
+  EventRulesForm,
+  RaceEventSummary,
+} from "@/types/race-event";
 import type { MemberRaceLaps } from "@/types/race-leaderboard";
 import type { NotificationCategory, NotificationPage, NotificationSummary } from "@/types/notification";
 import type {
@@ -427,4 +433,9 @@ export const fetchRaceEvent = cache((id: string): Promise<RaceEventDetail | null
 /** The open form's choices; `denied`/`signed-out` like the profiles. */
 export function fetchRaceEventOptions(): Promise<ProfileRead<RaceEventOptions>> {
   return readProfiles("/api/race-events/options");
+}
+
+/** The host's 修改規則 page (spec race-events「開服前修改規則」): 403 for anyone not managing the event. */
+export function fetchRaceEventRules(id: string): Promise<ProfileRead<EventRulesForm>> {
+  return readProfiles(`/api/race-events/${encodeURIComponent(id)}/manage/rules`);
 }

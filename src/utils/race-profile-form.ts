@@ -210,6 +210,39 @@ export function profilePayload(values: ProfileFormValues, carIds: string[]) {
   return { payload, sentCars };
 }
 
+/**
+ * The rules alone, for a racing event (spec race-events「開場時調整規則」): the profile body without its name and
+ * scope, plus where the rules came from and how this change is saved. `source` is the hidden `source` field:
+ * `profile:<id>` (with `sourceVersion`) or `template:<code>`.
+ */
+export function eventRulesPayload(values: ProfileFormValues, carIds: string[]) {
+  const { payload, sentCars } = profilePayload(values, carIds);
+  const { name: _name, visibility: _visibility, ...rules } = payload;
+  void _name;
+  void _visibility;
+  const source = parseRulesSource(values.source);
+  const version = num(values.sourceVersion);
+  const save = values.save || "event";
+  return {
+    payload: {
+      ...rules,
+      ...(source?.kind === "profile" ? { sourceProfileId: source.id, sourceVersion: version } : {}),
+      ...(source?.kind === "template" ? { sourceTemplate: source.id } : {}),
+      save,
+      ...(save === "copy"
+        ? { saveName: (values.saveName ?? "").trim(), saveVisibility: values.saveVisibility || undefined }
+        : {}),
+    },
+    sentCars,
+  };
+}
+
+/** `profile:<id>` or `template:<code>` (the load form's choice); anything else null. */
+export function parseRulesSource(text: string | undefined): { kind: "profile" | "template"; id: string } | null {
+  const match = /^(profile|template):(.+)$/.exec(text ?? "");
+  return match ? { kind: match[1] as "profile" | "template", id: match[2] } : null;
+}
+
 /** Where a backend field path shows on the form (the first error per field wins). */
 export function formFieldErrors(fields: Record<string, string> | undefined, sentCars: string[]) {
   const errors: Record<string, string> = {};
@@ -230,6 +263,8 @@ export function formFieldErrors(fields: Record<string, string> | undefined, sent
     else if (path.startsWith("sessions.secondRace")) put("secondRace.positions", message);
     else if (path.startsWith("penalties.items")) put("penalties.items", message);
     else if (path.startsWith("points.table")) put("points.table", message);
+    else if (path === "sourceProfileId" || path === "sourceTemplate" || path === "sourceVersion")
+      put("source", message);
     else put(path, message);
   }
   return errors;

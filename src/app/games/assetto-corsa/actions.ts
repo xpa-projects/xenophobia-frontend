@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { clearMemberToken, memberFetch } from "@/lib/member-session";
 import type { RaceEventActionState } from "@/types/race-event";
 import { parseEntryChoice } from "@/utils/race-event";
+import { eventRulesPayload, formFieldErrors, formValues } from "@/utils/race-profile-form";
 
 /**
  * Server Actions for racing events (spec race-events). They only forward the form and hand back the backend's
@@ -49,10 +50,27 @@ function refresh(id: string) {
   revalidatePath(`/games/assetto-corsa/events/${id}`);
 }
 
+/** The form lists every car; their ids, in order, ride along as one hidden field. */
+const carIdsOf = (form: FormData) =>
+  String(form.get("carIds") ?? "")
+    .split(",")
+    .filter(Boolean);
+
+/** A refused rules form: its message, the fields mapped back onto the form, and what was typed. */
+async function refusedRules(response: Response, form: FormData, sentCars: string[]): Promise<RaceEventActionState> {
+  const state = await refused(response, form);
+  return { ...state, fields: formFieldErrors(state.fields, sentCars), values: formValues(form) };
+}
+
+/**
+ * Opening an event with its rules (spec race-events「開場時調整規則」「這次的調整」): the event's fields, the rules
+ * as the profile form sends them, where they came from and how this change is saved.
+ */
 export async function createRaceEventAction(_: RaceEventActionState, form: FormData): Promise<RaceEventActionState> {
   const text = (name: string) => String(form.get(name) ?? "").trim();
+  const { payload, sentCars } = eventRulesPayload(formValues(form), carIdsOf(form));
   const body = {
-    profileId: text("profileId"),
+    ...payload,
     serverId: text("serverId"),
     title: text("title"),
     ...(text("startsAt") ? { startsAt: text("startsAt") } : {}),
@@ -64,11 +82,30 @@ export async function createRaceEventAction(_: RaceEventActionState, form: FormD
     welcomeTemplateId: text("welcomeTemplateId") || null,
   };
   const response = await send(BASE, { method: "POST", body: JSON.stringify(body) });
-  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
-  if (!response.ok) return refused(response, form);
+  if (!response) return { ...UNREACHABLE, values: formValues(form) };
+  if (!response.ok) return refusedRules(response, form, sentCars);
   const created = (await response.json()) as { id: string };
   revalidatePath("/games/assetto-corsa");
+  revalidatePath("/games/assetto-corsa/profiles");
   redirect(`/games/assetto-corsa/events/${created.id}`);
+}
+
+/** Changing an event's rules before the server starts (spec race-events「開服前修改規則」); back to the event after. */
+export async function setRaceEventRulesAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const { payload, sentCars } = eventRulesPayload(formValues(form), carIdsOf(form));
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/rules`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+  if (!response) return { ...UNREACHABLE, values: formValues(form) };
+  if (!response.ok) return refusedRules(response, form, sentCars);
+  refresh(id);
+  revalidatePath("/games/assetto-corsa/profiles");
+  redirect(`/games/assetto-corsa/events/${id}`);
 }
 
 export async function joinRaceEventAction(
@@ -129,22 +166,6 @@ export async function extendRaceEventAction(
   if (!response.ok) return refused(response, form);
   refresh(id);
   return { ok: true, message: "已延長結束時間" };
-}
-
-/** Reapplying a profile before the server starts (spec race-events「開服前重新套用設定檔」). */
-export async function reapplyRaceEventProfileAction(
-  id: string,
-  _: RaceEventActionState,
-  form: FormData,
-): Promise<RaceEventActionState> {
-  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/profile`, {
-    method: "POST",
-    body: JSON.stringify({ profileId: String(form.get("profileId") ?? "") }),
-  });
-  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
-  if (!response.ok) return refused(response, form);
-  refresh(id);
-  return { ok: true, message: "已重新套用設定檔" };
 }
 
 /** Moves the event to another party, or to none; drivers not on the new party are signed up there. */

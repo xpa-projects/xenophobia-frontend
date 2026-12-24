@@ -17,6 +17,7 @@ import {
   assignRaceEntryAction,
   createRaceEventAction,
   setRaceEventMockAction,
+  setRaceEventRulesAction,
   setRaceEventTitleAction,
   setRaceEventWelcomeAction,
   unassignRaceEntryAction,
@@ -149,5 +150,100 @@ describe("host assignment actions (spec race-events 指定與代報名的操作�
     await expect(assignRaceEntryAction("e1", "n1", {}, form({ entry: "mx5|" }))).rejects.toThrow(
       "REDIRECT /member/login",
     );
+  });
+});
+
+describe("rules with the event (spec race-events 開場時調整規則／開服前修改規則)", () => {
+  const rules = {
+    carIds: "mx5,bayro",
+    trackId: "spa",
+    "car.mx5.selected": "on",
+    "car.mx5.maxCount": "4",
+    "race.enabled": "on",
+    "race.mode": "laps",
+    "race.value": "12",
+    "qualify.enabled": "on",
+    "qualify.minutes": "15",
+  };
+
+  it("opens with the rules at the top level, where they came from and the save choice", async () => {
+    respond(201, { id: "e9" });
+    await expect(
+      createRaceEventAction(
+        {},
+        form({ ...rules, title: "週五", serverId: "ac1", source: "profile:p1", sourceVersion: "3", save: "event" }),
+      ),
+    ).rejects.toThrow("REDIRECT /games/assetto-corsa/events/e9");
+    const body = sentBody();
+    expect(body).toMatchObject({
+      title: "週五",
+      serverId: "ac1",
+      trackId: "spa",
+      sourceProfileId: "p1",
+      sourceVersion: 3,
+      save: "event",
+      cars: [{ carId: "mx5", maxCount: 4 }],
+    });
+    expect(body).not.toHaveProperty("name");
+    expect(body).not.toHaveProperty("visibility");
+    expect(body).not.toHaveProperty("saveName");
+  });
+
+  it("sends a new profile's name and scope only for 另存, and a template as sourceTemplate", async () => {
+    respond(201, { id: "e9" });
+    await expect(
+      createRaceEventAction(
+        {},
+        form({
+          ...rules,
+          source: "template:ac.short-race",
+          save: "copy",
+          saveName: " 我的 GT3 ",
+          saveVisibility: "private",
+        }),
+      ),
+    ).rejects.toThrow("REDIRECT");
+    expect(sentBody()).toMatchObject({
+      sourceTemplate: "ac.short-race",
+      save: "copy",
+      saveName: "我的 GT3",
+      saveVisibility: "private",
+    });
+    expect(sentBody()).not.toHaveProperty("sourceProfileId");
+  });
+
+  it("maps a refusal back onto the form and keeps what was typed", async () => {
+    respond(400, {
+      message: ["台數上限最少 1"],
+      fields: {
+        "cars.0.maxCount": "台數上限最少 1",
+        saveName: "請填寫新設定檔的名稱",
+        sourceVersion: "缺少設定檔版本",
+      },
+    });
+    const state = await createRaceEventAction({}, form({ ...rules, title: "週五", "car.mx5.maxCount": "0" }));
+    expect(state.fields).toEqual({
+      "car.mx5.maxCount": "台數上限最少 1",
+      saveName: "請填寫新設定檔的名稱",
+      source: "缺少設定檔版本",
+    });
+    expect(state.values).toMatchObject({ title: "週五", "car.mx5.maxCount": "0" });
+  });
+
+  it("changes an event's rules with PUT and goes back to the event", async () => {
+    respond(200, {});
+    await expect(
+      setRaceEventRulesAction("e1", {}, form({ ...rules, source: "profile:p1", sourceVersion: "3", save: "update" })),
+    ).rejects.toThrow("REDIRECT /games/assetto-corsa/events/e1");
+    const [url, init] = call();
+    expect(url).toContain("/api/race-events/e1/manage/rules");
+    expect(init.method).toBe("PUT");
+    expect(sentBody()).toMatchObject({ sourceProfileId: "p1", sourceVersion: 3, save: "update", trackId: "spa" });
+  });
+
+  it("shows a version conflict as the form's message", async () => {
+    respond(409, { message: "設定檔已被其他人修改，請重新整理" });
+    const state = await setRaceEventRulesAction("e1", {}, form({ ...rules, source: "profile:p1", save: "update" }));
+    expect(state).toMatchObject({ ok: false, message: "設定檔已被其他人修改，請重新整理" });
   });
 });

@@ -80,11 +80,32 @@ export interface RuleGroup {
   rows: { label: string; value: string }[];
 }
 
+/** The rules' source row: 「設定檔：X」 or 「範本：X」, with 「（本場已調整）」 when they differ from it. */
+export interface RulesSourceRow {
+  label: string;
+  value: string;
+}
+
+/**
+ * Where an event's rules came from, as the event page and the manage area name it (spec race-events「本場已調整的
+ * 標示」): the backend decides `rulesAdjusted`; this only words it.
+ */
+export function rulesSourceOf(
+  event: Pick<RaceEventDetail, "profileName" | "rulesAdjusted" | "rulesFromTemplate">,
+): RulesSourceRow {
+  const adjusted = event.rulesAdjusted ? "（本場已調整）" : "";
+  return { label: event.rulesFromTemplate ? "範本" : "設定檔", value: `${event.profileName}${adjusted}` };
+}
+
+/** 「設定檔：GT3 Sprint（本場已調整）」 */
+export const rulesSourceText = (row: RulesSourceRow) => `${row.label}：${row.value}`;
+
 /**
  * The event's rules in four groups shown side by side (spec race-events「成績頁」). Wording only: the values and
  * the options' names come from the backend's snapshot and labels.
  */
-export function ruleGroups(rules: RaceRules, profileName: string): RuleGroup[] {
+export function ruleGroups(rules: RaceRules, profileName: string | RulesSourceRow): RuleGroup[] {
+  const sourceRow = typeof profileName === "string" ? { label: "設定檔", value: profileName } : profileName;
   const { params, labels } = rules;
   const weather = params.weather
     .map((item, index) => `${labels.weathers[index] ?? item.graphics} ${item.ambientC}°C`)
@@ -129,7 +150,7 @@ export function ruleGroups(rules: RaceRules, profileName: string): RuleGroup[] {
         ...(labels.penalties ?? []),
         { label: "可出界輪數", value: `${params.allowedTyresOut} 輪` },
         ...(labels.bopTable ? [{ label: "BOP 表", value: labels.bopTable }] : []),
-        { label: "設定檔", value: profileName },
+        sourceRow,
       ],
     },
   ];

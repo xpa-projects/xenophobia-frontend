@@ -33,6 +33,25 @@ interface ProfileFormProps {
   before?: ProfileSection[];
   /** Blocks of the page shown after the form (real BOP, copy, delete), outside the form element. */
   after?: ProfileSection[];
+  /**
+   * Rules only (spec race-events「開場時調整規則」): no name or scope, the event's own pages add their groups
+   * inside the form through `insideBefore`/`insideAfter`, which get what the form shows now.
+   */
+  rulesOnly?: boolean;
+  insideBefore?: (shown: InsideContext) => ProfileSection[];
+  insideAfter?: (shown: InsideContext) => ProfileSection[];
+  /** Fixed hidden fields sent with the form (where the rules came from). */
+  hiddenFields?: Record<string, string>;
+  /** A note under a car's card, by car id (the BOP changes on the 修改規則 page). */
+  carNotes?: Record<string, ReactNode>;
+  /** The contents' accessible name. */
+  tocLabel?: string;
+}
+
+/** What groups added inside the form show: the values and errors of the last answer. */
+export interface InsideContext {
+  values: ProfileFormValues;
+  errors: Record<string, string>;
 }
 
 /** The form's id, so the save button beside the contents submits it from outside (spec race-profiles「前台的設定檔頁」). */
@@ -69,6 +88,12 @@ export function ProfileForm({
   chooseVisibility,
   before = [],
   after = [],
+  rulesOnly = false,
+  insideBefore,
+  insideAfter,
+  hiddenFields = {},
+  carNotes = {},
+  tocLabel,
 }: ProfileFormProps) {
   const [state, formAction, pending] = useActionState<ProfileActionState, FormData>(action, {});
   // useActionState queues a second submit, so a double click on 建立 would create two profiles: refuse it here.
@@ -86,6 +111,8 @@ export function ProfileForm({
   const [live, setLive] = useState<{ for: ProfileActionState; values: ProfileFormValues }>({ for: state, values });
   const shown = live.for === state ? live.values : values;
   const follow = (event: FormEvent<HTMLFormElement>) => {
+    // Read by the source picker before loading other rules over these (spec race-events「開設賽事頁」).
+    event.currentTarget.dataset.dirty = "true";
     const { name } = event.target as HTMLInputElement;
     if (name === "trackId" || name.startsWith("penalties.item.")) {
       setLive({ for: state, values: formValues(new FormData(event.currentTarget)) });
@@ -95,11 +122,21 @@ export function ProfileForm({
   const checked = (name: string) => values[name] === "on";
   const pointHint = options.pointTables.map((table) => `${table.label}：${table.table.join(",")}`).join("；");
 
-  const toc = [...before, ...Object.values(GROUPS), ...after].map(({ id, label }) => ({ id, label }));
+  const shownInside = { values, errors };
+  const beforeInside = insideBefore?.(shownInside) ?? [];
+  const afterInside = insideAfter?.(shownInside) ?? [];
+  const groups = rulesOnly
+    ? Object.values(GROUPS).map((g) => (g === GROUPS.basic ? { ...g, label: "賽道" } : g))
+    : Object.values(GROUPS);
+  const toc = [...before, ...beforeInside, ...groups, ...afterInside, ...after].map(({ id, label }) => ({
+    id,
+    label,
+  }));
 
   return (
     <ProfilePageLayout
       toc={toc}
+      tocLabel={tocLabel}
       aside={
         <div className="hidden flex-col items-start gap-3 lg:flex">
           <SubmitButton pending={pending} form={PROFILE_FORM_ID}>
@@ -123,18 +160,28 @@ export function ProfileForm({
       >
         <input type="hidden" name="carIds" value={options.cars.map((car) => car.id).join(",")} />
         {version !== undefined && <input type="hidden" name="version" value={version} />}
+        {Object.entries(hiddenFields).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+        {beforeInside.map((section) => (
+          <div key={section.id} id={section.id} className={SECTION_SCROLL_MARGIN}>
+            {section.content}
+          </div>
+        ))}
 
-        <Group id={GROUPS.basic.id} title="基本資料">
-          <FormField
-            id="profile-name"
-            name="name"
-            label="名稱"
-            required
-            maxLength={40}
-            defaultValue={text("name")}
-            error={errors.name}
-          />
-          {chooseVisibility && options.visibilities.length > 1 ? (
+        <Group id={GROUPS.basic.id} title={rulesOnly ? "賽道" : "基本資料"}>
+          {!rulesOnly && (
+            <FormField
+              id="profile-name"
+              name="name"
+              label="名稱"
+              required
+              maxLength={40}
+              defaultValue={text("name")}
+              error={errors.name}
+            />
+          )}
+          {rulesOnly ? null : chooseVisibility && options.visibilities.length > 1 ? (
             <SelectField
               id="profile-visibility"
               name="visibility"
@@ -206,6 +253,7 @@ export function ProfileForm({
                     picked={picked}
                     text={text}
                     errors={errors}
+                    note={carNotes[car.id]}
                   />
                 );
               })}
@@ -530,6 +578,7 @@ export function ProfileForm({
           title="判罰"
           note="只在正賽生效：勾選的項目由判罰外掛在比賽中當場要求進站通過。全部不勾＝由管理員賽後判罰。"
         >
+          {errors.penalties && <FieldError id="profile-penalties-error">{errors.penalties}</FieldError>}
           <PenaltyFields
             items={options.penaltyItems}
             notes={boundaryNotes(
@@ -543,6 +592,7 @@ export function ProfileForm({
         </Group>
 
         <Group id={GROUPS.points.id} title="積分" note="計時賽不計積分。">
+          {errors.points && <FieldError id="profile-points-error">{errors.points}</FieldError>}
           <CheckboxField id="profile-points" name="points.enabled" defaultChecked={checked("points.enabled")}>
             計算積分
           </CheckboxField>
@@ -565,6 +615,12 @@ export function ProfileForm({
             error={errors["points.poleBonus"]}
           />
         </Group>
+
+        {afterInside.map((section) => (
+          <div key={section.id} id={section.id} className={SECTION_SCROLL_MARGIN}>
+            {section.content}
+          </div>
+        ))}
 
         <div className="flex flex-col items-start gap-3">
           <SubmitButton pending={pending}>{submitLabel}</SubmitButton>
@@ -635,12 +691,14 @@ function ProfileCarCard({
   picked: initialPicked,
   text,
   errors,
+  note,
 }: {
   car: ProfileCar;
   selected: boolean;
   picked: string[];
   text: (name: string) => string;
   errors: Record<string, string>;
+  note?: ReactNode;
 }) {
   const [picked, setPicked] = useState(() => new Set(initialPicked));
   const [pointed, setPointed] = useState<string | null>(null);
@@ -689,6 +747,7 @@ function ProfileCarCard({
               {selectError}
             </p>
           )}
+          {note}
           <div className="grid grid-cols-3 gap-2">
             {CAR_NUMBERS.map(([field, label, short]) => (
               <CellNumber

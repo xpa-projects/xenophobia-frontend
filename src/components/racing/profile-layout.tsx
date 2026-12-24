@@ -18,17 +18,19 @@ export const SECTION_SCROLL_MARGIN = "scroll-mt-28";
  */
 export function ProfilePageLayout({
   toc,
+  tocLabel = "設定檔目錄",
   aside,
   children,
 }: {
   toc: { id: string; label: string }[];
+  tocLabel?: string;
   aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
       <aside className="flex flex-col gap-6 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto">
-        <nav aria-label="設定檔目錄">
+        <nav aria-label={tocLabel}>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 lg:flex-col lg:gap-0 lg:border-l lg:border-line-subtle">
             {toc.map((item) => (
               <li key={item.id}>

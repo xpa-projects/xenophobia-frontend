@@ -1,5 +1,5 @@
 import type { DriverLooks } from "./race-driver";
-import type { ProfileParams, RuleLabels } from "./race-profile";
+import type { ProfileOptions, ProfileParams, RuleLabels } from "./race-profile";
 
 /** Racing events as the backend sends them (spec race-events). The site only shows them. */
 
@@ -53,6 +53,10 @@ export interface RaceRules {
 
 export interface RaceEventDetail extends RaceEventSummary {
   profileName: string;
+  /** The rules differ from the profile named (spec race-events「本場已調整的標示」); missing = older backend. */
+  rulesAdjusted?: boolean;
+  /** The template the rules were loaded from (profileName is its name); null = a profile. */
+  rulesFromTemplate?: string | null;
   rules: RaceRules & {
     /** Sign-ups on each car, and whether this viewer may no longer pick it: both the backend's. */
     cars: (RuleCar & { taken: number; full: boolean })[];
@@ -162,6 +166,9 @@ export interface RaceEventOptions {
     trackName: string | null;
     timeAttack: boolean;
     preview: ProfilePreview;
+    /** The stored rules and the version read, for loading them into the open form. */
+    params?: ProfileParams;
+    version?: number;
   }[];
   servers: { id: string; name: string; maxClients: number; bookings: ServerBooking[] }[];
   /** Every games party an event may be put under, newest first. */
@@ -171,6 +178,44 @@ export interface RaceEventOptions {
   defaultWelcomeTemplateId: string | null;
   /** The kinds the viewer may open; only those kinds' profiles are listed. Missing (older backends) = both. */
   kinds?: { race: boolean; timed: boolean };
+  /** The rule form's choices, templates of the kinds the member may open, and their save choices. */
+  rulesOptions?: ProfileOptions;
+  templates?: ProfileOptions["templates"];
+  saveChoices?: SaveChoices;
+}
+
+/**
+ * The save choices a member may use (spec race-events「這次的調整」): updating none, private profiles only, or
+ * shared ones too; new profiles in these scopes; their private profiles of the limit.
+ */
+export interface SaveChoices {
+  update: "none" | "private" | "all";
+  copyVisibilities: ("private" | "shared")[];
+  privateQuota: { used: number; limit: number };
+}
+
+/** A car whose BOP would change if the rules were sent now (spec race-events「修改規則時標出 BOP 的變化」). */
+export interface BopChange {
+  carId: string;
+  name: string;
+  now: { ballastKg: number; restrictor: number } | null;
+  after: { ballastKg: number; restrictor: number } | null;
+}
+
+/** The host's 修改規則 page (spec race-events「開服前修改規則」). */
+export interface EventRulesForm {
+  eventId: string;
+  code: string;
+  title: string;
+  editable: boolean;
+  params: ProfileParams;
+  source:
+    | { kind: "profile"; id: string; name: string; version: number; visibility: string }
+    | { kind: "template"; code: string; name: string }
+    | null;
+  profileName: string;
+  rulesAdjusted: boolean;
+  bopChanges: BopChange[];
 }
 
 /** What a profile would open as now (spec race-events「開設賽事頁的設定檔預覽」); rules null = content missing. */

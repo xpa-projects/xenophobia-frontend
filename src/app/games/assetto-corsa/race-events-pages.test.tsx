@@ -1,8 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import AssettoCorsaPage from "./page";
 import NewRaceEventPage from "./new/page";
+import { options as rulesOptions, shortRace } from "@/test-fixtures/race-profile";
 import RaceEventPage, { generateMetadata as raceEventMetadata } from "./events/[id]/page";
-import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions, fetchRaceEvents } from "@/lib/member-session";
+import {
+  fetchMemberProfile,
+  fetchRaceEvent,
+  fetchRaceEventOptions,
+  fetchRaceEventRules,
+  fetchRaceEvents,
+} from "@/lib/member-session";
+import RaceEventRulesPage from "./events/[id]/rules/page";
 import { fetchGuide } from "@/lib/public-content-client";
 import type { Guide } from "@/types/guide";
 import type { ChatAdminView, RaceEventDetail, RaceEventSummary } from "@/types/race-event";
@@ -20,6 +28,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchRaceEvents: jest.fn(),
   fetchRaceEvent: jest.fn(),
   fetchRaceEventOptions: jest.fn(),
+  fetchRaceEventRules: jest.fn(),
 }));
 jest.mock("@/lib/public-content-client", () => ({ fetchGuide: jest.fn() }));
 // The pages bind the actions; each mock keeps a working bind.
@@ -35,7 +44,7 @@ jest.mock("@/app/games/assetto-corsa/actions", () => {
     leaveRaceEventAction: action(),
     manageRaceEventAction: action(),
     extendRaceEventAction: action(),
-    reapplyRaceEventProfileAction: action(),
+    setRaceEventRulesAction: action(),
     setRaceEventPartyAction: action(),
     setRaceEventWelcomeAction: action(),
     setRaceEventMockAction: action(),
@@ -45,6 +54,8 @@ jest.mock("@/app/games/assetto-corsa/actions", () => {
     addRaceEntryAction: action(),
   };
 });
+
+const newPage = (query: { from?: string } = {}) => NewRaceEventPage({ searchParams: Promise.resolve(query) });
 
 const summary: RaceEventSummary = {
   id: "e1",
@@ -279,11 +290,11 @@ describe("racing guide buttons (spec member-guides 功能旁的說明)", () => {
   it("puts 「怎麼管理？」 in the open-event header only beside the form", async () => {
     publishGuides();
     (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
-    const { unmount } = render(await NewRaceEventPage());
+    const { unmount } = render(await newPage());
     expect(screen.queryByRole("button", { name: "怎麼管理？" })).toBeNull();
     unmount();
     (fetchRaceEventOptions as jest.Mock).mockResolvedValue(okOptions);
-    render(await NewRaceEventPage());
+    render(await newPage());
     expect(screen.getByRole("button", { name: "怎麼管理？" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "看完整手冊" })).toHaveAttribute("href", "/guide/race-host");
   });
@@ -337,30 +348,71 @@ describe("/games/assetto-corsa", () => {
 });
 
 describe("/games/assetto-corsa/new", () => {
-  it("explains a missing permission, else shows the form", async () => {
-    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
-    const { unmount } = render(await NewRaceEventPage());
-    expect(screen.getByText(/不能開設賽車賽事/)).toBeInTheDocument();
-    unmount();
+  const withRules = {
+    status: "ok",
+    data: {
+      profiles: [
+        {
+          id: "p1",
+          name: "單場短賽",
+          visibility: "shared",
+          trackName: "Spa",
+          timeAttack: false,
+          preview: { rules: null, missing: { track: false, carCount: 1 } },
+          params: {
+            ...shortRace,
+            schemaVersion: 1,
+            trackId: "spa",
+            cars: [{ carId: "mx5", maxCount: 4, bop: null, skinIds: [] }],
+          },
+          version: 3,
+        },
+      ],
+      servers: [{ id: "ac", name: "AC #1", maxClients: 12, bookings: [] }],
+      parties: [{ id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" }],
+      welcomeTemplates: [],
+      defaultWelcomeTemplateId: null,
+      rulesOptions,
+      templates: rulesOptions.templates,
+      saveChoices: { update: "all", copyVisibilities: ["private", "shared"], privateQuota: { used: 0, limit: 5 } },
+    },
+  };
 
-    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({
-      status: "ok",
-      data: {
-        profiles: [{ id: "p1", name: "單場短賽", visibility: "shared", trackName: "Spa", timeAttack: false }],
-        servers: [{ id: "ac", name: "AC #1", maxClients: 12 }],
-        parties: [{ id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" }],
-        welcomeTemplates: [],
-        defaultWelcomeTemplateId: null,
-      },
-    });
-    render(await NewRaceEventPage());
+  it("explains a missing permission", async () => {
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
+    render(await newPage());
+    expect(screen.getByText(/不能開設賽車賽事/)).toBeInTheDocument();
+  });
+
+  it("asks for a profile or template first, with the open button disabled (spec 開設賽事頁「還沒選」)", async () => {
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue(withRules);
+    render(await newPage());
+    const source = screen.getByRole("combobox", { name: "從設定檔或範本帶入" });
+    expect(within(source).getByRole("option", { name: "單場短賽（共用・Spa）" })).toHaveValue("profile:p1");
+    expect(within(source).getByRole("option", { name: "範本：單場短賽" })).toHaveValue("template:ac.short-race");
+    expect(screen.getByText("請先選設定檔或範本")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "開設賽事" })).toBeDisabled();
+    expect(screen.queryByRole("radio", { name: "只用在這場" })).toBeNull();
+  });
+
+  it("loads `?from=` into the form without JavaScript, noting cars no longer listed (spec「不靠 JavaScript 帶入」)", async () => {
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue(withRules);
+    render(await newPage({ from: "profile:p1" }));
+    expect(screen.getByRole("combobox", { name: "從設定檔或範本帶入" })).toHaveValue("profile:p1");
+    expect(screen.getByRole("combobox", { name: /賽道/ })).toHaveValue("spa");
+    expect(screen.getByRole("checkbox", { name: /Mazda MX-5 Cup/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "更新設定檔「單場短賽」" })).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent("有 1 台車已不在車種清單");
     const party = screen.getByRole("combobox", { name: /所屬派對/ });
-    expect(party).not.toBeRequired();
-    expect(within(party).getByRole("option", { name: "不屬於派對" })).toHaveValue("");
     expect(within(party).getByRole("option", { name: "11/8 賽車夜（2026-11-08）" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "單場短賽（共用・Spa）" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "AC #1（最多 12 格）" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "開設賽事" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "開設賽事" })[0]).toBeEnabled();
+  });
+
+  it("loads a template", async () => {
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue(withRules);
+    render(await newPage({ from: "template:ac.short-race" }));
+    expect(screen.getByRole("radio", { name: "只用在這場" })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /更新設定檔/ })).toBeNull();
   });
 });
 
@@ -744,12 +796,11 @@ describe("/games/assetto-corsa/events/[id]", () => {
     const manage = screen.getByRole("region", { name: "管理" });
     expect(within(manage).getByRole("button", { name: "開服" })).toBeInTheDocument();
     expect(within(manage).getByRole("button", { name: "解除鎖定" })).toBeInTheDocument();
-    const select = within(manage).getByRole("combobox", { name: /重新套用設定檔/ });
-    expect(select).toHaveValue("p1");
-    expect(within(select).getByRole("option", { name: "夜場（私人・Spa）" })).toBeInTheDocument();
-    expect(within(select).queryByRole("option", { name: /計時/ })).not.toBeInTheDocument();
-    expect(within(manage).getByRole("checkbox", { name: "確定要用這份設定檔取代目前的規則" })).toBeRequired();
-    expect(within(manage).getByRole("button", { name: "重新套用" })).toBeInTheDocument();
+    // Rules are changed on their own page (spec race-events「開服前修改規則」).
+    expect(within(manage).getByRole("link", { name: "修改規則" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/events/e1/rules",
+    );
     const party = within(manage).getByRole("combobox", { name: /所屬派對/ });
     expect(party).toHaveValue("");
     expect(within(party).getByRole("option", { name: "11/22 賽車夜（日期待定）" })).toBeInTheDocument();
@@ -894,7 +945,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
       }),
     );
     render(await page());
-    expect(screen.queryByRole("button", { name: "重新套用" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "修改規則" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "更改所屬派對" })).not.toBeInTheDocument();
     expect(fetchRaceEventOptions).not.toHaveBeenCalled();
   });
@@ -1082,7 +1133,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
       const settings = manage.querySelector("[data-manage-settings]") as HTMLElement;
       expect(settings.tagName).toBe("DETAILS");
       expect(settings).not.toHaveAttribute("open");
-      expect(within(settings).getByRole("button", { name: "重新套用" })).toBeInTheDocument();
+      expect(within(settings).getByRole("link", { name: "修改規則" })).toBeInTheDocument();
       expect(within(settings).getByRole("button", { name: "更改所屬派對" })).toBeInTheDocument();
       expect(within(settings).getByRole("button", { name: "更改歡迎訊息" })).toBeInTheDocument();
     });
@@ -1334,5 +1385,130 @@ describe("/games/assetto-corsa/events/[id] link preview (spec link-previews)", (
   it("says so for an unknown event", async () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(null);
     expect((await metadataOf()).title).toBe("找不到賽事");
+  });
+});
+
+describe("本場已調整 (spec race-events 本場已調整的標示)", () => {
+  const page = () => RaceEventPage({ params: Promise.resolve({ id: "e1" }) });
+  const ruleValue = (label: string) =>
+    screen.getAllByText(label, { selector: "dt" })[0].nextElementSibling!.textContent;
+
+  it("names the profile, with the mark when the rules were changed for this event", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ profileName: "GT3 Sprint", rulesAdjusted: true }));
+    const { unmount } = render(await page());
+    expect(ruleValue("設定檔")).toBe("GT3 Sprint（本場已調整）");
+    unmount();
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ profileName: "GT3 Sprint", rulesAdjusted: false }));
+    render(await page());
+    expect(ruleValue("設定檔")).toBe("GT3 Sprint");
+  });
+
+  it("names a template", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({ profileName: "單場短賽", rulesAdjusted: true, rulesFromTemplate: "ac.short-race" }),
+    );
+    render(await page());
+    expect(ruleValue("範本")).toBe("單場短賽（本場已調整）");
+  });
+});
+
+describe("/games/assetto-corsa/events/[id]/rules (spec race-events 開服前修改規則)", () => {
+  const rulesPage = (from?: string) =>
+    RaceEventRulesPage({ params: Promise.resolve({ id: "e1" }), searchParams: Promise.resolve({ from }) });
+  const eventRules = {
+    eventId: "e1",
+    code: "R12",
+    title: "週五 GT3",
+    editable: true,
+    params: {
+      ...shortRace,
+      schemaVersion: 1,
+      trackId: "spa",
+      cars: [{ carId: "mx5", maxCount: 4, bop: null, skinIds: [] }],
+    },
+    source: { kind: "profile", id: "p1", name: "GT3 Sprint", version: 3, visibility: "shared" },
+    profileName: "GT3 Sprint",
+    rulesAdjusted: false,
+    bopChanges: [
+      {
+        carId: "mx5",
+        name: "Mazda MX-5 Cup",
+        now: { ballastKg: 137, restrictor: 0 },
+        after: { ballastKg: 150, restrictor: 0 },
+      },
+    ],
+  };
+  const night = {
+    id: "p2",
+    name: "GT3 Sprint 夜場",
+    visibility: "shared",
+    trackName: "Spa",
+    timeAttack: false,
+    preview: { rules: null, missing: { track: false, carCount: 0 } },
+    params: {
+      ...shortRace,
+      schemaVersion: 1,
+      trackId: "spa",
+      cars: [{ carId: "bayro", maxCount: null, bop: null, skinIds: [] }],
+    },
+    version: 7,
+  };
+  const options = {
+    status: "ok",
+    data: {
+      profiles: [night],
+      servers: [],
+      parties: [],
+      welcomeTemplates: [],
+      defaultWelcomeTemplateId: null,
+      rulesOptions,
+      templates: rulesOptions.templates,
+      saveChoices: { update: "none", copyVisibilities: [], privateQuota: { used: 0, limit: 5 } },
+    },
+  };
+
+  beforeEach(() => {
+    (fetchRaceEventRules as jest.Mock).mockResolvedValue({ status: "ok", data: eventRules });
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue(options);
+  });
+
+  it("starts from the event's rules, marks the BOP the table would change, and offers this host only 只用在這場", async () => {
+    render(await rulesPage());
+    expect(screen.getByRole("link", { name: /R12 週五 GT3/ })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/events/e1",
+    );
+    expect(screen.getByRole("checkbox", { name: /Mazda MX-5 Cup/ })).toBeChecked();
+    expect(document.querySelector("[data-bop-change]")).toHaveTextContent("目前 137 kg・0% → 送出後 150 kg・0%");
+    expect(screen.getAllByRole("radio").map((radio) => (radio as HTMLInputElement).value)).toEqual(["event"]);
+    const form = document.getElementById("profile-form") as HTMLFormElement;
+    expect(new FormData(form).get("source")).toBe("profile:p1");
+    expect(new FormData(form).get("sourceVersion")).toBe("3");
+  });
+
+  it("loads another profile over the rules through `?from=`", async () => {
+    render(await rulesPage("profile:p2"));
+    expect(screen.getByRole("combobox", { name: "改從設定檔帶入" })).toHaveValue("profile:p2");
+    expect(screen.getByRole("checkbox", { name: /URD Bayro GT3/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Mazda MX-5 Cup/ })).not.toBeChecked();
+    // The marks compare the event's snapshot, so they leave with its rules.
+    expect(document.querySelector("[data-bop-change]")).toBeNull();
+    const form = document.getElementById("profile-form") as HTMLFormElement;
+    expect(new FormData(form).get("source")).toBe("profile:p2");
+    expect(new FormData(form).get("sourceVersion")).toBe("7");
+  });
+
+  it("explains why someone else, or a started event, cannot change the rules", async () => {
+    (fetchRaceEventRules as jest.Mock).mockResolvedValue({ status: "denied" });
+    const { unmount } = render(await rulesPage());
+    expect(screen.getByRole("note")).toHaveTextContent("只有這場賽事的開場者可以修改規則");
+    expect(document.getElementById("profile-form")).toBeNull();
+    unmount();
+    (fetchRaceEventRules as jest.Mock).mockResolvedValue({ status: "ok", data: { ...eventRules, editable: false } });
+    render(await rulesPage());
+    expect(screen.getByRole("note")).toHaveTextContent("伺服器已經開啟或賽事已結束");
+    expect(within(screen.getByRole("note")).getByRole("link", { name: "回到賽事頁" })).toBeInTheDocument();
   });
 });
