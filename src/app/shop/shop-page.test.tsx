@@ -898,6 +898,77 @@ describe("/shop", () => {
       expect(layers).toEqual(["base", "outfit"]);
     });
 
+    describe("適用角色 (spec point-shop 頭像分頁依適用角色篩選)", () => {
+      const bases = [
+        { id: "girl", name: "少女", imageUrl: "/media/images/girl.png" },
+        { id: "boy", name: "少年", imageUrl: "/media/images/boy.png" },
+      ];
+      const outfit = (id: string, name: string, base: { id: string; name: string } | null) => ({
+        ...cap,
+        id,
+        name,
+        slot: "outfit",
+        slotLabel: "服裝",
+        slotOrder: 2,
+        imageUrl: `/media/images/${id}.png`,
+        base: base ? { ...base, imageUrl: `/media/images/${base.id}.png` } : null,
+      });
+      const data = () =>
+        shop({
+          avatarParts: [
+            outfit("coat", "外套", { id: "girl", name: "少女" }),
+            outfit("suit", "西裝", { id: "boy", name: "少年" }),
+            outfit("tee", "舊 T 恤", null),
+            { ...cap, slotOrder: 9 },
+          ],
+          avatarCanvas: CANVAS,
+          avatarBases: bases,
+        });
+
+      it("lists every outfit by default, and links each base keeping the tab", async () => {
+        await renderPage(data(), true, { category: "avatar" });
+        const nav = screen.getByRole("navigation", { name: "適用角色" });
+        const links = within(nav).getAllByRole("link");
+        expect(links.map((link) => link.textContent)).toEqual(["全部", "少女", "少年"]);
+        expect(links[0]).toHaveAttribute("aria-current", "true");
+        expect(links[1]).toHaveAttribute("href", "/shop?category=avatar&base=girl#shelf-cosmetics");
+        for (const id of ["slot-outfit-coat", "slot-outfit-suit", "slot-outfit-tee", "slot-headwear-cap"]) {
+          expect(document.getElementById(`product-avatar-part-${id}`)).not.toBeNull();
+        }
+      });
+
+      it("narrows outfits to the chosen base and those bound to none, keeping counts and other slots", async () => {
+        await renderPage(data(), true, { category: "avatar", base: "girl" });
+        expect(document.getElementById("product-avatar-part-slot-outfit-coat")).not.toBeNull();
+        expect(document.getElementById("product-avatar-part-slot-outfit-tee")).not.toBeNull();
+        expect(document.getElementById("product-avatar-part-slot-outfit-suit")).toBeNull();
+        expect(document.getElementById("product-avatar-part-slot-headwear-cap")).not.toBeNull();
+        const nav = screen.getByRole("navigation", { name: "適用角色" });
+        expect(within(nav).getByRole("link", { name: /少女/ })).toHaveAttribute("aria-current", "true");
+        const tabs = screen.getByRole("navigation", { name: "外觀分類" });
+        expect(within(tabs).getByRole("link", { name: /頭像/ })).toHaveTextContent("4");
+        expect(within(tabs).getByRole("link", { name: /頭像/ })).toHaveAttribute(
+          "href",
+          "/shop?category=avatar#shelf-cosmetics",
+        );
+        expect(screen.getByRole("link", { name: "隱藏已擁有" })).toHaveAttribute(
+          "href",
+          "/shop?category=avatar&base=girl&owned=hide#shelf-cosmetics",
+        );
+      });
+
+      it("ignores the base on other tabs and without the backend's bases", async () => {
+        await renderPage(data(), true, { base: "girl" });
+        expect(screen.queryByRole("navigation", { name: "適用角色" })).toBeNull();
+        await renderPage(shop({ avatarParts: data().avatarParts, avatarCanvas: CANVAS }), true, {
+          category: "avatar",
+          base: "girl",
+        });
+        expect(screen.queryByRole("navigation", { name: "適用角色" })).toBeNull();
+        expect(document.getElementById("product-avatar-part-slot-outfit-suit")).not.toBeNull();
+      });
+    });
+
     it("draws a part over the backend's backdrop and previews the member wearing it", async () => {
       const preview = {
         canvas: CANVAS,

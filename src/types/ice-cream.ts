@@ -125,6 +125,8 @@ export type Shop = {
   /** The 頭像部件 shelf and its canvas; an older backend leaves them out. */
   avatarParts?: ShopAvatarPart[];
   avatarCanvas?: AvatarCanvas;
+  /** Every enabled base, for the 頭像 tab's 適用角色 links (spec point-shop 頭像分頁依適用角色篩選); missing from an older backend. */
+  avatarBases?: { id: string; name: string; imageUrl: string }[];
 };
 
 /** A running 限時領點 campaign on the shop's 點數任務 shelf (spec point-shop). */

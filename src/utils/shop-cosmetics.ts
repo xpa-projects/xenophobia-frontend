@@ -1,3 +1,4 @@
+import { BASE_BOUND_SLOTS } from "@/types/avatar";
 import { COSMETIC_KIND_LABELS } from "@/utils/cosmetics";
 
 /**
@@ -152,6 +153,38 @@ export function shownGroups<T extends Ownable>(
     .filter((group) => group.items.length > 0);
 }
 
+/**
+ * The 頭像 tab's `?base=` (spec point-shop 頭像分頁依適用角色篩選): a base the backend listed, only on
+ * the 頭像 tab and only with two or more bases; anything else is null (全部).
+ */
+export function parseShopBase(
+  value: string | string[] | undefined,
+  current: ShopCategoryTab,
+  bases: ReadonlyArray<{ id: string }>,
+): string | null {
+  if (current !== AVATAR_KIND || bases.length < 2 || typeof value !== "string") return null;
+  return bases.some((base) => base.id === value) ? value : null;
+}
+
+type BaseBound = { part?: { slot: string; base?: { id?: string } | null } };
+
+/**
+ * The sections with outfits and hair narrowed to those that fit `base`: bound to it or to none.
+ * Other slots, and every item when `base` is null, stay; sections are dropped later by shownGroups.
+ */
+export function fittingBase<T extends object>(
+  groups: readonly CosmeticGroup<T>[],
+  base: string | null,
+): CosmeticGroup<T>[] {
+  if (!base) return [...groups];
+  const fits = (item: T) => {
+    const part = "part" in item ? (item as BaseBound).part : undefined;
+    if (!part || !BASE_BOUND_SLOTS.includes(part.slot) || !part.base?.id) return true;
+    return part.base.id === base;
+  };
+  return groups.map((group) => ({ ...group, items: group.items.filter(fits) }));
+}
+
 /** The level tabs of an upgrade card, by position in the chain (the backend allows three levels). */
 export const UPGRADE_LEVEL_LABELS = ["RESTRICTED", "CLASSIFIED", "COVERT"] as const;
 
@@ -236,10 +269,14 @@ export function defaultLevel(levels: ReadonlyArray<Ownable>): number {
   return index === -1 ? levels.length - 1 : index;
 }
 
-/** The URL of a tab with the owned toggle, always landing on the cosmetics shelf. */
-export function shopCosmeticsHref(category: ShopCategoryTab, hideOwned: boolean): string {
+/**
+ * The URL of a tab with the owned toggle, always landing on the cosmetics shelf. `base` (the 頭像
+ * tab's 適用角色) is only kept by the 頭像 tab's own links; tab links leave it out.
+ */
+export function shopCosmeticsHref(category: ShopCategoryTab, hideOwned: boolean, base: string | null = null): string {
   const query = new URLSearchParams();
   if (category !== "all") query.set("category", category);
+  if (base && category === AVATAR_KIND) query.set("base", base);
   if (hideOwned) query.set("owned", "hide");
   const search = query.toString();
   return `/shop${search ? `?${search}` : ""}#${COSMETICS_SHELF_ID}`;

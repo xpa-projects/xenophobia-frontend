@@ -3,8 +3,10 @@ import {
   cosmeticCards,
   cosmeticTabs,
   defaultLevel,
+  fittingBase,
   kindSections,
   parseHideOwned,
+  parseShopBase,
   parseShopCategory,
   sectionsFor,
   shopCosmeticsHref,
@@ -277,5 +279,48 @@ describe("avatar parts on the shelf (spec point-shop 外觀貨架的頭像部件
   it("hides owned parts with the owned toggle", () => {
     const sections = shownGroups(slotSections(cards), true);
     expect(sections.flatMap((group) => group.items.map((card) => card.part.id))).toEqual(["bob", "cap"]);
+  });
+});
+
+describe("適用角色 (spec point-shop 頭像分頁依適用角色篩選)", () => {
+  const bases = [{ id: "girl" }, { id: "boy" }];
+  const card = (id: string, slot: string, baseId: string | null) => ({
+    key: id,
+    owned: false as boolean | null,
+    part: { id, slot, base: baseId ? { id: baseId, name: baseId } : null },
+  });
+  const groups = [
+    {
+      key: "slot-outfit",
+      label: "服裝",
+      items: [card("coat", "outfit", "girl"), card("suit", "outfit", "boy"), card("tee", "outfit", null)],
+    },
+    { key: "slot-hair", label: "髮型", items: [card("crop", "hair", "boy")] },
+    { key: "slot-headwear", label: "帽子", items: [card("cap", "headwear", null)] },
+  ];
+
+  it("reads a listed base on the 頭像 tab only, with two or more bases", () => {
+    expect(parseShopBase("girl", "avatar", bases)).toBe("girl");
+    expect(parseShopBase("ghost", "avatar", bases)).toBeNull();
+    expect(parseShopBase("girl", "title", bases)).toBeNull();
+    expect(parseShopBase("girl", "avatar", [{ id: "girl" }])).toBeNull();
+    expect(parseShopBase(undefined, "avatar", bases)).toBeNull();
+  });
+
+  it("keeps outfits and hair bound to the base or to none, and every other slot", () => {
+    const shown = shownGroups(fittingBase(groups, "girl"), false);
+    expect(shown.map((group) => [group.key, group.items.map((item) => item.key)])).toEqual([
+      ["slot-outfit", ["coat", "tee"]],
+      ["slot-headwear", ["cap"]],
+    ]);
+    expect(fittingBase(groups, null)).toEqual(groups);
+  });
+
+  it("keeps the base only on the 頭像 tab's links", () => {
+    expect(shopCosmeticsHref("avatar", true, "girl")).toBe(
+      "/shop?category=avatar&base=girl&owned=hide#shelf-cosmetics",
+    );
+    expect(shopCosmeticsHref("title", false, "girl")).toBe("/shop?category=title#shelf-cosmetics");
+    expect(shopCosmeticsHref("avatar", false, null)).toBe("/shop?category=avatar#shelf-cosmetics");
   });
 });

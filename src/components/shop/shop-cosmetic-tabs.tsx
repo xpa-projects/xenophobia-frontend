@@ -16,6 +16,7 @@ export function ShopCosmeticTabs({
   current,
   hideOwned,
   signedIn,
+  base = null,
 }: {
   /** Every tab with items, before hiding owned ones (the counts never change with the toggle). */
   groups: CosmeticGroup<unknown>[];
@@ -24,6 +25,8 @@ export function ShopCosmeticTabs({
   current: ShopCategoryTab;
   hideOwned: boolean;
   signedIn: boolean;
+  /** The 頭像 tab's chosen base, kept by the owned toggle (tab links leave it out). */
+  base?: string | null;
 }) {
   const tabs = [{ key: "all", label: "全部", count: total }, ...groups.map((g) => ({ ...g, count: g.items.length }))];
   const ToggleIcon = hideOwned ? Eye : EyeOff;
@@ -57,7 +60,7 @@ export function ShopCosmeticTabs({
       </nav>
       {signedIn && (
         <Link
-          href={shopCosmeticsHref(current, !hideOwned)}
+          href={shopCosmeticsHref(current, !hideOwned, base)}
           scroll={false}
           className="link-with-icon mb-3 inline-flex items-center gap-2 text-caption text-ink-secondary hover:text-ink"
         >

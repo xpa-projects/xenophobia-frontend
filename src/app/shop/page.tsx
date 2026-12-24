@@ -31,6 +31,7 @@ import {
 import { paletteCardParts } from "@/components/shop/palette-preview";
 import { UpgradeProductCard } from "@/components/shop/upgrade-product-card";
 import { ShopBalance } from "@/components/shop/shop-balance";
+import { AvatarBaseLinks } from "@/components/shop/avatar-base-links";
 import { ShopCosmeticTabs } from "@/components/shop/shop-cosmetic-tabs";
 import { ShopJumpNav } from "@/components/shop/shop-jump-nav";
 import { fetchMemberProfile } from "@/lib/member-session";
@@ -43,13 +44,16 @@ import { questIcon } from "@/utils/quests";
 import { QuestGoalLink } from "@/components/member/quest-goal-link";
 import {
   type AvatarCard,
+  AVATAR_KIND,
   avatarCards,
+  fittingBase,
   COSMETICS_SHELF_ID,
   type CosmeticCard,
   cosmeticCards,
   cosmeticTabs,
   defaultLevel,
   parseHideOwned,
+  parseShopBase,
   parseShopCategory,
   sectionsFor,
   shopCosmeticsHref,
@@ -212,7 +216,7 @@ function CosmeticsShelf({
   signIn,
 }: {
   shop: Shop;
-  query: { category?: string | string[]; owned?: string | string[] };
+  query: { category?: string | string[]; owned?: string | string[]; base?: string | string[] };
   nickname: string | null;
   signIn: (label: string) => ReactNode;
 }) {
@@ -229,7 +233,12 @@ function CosmeticsShelf({
   const groups = cosmeticTabs(shop.cosmeticCategories ?? [], items);
   const current = parseShopCategory(query.category, groups);
   const hideOwned = parseHideOwned(query.owned, signedIn);
-  const shown = shownGroups(sectionsFor(current, shop.cosmeticCategories ?? [], items, groups), hideOwned);
+  const bases = canvas ? (shop.avatarBases ?? []) : [];
+  const base = parseShopBase(query.base, current, bases);
+  const shown = shownGroups(
+    fittingBase(sectionsFor(current, shop.cosmeticCategories ?? [], items, groups), base),
+    hideOwned,
+  );
 
   let body: ReactNode;
   if (items.length === 0) {
@@ -242,7 +251,7 @@ function CosmeticsShelf({
     body = (
       <p className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-body text-ink-secondary">
         這類外觀你都擁有了
-        <TextLink href={shopCosmeticsHref(current, false)}>顯示已擁有</TextLink>
+        <TextLink href={shopCosmeticsHref(current, false, base)}>顯示已擁有</TextLink>
       </p>
     );
   } else if (shown.length === 1) {
@@ -282,7 +291,11 @@ function CosmeticsShelf({
           current={current}
           hideOwned={hideOwned}
           signedIn={signedIn}
+          base={base}
         />
+      )}
+      {current === AVATAR_KIND && canvas && bases.length >= 2 && (
+        <AvatarBaseLinks bases={bases} canvas={canvas} current={base} hideOwned={hideOwned} />
       )}
       {body}
     </ProductShelf>

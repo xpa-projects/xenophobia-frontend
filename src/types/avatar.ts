@@ -64,7 +64,7 @@ export type ShopAvatarPart = {
   imageUrl: string;
   price: number;
   /** Outfits: the base it is drawn for (the card draws it on that body); null or missing otherwise. */
-  base?: { name: string; imageUrl: string } | null;
+  base?: { id?: string; name: string; imageUrl: string } | null;
   /** The base picture the card draws it over (spec member-avatar 部件圖示的襯底); missing from an older backend. */
   backdrop?: string | null;
   /** The shopper's avatar wearing it, a visitor's default avatar (spec point-shop 購買頭像部件前預覽). */
