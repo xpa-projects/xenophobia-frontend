@@ -57,7 +57,6 @@ export function profileFormValues(
     allowedTyresOut: str(source.allowedTyresOut),
     "penalties.kick": box(source.penalties.kick),
     "penalties.massAccidentVsc": box(source.penalties.massAccidentVsc),
-    "penalties.money": box(source.penalties.money),
     "points.enabled": box(!!source.points),
     "points.table": source.points ? source.points.table.join(",") : "",
     "points.poleBonus": str(source.points?.poleBonus ?? 0),
@@ -194,7 +193,6 @@ export function profilePayload(values: ProfileFormValues, carIds: string[]) {
       items: tickedPenalties(values),
       kick: on(values, "penalties.kick"),
       massAccidentVsc: on(values, "penalties.massAccidentVsc"),
-      money: on(values, "penalties.money"),
     },
     points: on(values, "points.enabled")
       ? {

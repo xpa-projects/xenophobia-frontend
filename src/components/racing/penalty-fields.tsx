@@ -12,7 +12,7 @@ function itemNote(item: PenaltyItem): string {
     .join("；");
 }
 
-/** The profile form's 判罰 group: every item its own box (off by default), then kicking, the pile-up and money. */
+/** The profile form's 判罰 group: every item its own box (off by default), then kicking and the pile-up. */
 export function PenaltyFields({
   items,
   notes,
@@ -67,9 +67,6 @@ export function PenaltyFields({
         >
           多車事故時自動出虛擬安全車
           <span className="block text-caption text-ink-muted">60 秒，只會出現在遊戲的聊天訊息</span>
-        </CheckboxField>
-        <CheckboxField id="profile-money" name="penalties.money" defaultChecked={checked("penalties.money")}>
-          開啟判罰外掛的金錢系統
         </CheckboxField>
       </div>
     </>

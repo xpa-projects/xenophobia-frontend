@@ -70,7 +70,7 @@ export interface ProfileParams {
   startRule: string;
   allowedTyresOut: number;
   /** `items`: the switched-on penalty codes (spec race-profiles「判罰項目」). */
-  penalties: { items: string[]; kick: boolean; massAccidentVsc: boolean; money: boolean };
+  penalties: { items: string[]; kick: boolean; massAccidentVsc: boolean };
   points: { table: number[]; poleBonus: number } | null;
 }
 

@@ -51,7 +51,7 @@ const shortRace: ProfileDefaults = {
   resultScreenSeconds: 60,
   startRule: "drivethrough",
   allowedTyresOut: 2,
-  penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
+  penalties: { items: [], kick: false, massAccidentVsc: false },
   points: { table: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], poleBonus: 0 },
 };
 
@@ -380,7 +380,9 @@ describe("penalties on the form (spec race-profiles 設定檔表單的判罰區)
   it("has every switch in one group, all off, saying the admins judge then and which ones kick", () => {
     renderForm();
     const boxes = within(group()).getAllByRole("checkbox");
-    expect(boxes).toHaveLength(5);
+    // Two items, kicking and the pile-up; the money system is the host's and always off.
+    expect(boxes).toHaveLength(4);
+    expect(within(group()).queryByRole("checkbox", { name: /金錢系統/ })).toBeNull();
     for (const box of boxes) expect(box).not.toBeChecked();
     expect(group()).toHaveTextContent("全部不勾＝由管理員賽後判罰");
     expect(

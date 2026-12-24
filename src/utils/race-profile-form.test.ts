@@ -27,7 +27,7 @@ const defaults: ProfileDefaults = {
   resultScreenSeconds: 60,
   startRule: "drivethrough",
   allowedTyresOut: 2,
-  penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
+  penalties: { items: [], kick: false, massAccidentVsc: false },
   points: { table: [25, 18, 15], poleBonus: 1 },
 };
 
@@ -51,7 +51,7 @@ describe("penalties", () => {
   };
 
   it("goes through the form and back, one box per item", () => {
-    const on = { items: ["max_collisions"], kick: true, massAccidentVsc: true, money: false };
+    const on = { items: ["max_collisions"], kick: true, massAccidentVsc: true };
     const values = profileFormValues({ ...defaults, penalties: on });
     expect(values).toMatchObject({ "penalties.item.max_collisions": "on", "penalties.massAccidentVsc": "on" });
     expect(profilePayload(values, CARS).payload.penalties).toEqual(on);

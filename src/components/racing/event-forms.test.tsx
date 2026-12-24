@@ -130,14 +130,19 @@ describe("AssignCarButton", () => {
     const dialog = within(document.getElementById("event-assign-e1-dialog")!);
     fireEvent.click(dialog.getByRole("button", { name: "指定", hidden: true }));
     await waitFor(() => expect(refuse).toHaveBeenCalled());
-    const select = await dialog.findByRole("combobox", { name: "車與車漆", hidden: true });
-    expect(select).toHaveAccessibleDescription("這台車已經額滿");
-    expect(select).toHaveValue("mx5|xpa_black");
+    // The refusal re-keys the select with the values sent back, so it remounts: query it again each time instead
+    // of holding the element found before the answer.
+    const select = () => dialog.getByRole("combobox", { name: "車與車漆", hidden: true });
+    await waitFor(() => expect(select()).toHaveAccessibleDescription("這台車已經額滿"));
+    expect(select()).toHaveValue("mx5|xpa_black");
     // Beside the button, outside the dialog, for the page a no-JavaScript submit comes back to.
-    const beside = screen
-      .getAllByText("這台車已經額滿")
-      .filter((element) => !document.getElementById("event-assign-e1-dialog")!.contains(element));
-    expect(beside).toHaveLength(1);
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByText("這台車已經額滿")
+          .filter((element) => !document.getElementById("event-assign-e1-dialog")!.contains(element)),
+      ).toHaveLength(1),
+    );
   });
 
   it("closes the dialog once the backend agrees", async () => {

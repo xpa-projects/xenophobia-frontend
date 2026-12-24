@@ -75,7 +75,7 @@ describe("createRaceProfileAction", () => {
         { carId: "lux", maxCount: null, bop: { ballastKg: 10, restrictor: 5 } },
       ],
       sessions: { race: { laps: 12, minutes: null }, practice: null },
-      penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
+      penalties: { items: [], kick: false, massAccidentVsc: false },
     });
   });
 
@@ -87,7 +87,6 @@ describe("createRaceProfileAction", () => {
       items: ["max_collisions"],
       kick: false,
       massAccidentVsc: true,
-      money: false,
     });
   });
 
@@ -189,7 +188,7 @@ describe("importRaceProfileAction", () => {
     resultScreenSeconds: 60,
     startRule: "locked",
     allowedTyresOut: 2,
-    penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
+    penalties: { items: [], kick: false, massAccidentVsc: false },
     points: null,
   };
 

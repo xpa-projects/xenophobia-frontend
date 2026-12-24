@@ -127,7 +127,6 @@ export function ruleGroups(rules: RaceRules, profileName: string): RuleGroup[] {
       rows: [
         { label: "積分", value: points },
         ...(labels.penalties ?? []),
-        { label: "金錢系統", value: yesNo(params.penalties.money, "開啟", "關閉") },
         { label: "可出界輪數", value: `${params.allowedTyresOut} 輪` },
         ...(labels.bopTable ? [{ label: "BOP 表", value: labels.bopTable }] : []),
         { label: "設定檔", value: profileName },

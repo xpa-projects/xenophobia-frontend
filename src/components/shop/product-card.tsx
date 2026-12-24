@@ -119,7 +119,9 @@ export function ProductCardBody({
     <>
       <div
         className={cn(
-          "relative flex min-h-44 items-center justify-center border-b border-line-subtle bg-surface-elevated px-4 py-8 text-ink-secondary",
+          // min-w-0: a grid item, which would otherwise grow to its content's width and take the swatches
+          // anchored to its right edge out of the card (a long title with palettes).
+          "relative flex min-h-44 min-w-0 items-center justify-center border-b border-line-subtle bg-surface-elevated px-4 py-8 text-ink-secondary",
           !underTabs && "row-span-2",
           stock && "pb-16",
           pictureOverlay !== undefined && "pick-scope px-14",
@@ -138,8 +140,8 @@ export function ProductCardBody({
             soldOut && "opacity-40 grayscale",
             dense
               ? "max-sm:col-start-1 max-sm:row-span-3 max-sm:row-start-1 max-sm:scale-100 max-sm:self-start max-sm:text-ink-secondary max-sm:[&_svg]:size-8"
-              : // A title's own text wraps rather than being cut: here it is the product.
-                "max-sm:scale-100 max-sm:[&_[data-member-title]]:leading-tight max-sm:[&_[data-member-title]_.truncate]:whitespace-normal max-[374px]:[&_[data-frame-label=on]]:min-w-28",
+              : // A title's own text wraps rather than being cut, at every width: here it is the product.
+                "max-sm:scale-100 [&_[data-member-title]]:leading-tight [&_[data-member-title]_.truncate]:whitespace-normal max-[374px]:[&_[data-frame-label=on]]:min-w-28",
           )}
         >
           {picture ?? <IceCreamIcon className="size-14" />}

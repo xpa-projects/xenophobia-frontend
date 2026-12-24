@@ -14,7 +14,7 @@ const rules: RaceRules = {
     timeOfDay: "14:00",
     timeMultiplier: 1,
     allowedTyresOut: 2,
-    penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
+    penalties: { items: [], kick: false, massAccidentVsc: false },
     points: null,
   } as unknown as RaceRules["params"],
   track: { folder: "spa", layout: "", name: "Spa" },

@@ -85,7 +85,7 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
       resultScreenSeconds: 60,
       startRule: "drivethrough",
       allowedTyresOut: 2,
-      penalties: { items: [], kick: false, massAccidentVsc: false, money: false },
+      penalties: { items: [], kick: false, massAccidentVsc: false },
       points: null,
     },
     track: { folder: "ks_vallelunga", layout: "club_circuit", name: "Vallelunga Club" },
