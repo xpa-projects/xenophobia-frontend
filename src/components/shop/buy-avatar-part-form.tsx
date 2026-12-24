@@ -14,15 +14,24 @@ import type { MemberActionState } from "@/types/member";
 type BoundAction = (state: MemberActionState) => Promise<MemberActionState>;
 
 /**
- * 購買 on a 頭像部件 card (spec point-shop 頭像部件貨架): like BuyCosmeticForm, the button opens a
+ * 購買 on a 頭像部件 card on the 外觀 shelf (spec point-shop 外觀貨架的頭像部件卡片): like BuyCosmeticForm, the button opens a
  * confirmation with the points before and after, and only 確認購買 sends it. Once owned the card says
  * 已擁有 with a link to the 頭像 tab. The confirmation also shows the backend's `preview`, the member's
  * avatar wearing the part (spec point-shop 購買頭像部件前預覽); the form stays mounted so 「已購買「X」」 survives the refresh.
  * `buy` is a Server Action bound on the server. Works without JavaScript (native popover).
  */
-export function BuyAvatarPartForm({ buy, part }: { buy: BoundAction; part: ShopAvatarPart }) {
+export function BuyAvatarPartForm({
+  buy,
+  part,
+  idPrefix,
+}: {
+  buy: BoundAction;
+  part: ShopAvatarPart;
+  /** The shelf section's key, so a part shown in two sections keeps unique ids. */
+  idPrefix?: string;
+}) {
   const [state, action, pending] = useActionState<MemberActionState>(buy, {});
-  const dialogId = `buy-avatar-part-${part.id}`;
+  const dialogId = idPrefix ? `buy-avatar-part-${idPrefix}-${part.id}` : `buy-avatar-part-${part.id}`;
   const answered = useRef(state);
   useEffect(() => {
     if (answered.current === state) return;

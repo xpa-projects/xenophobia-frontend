@@ -1,4 +1,5 @@
 import {
+  avatarCards,
   cosmeticCards,
   cosmeticTabs,
   defaultLevel,
@@ -8,6 +9,7 @@ import {
   sectionsFor,
   shopCosmeticsHref,
   shownGroups,
+  slotSections,
   zoneSections,
 } from "./shop-cosmetics";
 
@@ -236,5 +238,44 @@ describe("defaultLevel", () => {
     expect(defaultLevel([{ owned: true }, { owned: false }, { owned: false }])).toBe(1);
     expect(defaultLevel([{ owned: true }, { owned: true }])).toBe(1);
     expect(defaultLevel([{ owned: null }, { owned: null }])).toBe(0);
+  });
+});
+
+describe("avatar parts on the shelf (spec point-shop 外觀貨架的頭像部件卡片)", () => {
+  const part = (id: string, slot: string, slotLabel: string, slotOrder: number, extra = {}) => ({
+    id,
+    slot,
+    slotLabel,
+    slotOrder,
+    owned: false as boolean | null,
+    categoryIds: [] as string[],
+    ...extra,
+  });
+  const cards = avatarCards([
+    part("cap", "headwear", "帽子", 9, { categoryIds: ["xmas"] }),
+    part("bob", "hair", "髮型", 7),
+    part("beanie", "headwear", "帽子", 9, { owned: true }),
+  ]);
+  const zones = [{ id: "xmas", name: "聖誕" }];
+
+  it("adds a 頭像 tab after the kinds and puts parts in their zones", () => {
+    const tabs = cosmeticTabs(zones, cards);
+    expect(tabs.map((tab) => [tab.key, tab.label, tab.items.length])).toEqual([
+      ["xmas", "聖誕", 1],
+      ["avatar", "頭像", 3],
+    ]);
+  });
+
+  it("sections the 頭像 tab by slot in drawing order", () => {
+    const sections = sectionsFor("avatar", zones, cards, cosmeticTabs(zones, cards));
+    expect(sections.map((group) => [group.label, group.items.map((card) => card.part.id)])).toEqual([
+      ["髮型", ["bob"]],
+      ["帽子", ["cap", "beanie"]],
+    ]);
+  });
+
+  it("hides owned parts with the owned toggle", () => {
+    const sections = shownGroups(slotSections(cards), true);
+    expect(sections.flatMap((group) => group.items.map((card) => card.part.id))).toEqual(["bob", "cap"]);
   });
 });

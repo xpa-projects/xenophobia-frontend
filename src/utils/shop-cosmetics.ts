@@ -10,8 +10,16 @@ import { COSMETIC_KIND_LABELS } from "@/utils/cosmetics";
 /** The anchor every tab and toggle link jumps to, so the page stays on the cosmetics shelf. */
 export const COSMETICS_SHELF_ID = "shelf-cosmetics";
 
-/** The kinds in shelf order; their tab values are the kind codes (zone ids are uuids, never these). */
-export const KIND_TABS = ["title", "frame", "stamp", "helmet", "cup"] as const;
+/**
+ * The kinds in shelf order; their tab values are the kind codes (zone ids are uuids, never these).
+ * `avatar` holds the avatar parts (spec point-shop 外觀貨架的頭像部件卡片), sectioned by slot.
+ */
+export const KIND_TABS = ["title", "frame", "stamp", "helmet", "cup", "avatar"] as const;
+
+/** The avatar parts' kind on the shelf. */
+export const AVATAR_KIND = "avatar";
+
+const KIND_LABELS: Record<string, string> = { ...COSMETIC_KIND_LABELS, [AVATAR_KIND]: "頭像" };
 
 export type ShopCategoryTab = "all" | string;
 
@@ -23,6 +31,7 @@ export type CosmeticGroup<T> = {
 };
 
 type Groupable = { kind: string; categoryIds?: string[] };
+type Slotted = Groupable & { slot?: string; slotLabel?: string; slotOrder?: number };
 type Ownable = { owned: boolean | null };
 
 /**
@@ -46,7 +55,7 @@ export function cosmeticTabs<T extends Groupable>(
 export function kindSections<T extends Groupable>(items: readonly T[]): CosmeticGroup<T>[] {
   return KIND_TABS.map((kind) => ({
     key: kind,
-    label: COSMETIC_KIND_LABELS[kind],
+    label: KIND_LABELS[kind],
     items: items.filter((item) => item.kind === kind),
   })).filter((group) => group.items.length > 0);
 }
@@ -95,16 +104,34 @@ export function zoneSections<T extends Groupable>(
 }
 
 /**
- * The sections a tab shows: under 全部 the kind sections, under a kind its zone sections, under a
- * zone that zone's tab as one section.
+ * The 頭像 tab in sections, one per slot in drawing order (the backend's `slotOrder`), each keeping
+ * the backend's order of its parts.
  */
-export function sectionsFor<T extends Groupable>(
+export function slotSections<T extends Slotted>(items: readonly T[]): CosmeticGroup<T>[] {
+  const parts = items.filter((item) => item.kind === AVATAR_KIND);
+  const slots = [...new Set(parts.map((part) => part.slot ?? ""))];
+  const orderOf = (slot: string) => parts.find((part) => part.slot === slot)?.slotOrder ?? 99;
+  return slots
+    .sort((a, b) => orderOf(a) - orderOf(b))
+    .map((slot) => ({
+      key: `slot-${slot}`,
+      label: parts.find((part) => part.slot === slot)?.slotLabel ?? slot,
+      items: parts.filter((part) => (part.slot ?? "") === slot),
+    }));
+}
+
+/**
+ * The sections a tab shows: under 全部 the kind sections, under 頭像 the slot sections, under
+ * another kind its zone sections, under a zone that zone's tab as one section.
+ */
+export function sectionsFor<T extends Slotted>(
   current: ShopCategoryTab,
   categories: ReadonlyArray<{ id: string; name: string }>,
   items: readonly T[],
   tabs: readonly CosmeticGroup<T>[],
 ): CosmeticGroup<T>[] {
   if (current === "all") return kindSections(items);
+  if (current === AVATAR_KIND) return slotSections(items);
   if ((KIND_TABS as readonly string[]).includes(current)) return zoneSections(current, categories, items);
   return tabs.filter((group) => group.key === current);
 }
@@ -166,6 +193,41 @@ export function cosmeticCards<T extends Chainable>(items: readonly T[]): Cosmeti
           : false;
       return { key: base.id, kind: base.kind, categoryIds: base.categoryIds, owned, levels };
     });
+}
+
+/** One avatar part's card on the 外觀 shelf: groups like a cosmetic card under the kind `avatar`. */
+export type AvatarCard<P> = {
+  key: string;
+  kind: typeof AVATAR_KIND;
+  categoryIds?: string[];
+  owned: boolean | null;
+  slot: string;
+  slotLabel: string;
+  slotOrder?: number;
+  part: P;
+};
+
+/** The backend's avatar parts as shelf cards, in its order. */
+export function avatarCards<
+  P extends {
+    id: string;
+    slot: string;
+    slotLabel: string;
+    slotOrder?: number;
+    owned: boolean | null;
+    categoryIds?: string[];
+  },
+>(parts: readonly P[]): AvatarCard<P>[] {
+  return parts.map((part) => ({
+    key: `avatar-${part.id}`,
+    kind: AVATAR_KIND,
+    categoryIds: part.categoryIds,
+    owned: part.owned,
+    slot: part.slot,
+    slotLabel: part.slotLabel,
+    slotOrder: part.slotOrder,
+    part,
+  }));
 }
 
 /** The level a card opens on: the lowest one not owned, else the last (a visitor's is the base). */

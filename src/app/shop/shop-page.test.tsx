@@ -778,7 +778,7 @@ describe("/shop", () => {
     expect(document.getElementById("shelf-tasks")).toHaveTextContent("點數任務");
   });
 
-  describe("頭像部件 shelf (spec point-shop 頭像部件貨架)", () => {
+  describe("avatar parts on the 外觀 shelf (spec point-shop 外觀貨架的頭像部件卡片)", () => {
     const CANVAS = { size: 1024, face: { x: 312, y: 112, size: 400 } };
     const cap = {
       id: "cap",
@@ -792,9 +792,11 @@ describe("/shop", () => {
     };
     const cardOf = (id: string) => document.getElementById(`product-avatar-part-${id}`)!.closest("li") as HTMLElement;
 
-    it("is left out, with its jump link, when nothing is on sale", async () => {
+    it("adds no 頭像 tab when nothing is on sale, and the jump nav has no shelf of its own", async () => {
       await renderPage(shop({ avatarParts: [], avatarCanvas: CANVAS }), false);
       expect(document.getElementById("shelf-avatar-parts")).toBeNull();
+      const tabs = screen.queryByRole("navigation", { name: "外觀分類" });
+      if (tabs) expect(within(tabs).queryByRole("link", { name: /頭像/ })).toBeNull();
       const nav = screen.getByRole("navigation", { name: "商店分類" });
       expect(within(nav).queryByRole("link", { name: "頭像部件" })).toBeNull();
     });
@@ -810,7 +812,7 @@ describe("/shop", () => {
         }),
         true,
       );
-      expect(document.getElementById("shelf-avatar-parts")).toHaveTextContent("頭像部件");
+      expect(screen.getByRole("region", { name: "外觀" })).toContainElement(cardOf("cap"));
       const card = cardOf("cap");
       expect(card).toHaveTextContent("鴨舌帽");
       expect(card).toHaveTextContent("20 點");
@@ -825,8 +827,56 @@ describe("/shop", () => {
       expect(owned).toHaveTextContent("已擁有");
       expect(within(owned).getByRole("link", { name: "到頭像分頁換上" })).toHaveAttribute("href", "/member?tab=avatar");
       expect(owned.querySelector('[data-avatar="face"]')).not.toBeNull();
-      const nav = screen.getByRole("navigation", { name: "商店分類" });
-      expect(within(nav).getByRole("link", { name: "頭像部件" })).toHaveAttribute("href", "#shelf-avatar-parts");
+      const tabs = screen.getByRole("navigation", { name: "外觀分類" });
+      expect(within(tabs).getByRole("link", { name: /頭像/ })).toHaveAttribute(
+        "href",
+        "/shop?category=avatar#shelf-cosmetics",
+      );
+    });
+
+    it("sections the 頭像 tab by slot", async () => {
+      const bob = { ...cap, id: "bob", slot: "hair", slotLabel: "髮型", slotOrder: 7, name: "鮑伯頭" };
+      await renderPage(shop({ avatarParts: [{ ...cap, slotOrder: 9 }, bob], avatarCanvas: CANVAS }), true, {
+        category: "avatar",
+      });
+      const shelf = screen.getByRole("region", { name: "外觀" });
+      expect(
+        within(shelf)
+          .getAllByRole("heading", { level: 3 })
+          .map((h) => h.textContent),
+      ).toEqual(["髮型", "帽子"]);
+      expect(document.getElementById("product-avatar-part-slot-hair-bob")).not.toBeNull();
+    });
+
+    it("shows a limit, sold out, a last day and a teaser from the backend", async () => {
+      await renderPage(
+        shop({
+          avatarParts: [
+            { ...cap, stockLimit: 50, remaining: 2, saleEndsOn: "2026-12-31" },
+            { ...cap, id: "gone", name: "聖誕帽", stockLimit: 10, remaining: 0, soldOut: true, purchase: null },
+            {
+              ...cap,
+              id: "soon",
+              name: "新年頭帶",
+              upcoming: true,
+              saleStartsAt: "2026-12-31T16:00:00.000Z",
+              purchase: null,
+            },
+          ],
+          avatarCanvas: CANVAS,
+        }),
+        true,
+      );
+      const limited = cardOf("cap");
+      expect(limited).toHaveTextContent("限量 50 份");
+      expect(limited).toHaveTextContent("2 / 50 份");
+      expect(limited).toHaveTextContent("12/31 停售");
+      const gone = cardOf("gone");
+      expect(gone).toHaveTextContent("已售完");
+      expect(within(gone).queryByRole("button", { name: "購買" })).toBeNull();
+      const soon = cardOf("soon");
+      expect(soon).toHaveTextContent("1/1 00:00 開賣");
+      expect(within(soon).queryByRole("button", { name: "購買" })).toBeNull();
     });
 
     it("draws an outfit on the base it is made for and names that base", async () => {

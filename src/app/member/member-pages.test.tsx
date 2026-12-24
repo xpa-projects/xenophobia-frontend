@@ -357,9 +357,9 @@ describe("/member", () => {
     });
     render(await MemberPage(memberProps("avatar")));
     const region = screen.getByRole("region", { name: "頭像" });
-    expect(within(region).getByRole("link", { name: "點數商店的頭像部件" })).toHaveAttribute(
+    expect(within(region).getByRole("link", { name: "點數商店的頭像分頁" })).toHaveAttribute(
       "href",
-      "/shop#shelf-avatar-parts",
+      "/shop?category=avatar#shelf-cosmetics",
     );
   });
 

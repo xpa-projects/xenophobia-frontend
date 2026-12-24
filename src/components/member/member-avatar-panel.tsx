@@ -11,7 +11,8 @@ export function MemberAvatarPanel({ editor }: { editor: MemberAvatarEditor | nul
     <MemberTabWide id="avatar-title" eyebrow="Avatar" title="頭像">
       {editor?.moreInShop && (
         <p className="text-body text-ink-secondary" data-avatar-shop-link>
-          這裡列出你能用的部件；更多部件可以到<TextLink href="/shop#shelf-avatar-parts">點數商店的頭像部件</TextLink>
+          這裡列出你能用的部件；更多部件可以到
+          <TextLink href="/shop?category=avatar#shelf-cosmetics">點數商店的頭像分頁</TextLink>
           用點數購買，參加活動也可能拿到獎勵部件。
         </p>
       )}

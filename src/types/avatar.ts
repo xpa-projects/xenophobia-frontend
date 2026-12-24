@@ -73,4 +73,16 @@ export type ShopAvatarPart = {
   owned: boolean | null;
   /** Balance before and after; null for visitors, owned parts and too few points. */
   purchase: { balance: number; balanceAfter: number } | null;
+  /** The shared shop zones it is in (spec member-avatar 頭像部件的專區與販售限制); missing from an older backend. */
+  categoryIds?: string[];
+  /** The slot's place in drawing order, for the 頭像 tab's sections. */
+  slotOrder?: number;
+  /** null = unlimited. */
+  stockLimit?: number | null;
+  remaining?: number | null;
+  soldOut?: boolean;
+  saleEndsOn?: string | null;
+  saleStartsAt?: string | null;
+  /** A teaser before its start: listed without a purchase. */
+  upcoming?: boolean;
 };

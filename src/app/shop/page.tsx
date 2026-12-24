@@ -19,7 +19,7 @@ import { Heading } from "@/components/brand/typography";
 import { BuyCosmeticForm } from "@/components/shop/buy-cosmetic-form";
 import { BuyAvatarPartForm } from "@/components/shop/buy-avatar-part-form";
 import { AvatarImage } from "@/components/avatar/avatar-image";
-import { FACE_SLOTS, type ShopAvatarPart } from "@/types/avatar";
+import { type AvatarCanvas, FACE_SLOTS, type ShopAvatarPart } from "@/types/avatar";
 import type { Shop } from "@/types/ice-cream";
 import {
   ProductCard,
@@ -42,6 +42,8 @@ import { formatTaipeiMonthDayTime } from "@/utils/datetime";
 import { questIcon } from "@/utils/quests";
 import { QuestGoalLink } from "@/components/member/quest-goal-link";
 import {
+  type AvatarCard,
+  avatarCards,
   COSMETICS_SHELF_ID,
   type CosmeticCard,
   cosmeticCards,
@@ -53,6 +55,9 @@ import {
   shopCosmeticsHref,
   shownGroups,
 } from "@/utils/shop-cosmetics";
+
+/** A card on the 外觀 shelf: a cosmetic (or upgrade chain), or an avatar part. */
+type ShelfCard = CosmeticCard<ShopCosmetic> | AvatarCard<ShopAvatarPart>;
 
 export const metadata: Metadata = pageMetadata({
   title: "Shop",
@@ -206,13 +211,21 @@ function CosmeticsShelf({
   nickname,
   signIn,
 }: {
-  shop: Awaited<ReturnType<typeof fetchShop>>;
+  shop: Shop;
   query: { category?: string | string[]; owned?: string | string[] };
   nickname: string | null;
   signIn: (label: string) => ReactNode;
 }) {
   const signedIn = nickname !== null;
-  const items = cosmeticCards(shop.cosmetics ?? []);
+  const canvas = shop.avatarCanvas;
+  const items: ShelfCard[] = [
+    ...cosmeticCards(shop.cosmetics ?? []),
+    ...(canvas ? avatarCards(shop.avatarParts ?? []) : []),
+  ];
+  const card = (item: ShelfCard, scope?: string) =>
+    "part" in item
+      ? avatarPartCard(item.part, canvas as AvatarCanvas, signIn, scope)
+      : cosmeticCard(item, signIn, nickname, scope);
   const groups = cosmeticTabs(shop.cosmeticCategories ?? [], items);
   const current = parseShopCategory(query.category, groups);
   const hideOwned = parseHideOwned(query.owned, signedIn);
@@ -233,11 +246,7 @@ function CosmeticsShelf({
       </p>
     );
   } else if (shown.length === 1) {
-    body = (
-      <ProductGrid labelledBy={COSMETICS_SHELF_ID}>
-        {shown[0].items.map((card) => cosmeticCard(card, signIn, nickname))}
-      </ProductGrid>
-    );
+    body = <ProductGrid labelledBy={COSMETICS_SHELF_ID}>{shown[0].items.map((item) => card(item))}</ProductGrid>;
   } else {
     body = shown.map((group) => {
       const headingId = `${COSMETICS_SHELF_ID}-${group.key}`;
@@ -257,9 +266,7 @@ function CosmeticsShelf({
                 className="ml-auto size-5 shrink-0 -rotate-90 self-center text-ink-secondary group-open/section:rotate-0 motion-safe:transition-transform"
               />
             </summary>
-            <ProductGrid labelledBy={headingId}>
-              {group.items.map((card) => cosmeticCard(card, signIn, nickname, group.key))}
-            </ProductGrid>
+            <ProductGrid labelledBy={headingId}>{group.items.map((item) => card(item, group.key))}</ProductGrid>
           </details>
         </section>
       );
@@ -288,44 +295,59 @@ function backdropLayer(part: ShopAvatarPart) {
   return imageUrl ? [{ slot: "base", imageUrl }] : [];
 }
 
-/**
- * The 頭像部件 shelf (spec point-shop 頭像部件貨架): the parts on sale, each pictured on the avatar
- * canvas over a base (spec member-avatar 部件圖示的襯底; face parts as the face square). Left out when
- * nothing is on sale.
- */
-function AvatarPartsShelf({ shop, signIn }: { shop: Shop; signIn: (label: string) => ReactNode }) {
-  const parts = shop.avatarParts ?? [];
-  const canvas = shop.avatarCanvas;
-  if (parts.length === 0 || !canvas) return null;
+/** An avatar part card's action: its start while a teaser, 已售完, a sign-in, or buy / 已擁有. */
+function avatarPartAction(part: ShopAvatarPart, signIn: (label: string) => ReactNode, scope?: string) {
+  if (part.upcoming && part.saleStartsAt) {
+    return <ShelfStatus kind="upcoming">{formatTaipeiMonthDayTime(part.saleStartsAt)} 開賣</ShelfStatus>;
+  }
+  if (part.owned !== true && part.soldOut) return <ShelfStatus kind="soldOut">已售完</ShelfStatus>;
+  if (part.owned === null) return signIn("登入會員後即可購買");
   return (
-    <ProductShelf id="shelf-avatar-parts" title="頭像部件">
-      {parts.map((part) => (
-        <ProductCard
-          key={part.id}
-          id={`product-avatar-part-${part.id}`}
-          picture={
-            <AvatarImage
-              avatar={{
-                canvas,
-                layers: [...backdropLayer(part), { slot: part.slot, imageUrl: part.imageUrl }],
-              }}
-              crop={FACE_SLOTS.has(part.slot) ? "face" : "full"}
-              className="size-32"
-            />
-          }
-          name={part.name}
-          price={`${part.price} 點`}
-          terms={[`頭像・${part.slotLabel}`, ...(part.base ? [`適用：${part.base.name}`] : []), "永久"]}
-          action={
-            part.owned === null ? (
-              signIn("登入會員後即可購買")
-            ) : (
-              <BuyAvatarPartForm buy={buyAvatarPartAction.bind(null, part.id, part.price, part.name)} part={part} />
-            )
-          }
+    <BuyAvatarPartForm
+      buy={buyAvatarPartAction.bind(null, part.id, part.price, part.name)}
+      part={part}
+      idPrefix={scope}
+    />
+  );
+}
+
+/**
+ * One avatar part's card on the 外觀 shelf (spec point-shop 外觀貨架的頭像部件卡片): pictured on the
+ * avatar canvas over a base (spec member-avatar 部件圖示的襯底; face parts as the face square), with
+ * the limited tag and meter, the last day of sale and the action from the backend.
+ */
+function avatarPartCard(
+  part: ShopAvatarPart,
+  canvas: AvatarCanvas,
+  signIn: (label: string) => ReactNode,
+  scope?: string,
+) {
+  const id = scope ? `product-avatar-part-${scope}-${part.id}` : `product-avatar-part-${part.id}`;
+  const limit = part.stockLimit ?? null;
+  return (
+    <ProductCard
+      key={`avatar-${part.id}`}
+      id={id}
+      picture={
+        <AvatarImage
+          avatar={{ canvas, layers: [...backdropLayer(part), { slot: part.slot, imageUrl: part.imageUrl }] }}
+          crop={FACE_SLOTS.has(part.slot) ? "face" : "full"}
+          className="size-32"
         />
-      ))}
-    </ProductShelf>
+      }
+      name={part.name}
+      price={`${part.price} 點`}
+      terms={[
+        `頭像・${part.slotLabel}`,
+        ...(part.base ? [`適用：${part.base.name}`] : []),
+        "永久",
+        ...(part.saleEndsOn ? [saleEndText(part.saleEndsOn)] : []),
+      ]}
+      tag={limit ? `限量 ${limit} 份` : undefined}
+      stock={limit ? { remaining: part.remaining ?? 0, limit } : undefined}
+      soldOut={part.soldOut === true}
+      action={avatarPartAction(part, signIn, scope)}
+    />
   );
 }
 
@@ -333,8 +355,8 @@ function AvatarPartsShelf({ shop, signIn }: { shop: Shop; signIn: (label: string
  * The point shop, open to everyone: square product cards on two shelves, each under its heading.
  * 冰炫風 holds the limited ice creams running now (tagged 期間限定; members claim one each per period)
  * and issuing your own; 點數任務 holds the ways to earn points: daily check-in, the running streak
- * campaign and the newbie quests (tagged 新手任務); 外觀 holds the cosmetics on sale (titles, scrim
- * room frames, stamp cards and ice cream cups, each previewed). Everything, quest states and what a
+ * campaign and the newbie quests (tagged 新手任務); 外觀 holds the cosmetics on sale (titles, player
+ * room frames, stamp cards, helmets, ice cream cups and avatar parts, each previewed). Everything, quest states and what a
  * member owns included, comes from the backend.
  */
 export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
@@ -351,7 +373,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
           description="簽到攢點數，換點好料。限定冰炫風手刀搶，自己發的冰炫風送朋友。"
           actions={<TextLink href="/ice-creams">冰炫風成長史冊</TextLink>}
         />
-        <ShopJumpNav avatarParts={(shop.avatarParts ?? []).length > 0} />
+        <ShopJumpNav />
       </Section>
 
       <Section spacing="tight">
@@ -456,7 +478,6 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
             })}
           </ProductShelf>
           <CosmeticsShelf shop={shop} query={query} nickname={profile?.nickname ?? null} signIn={signIn} />
-          <AvatarPartsShelf shop={shop} signIn={signIn} />
         </div>
       </Section>
       {shop.balance !== null && <ShopBalance balance={shop.balance} />}
