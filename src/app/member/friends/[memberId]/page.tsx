@@ -79,7 +79,7 @@ export default async function FriendPage({ params }: PageProps<"/member/friends/
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
-        <WithAvatar avatar={friend.avatar}>
+        <WithAvatar avatar={friend.avatar} nickname={friend.nickname}>
           <PageHeader eyebrow={`FRIEND / ${friend.memberCode ?? "—"}`} title={friend.nickname} />
           {friend.memberTitle && <MemberTitleTag look={friend.memberTitle} className="mt-4 text-body" />}
         </WithAvatar>

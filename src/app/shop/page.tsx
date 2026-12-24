@@ -298,14 +298,20 @@ function AvatarPartsShelf({ shop, signIn }: { shop: Shop; signIn: (label: string
           id={`product-avatar-part-${part.id}`}
           picture={
             <AvatarImage
-              avatar={{ canvas, layers: [{ slot: part.slot, imageUrl: part.imageUrl }] }}
+              avatar={{
+                canvas,
+                layers: [
+                  ...(part.base ? [{ slot: "base", imageUrl: part.base.imageUrl }] : []),
+                  { slot: part.slot, imageUrl: part.imageUrl },
+                ],
+              }}
               crop={FACE_SLOTS.has(part.slot) ? "face" : "full"}
               className="size-32"
             />
           }
           name={part.name}
           price={`${part.price} 點`}
-          terms={[`頭像・${part.slotLabel}`, "永久"]}
+          terms={[`頭像・${part.slotLabel}`, ...(part.base ? [`適用：${part.base.name}`] : []), "永久"]}
           action={
             part.owned === null ? (
               signIn("登入會員後即可購買")

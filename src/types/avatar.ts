@@ -25,7 +25,14 @@ export type AvatarPartOption = {
   id: string;
   name: string;
   imageUrl: string;
+  /** Outfits and hair: the base part it is drawn for; null = every base (an older backend leaves it out). */
+  baseId?: string | null;
+  /** The slot's default (outfits and hair: its base's default). */
+  isDefault?: boolean;
 };
+
+/** The slots whose parts are drawn for one base (spec member-avatar 衣服與髮型綁定基本角色). */
+export const BASE_BOUND_SLOTS: readonly string[] = ["outfit", "hair"];
 
 export type AvatarSlotOptions = {
   key: string;
@@ -56,6 +63,8 @@ export type ShopAvatarPart = {
   name: string;
   imageUrl: string;
   price: number;
+  /** Outfits: the base it is drawn for (the card draws it on that body); null or missing otherwise. */
+  base?: { name: string; imageUrl: string } | null;
   /** null for visitors. */
   owned: boolean | null;
   /** Balance before and after; null for visitors, owned parts and too few points. */

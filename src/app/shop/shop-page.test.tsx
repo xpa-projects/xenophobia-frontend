@@ -829,6 +829,25 @@ describe("/shop", () => {
       expect(within(nav).getByRole("link", { name: "頭像部件" })).toHaveAttribute("href", "#shelf-avatar-parts");
     });
 
+    it("draws an outfit on the base it is made for and names that base", async () => {
+      const coat = {
+        ...cap,
+        id: "coat",
+        slot: "outfit",
+        slotLabel: "服裝",
+        name: "外套",
+        imageUrl: "/media/images/coat.png",
+        base: { name: "預設女", imageUrl: "/media/images/girl.png" },
+      };
+      await renderPage(shop({ avatarParts: [coat], avatarCanvas: CANVAS }), true);
+      const card = cardOf("coat");
+      expect(card).toHaveTextContent("適用：預設女");
+      const layers = [...card.querySelectorAll("[data-avatar-layer]")].map((img) =>
+        img.getAttribute("data-avatar-layer"),
+      );
+      expect(layers).toEqual(["base", "outfit"]);
+    });
+
     it("gives visitors a sign-in link", async () => {
       await renderPage(shop({ avatarParts: [{ ...cap, owned: null, purchase: null }], avatarCanvas: CANVAS }), false);
       const card = cardOf("cap");

@@ -1,9 +1,16 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { type FormEvent, useActionState, useState } from "react";
+import { useActionState, useState } from "react";
 import { AvatarImage } from "@/components/avatar/avatar-image";
-import { FACE_SLOTS, type AvatarView, type MemberAvatarEditor } from "@/types/avatar";
+import { useHydrated } from "@/hooks/use-hydrated";
+import {
+  BASE_BOUND_SLOTS,
+  FACE_SLOTS,
+  type AvatarPartOption,
+  type AvatarView,
+  type MemberAvatarEditor,
+} from "@/types/avatar";
 import type { MemberActionState } from "@/types/member";
 import { FormMessage, SubmitButton } from "./form-controls";
 
@@ -22,6 +29,31 @@ function initialChoice(editor: MemberAvatarEditor, values?: Record<string, strin
     choice[slot.key] = values?.[avatarFieldName(slot.key)] ?? slot.selected ?? "";
   }
   return choice;
+}
+
+/** True when the backend says the part is drawn for that base (outfits and hair only; null = every base). */
+function drawnFor(part: AvatarPartOption, slot: string, baseId: string): boolean {
+  return !BASE_BOUND_SLOTS.includes(slot) || !part.baseId || part.baseId === baseId;
+}
+
+/**
+ * The choice after picking a part. Picking another base swaps an outfit or hair drawn for the old base
+ * to the new base's default (else one for every base, else none), as the backend does when it draws
+ * the avatar (spec member-avatar 衣服與髮型綁定基本角色).
+ */
+export function pick(editor: MemberAvatarEditor, choice: Choice, slot: string, value: string): Choice {
+  const next = { ...choice, [slot]: value };
+  if (slot !== "base") return next;
+  for (const bound of BASE_BOUND_SLOTS) {
+    const parts = editor.slots.find((s) => s.key === bound)?.parts ?? [];
+    const current = parts.find((part) => part.id === next[bound]);
+    if (!current || drawnFor(current, bound, value)) continue;
+    const fallback =
+      parts.find((part) => part.isDefault && part.baseId === value) ??
+      parts.find((part) => part.isDefault && !part.baseId);
+    next[bound] = fallback?.id ?? "";
+  }
+  return next;
 }
 
 /** The preview of a choice: each slot's picked part in the backend's slot order (display only). */
@@ -70,11 +102,11 @@ function DressChoices({
   state: MemberActionState;
 }) {
   const [choice, setChoice] = useState(initial);
-  const onChange = (event: FormEvent<HTMLDivElement>) => {
-    const input = event.target as HTMLInputElement;
-    if (input.type !== "radio" || !input.name.startsWith("part.")) return;
-    setChoice((current) => ({ ...current, [input.name.slice("part.".length)]: input.value }));
-  };
+  const hydrated = useHydrated();
+  const onPick = (slot: string, value: string) => setChoice((current) => pick(editor, current, slot, value));
+  const baseNames = new Map(
+    (editor.slots.find((slot) => slot.key === "base")?.parts ?? []).map((part) => [part.id, part.name]),
+  );
   return (
     <>
       <div data-avatar-preview className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
@@ -89,7 +121,7 @@ function DressChoices({
         </div>
         <FormMessage state={state} />
       </div>
-      <div className="flex flex-col gap-8" onChange={onChange}>
+      <div className="flex flex-col gap-8">
         {editor.slots
           .filter((slot) => slot.parts.length > 0)
           .map((slot) => {
@@ -108,20 +140,33 @@ function DressChoices({
                 </legend>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
                   {slot.required ? null : (
-                    <PartTile slot={slot.key} value="" name="不使用" checked={initial[slot.key] === ""} />
-                  )}
-                  {slot.parts.map((part) => (
                     <PartTile
-                      key={part.id}
                       slot={slot.key}
-                      value={part.id}
-                      name={part.name}
-                      imageUrl={part.imageUrl}
-                      canvas={FACE_TILE_SLOTS.has(slot.key) ? editor.canvas : undefined}
-                      required={slot.required}
-                      checked={initial[slot.key] === part.id}
+                      value=""
+                      name="不使用"
+                      checked={choice[slot.key] === ""}
+                      onPick={onPick}
                     />
-                  ))}
+                  )}
+                  {slot.parts.map((part) => {
+                    const baseName =
+                      BASE_BOUND_SLOTS.includes(slot.key) && part.baseId ? baseNames.get(part.baseId) : undefined;
+                    return (
+                      <PartTile
+                        key={part.id}
+                        slot={slot.key}
+                        value={part.id}
+                        name={part.name}
+                        note={baseName ? `適用：${baseName}` : undefined}
+                        imageUrl={part.imageUrl}
+                        canvas={FACE_TILE_SLOTS.has(slot.key) ? editor.canvas : undefined}
+                        required={slot.required}
+                        checked={choice[slot.key] === part.id}
+                        hidden={hydrated && !drawnFor(part, slot.key, choice.base ?? "")}
+                        onPick={onPick}
+                      />
+                    );
+                  })}
                 </div>
                 {error ? (
                   <p id={errorId} className="text-caption text-destructive">
@@ -140,32 +185,42 @@ function PartTile({
   slot,
   value,
   name,
+  note,
   imageUrl,
   canvas,
   required,
   checked,
+  hidden,
+  onPick,
 }: {
   slot: string;
   value: string;
   name: string;
+  /** A second line under the name (an outfit's base), read with the name. */
+  note?: string;
   imageUrl?: string;
   /** Show only the face square of the part (small face parts). */
   canvas?: MemberAvatarEditor["canvas"];
   required?: boolean;
   checked: boolean;
+  /** Left out of the grid (an outfit for another base, once JavaScript runs). */
+  hidden?: boolean;
+  onPick: (slot: string, value: string) => void;
 }) {
   return (
     <label
       data-avatar-part={value || "none"}
+      hidden={hidden}
       className="relative flex cursor-pointer flex-col gap-1 rounded-sm border border-line-strong bg-surface p-1.5 has-checked:border-signal has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
     >
       <input
         type="radio"
         name={avatarFieldName(slot)}
         value={value}
-        defaultChecked={checked}
+        checked={checked}
+        onChange={() => onPick(slot, value)}
         required={required}
-        aria-label={name}
+        aria-label={note ? `${name}（${note}）` : name}
         className="peer sr-only"
       />
       <Check aria-hidden="true" className="absolute top-2 right-2 hidden size-4 text-signal peer-checked:block" />
@@ -181,6 +236,11 @@ function PartTile({
       <span aria-hidden="true" className="text-caption text-ink [overflow-wrap:anywhere]">
         {name}
       </span>
+      {note ? (
+        <span aria-hidden="true" className="text-meta text-ink-muted [overflow-wrap:anywhere]">
+          {note}
+        </span>
+      ) : null}
     </label>
   );
 }

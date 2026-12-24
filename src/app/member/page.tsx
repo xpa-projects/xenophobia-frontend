@@ -92,7 +92,7 @@ export default async function MemberPage({ searchParams }: PageProps<"/member">)
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
-        <WithAvatar avatar={profile.avatar}>
+        <WithAvatar avatar={profile.avatar} nickname={profile.nickname}>
           <PageHeader
             eyebrow={`MEMBER / ${profile.memberCode ?? "PROFILE"}`}
             title={profile.nickname}

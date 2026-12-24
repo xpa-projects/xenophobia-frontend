@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { MemberAvatarEditor } from "@/types/avatar";
-import { AvatarDressForm, previewOf } from "./avatar-dress-form";
+import { AvatarDressForm, pick, previewOf } from "./avatar-dress-form";
 
 const editor: MemberAvatarEditor = {
   canvas: { size: 1024, face: { x: 312, y: 112, size: 400 } },
@@ -93,5 +93,70 @@ describe("AvatarDressForm", () => {
     expect(previewOf(editor, { base: "face", mouth: "", headwear: "gone" }).layers).toEqual([
       { slot: "base", imageUrl: "/media/images/face.png" },
     ]);
+  });
+
+  describe("outfits and hair bound to a base (spec member-avatar 衣服與髮型綁定基本角色)", () => {
+    const bound: MemberAvatarEditor = {
+      ...editor,
+      slots: [
+        {
+          key: "base",
+          label: "基本角色",
+          required: true,
+          parts: [
+            { id: "girl", name: "女", imageUrl: "/media/images/girl.png", baseId: null, isDefault: true },
+            { id: "boy", name: "男", imageUrl: "/media/images/boy.png", baseId: null, isDefault: false },
+          ],
+          selected: "girl",
+        },
+        {
+          key: "outfit",
+          label: "服裝",
+          required: false,
+          parts: [
+            { id: "girlTee", name: "T 恤", imageUrl: "/media/images/gt.png", baseId: "girl", isDefault: true },
+            { id: "girlCoat", name: "外套", imageUrl: "/media/images/gc.png", baseId: "girl", isDefault: false },
+            { id: "boyTee", name: "T 恤", imageUrl: "/media/images/bt.png", baseId: "boy", isDefault: true },
+            { id: "cape", name: "披風", imageUrl: "/media/images/cape.png", baseId: null, isDefault: false },
+          ],
+          selected: "girlCoat",
+        },
+        {
+          key: "hair",
+          label: "髮型",
+          required: false,
+          parts: [
+            { id: "girlBob", name: "短髮", imageUrl: "/media/images/gb.png", baseId: "girl", isDefault: true },
+            { id: "boyBob", name: "短髮", imageUrl: "/media/images/bb.png", baseId: "boy", isDefault: true },
+          ],
+          selected: "girlBob",
+        },
+      ],
+    };
+
+    it("swaps the outfit to the new base's default and keeps one drawn for every base", () => {
+      expect(pick(bound, { base: "girl", outfit: "girlCoat", hair: "girlBob" }, "base", "boy")).toEqual({
+        base: "boy",
+        outfit: "boyTee",
+        hair: "boyBob",
+      });
+      expect(pick(bound, { base: "girl", outfit: "cape" }, "base", "boy")).toEqual({ base: "boy", outfit: "cape" });
+      expect(pick(bound, { base: "girl", outfit: "" }, "base", "boy")).toEqual({ base: "boy", outfit: "" });
+    });
+
+    it("names each outfit's base and shows only those for the chosen base", () => {
+      render(<AvatarDressForm editor={bound} save={jest.fn()} />);
+      const outfits = screen.getByRole("group", { name: /服裝/ });
+      expect(within(outfits).getByRole("radio", { name: "外套（適用：女）" })).toBeChecked();
+      expect(within(outfits).queryByRole("radio", { name: "T 恤（適用：男）" })).not.toBeInTheDocument();
+      expect(within(outfits).getByRole("radio", { name: "披風" })).toBeInTheDocument();
+
+      fireEvent.click(within(screen.getByRole("group", { name: "基本角色" })).getByRole("radio", { name: "男" }));
+      expect(within(outfits).getByRole("radio", { name: "T 恤（適用：男）" })).toBeChecked();
+      expect(within(outfits).queryByRole("radio", { name: "外套（適用：女）" })).not.toBeInTheDocument();
+      const hair = screen.getByRole("group", { name: /髮型/ });
+      expect(within(hair).getByRole("radio", { name: "短髮（適用：男）" })).toBeChecked();
+      expect(within(hair).queryByRole("radio", { name: "短髮（適用：女）" })).not.toBeInTheDocument();
+    });
   });
 });
