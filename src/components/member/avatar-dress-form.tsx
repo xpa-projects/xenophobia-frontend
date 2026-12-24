@@ -17,6 +17,9 @@ import { FormMessage, SubmitButton } from "./form-controls";
 /** Slots drawn small on the face: their tiles show the face square, so the part is big enough to see. */
 const FACE_TILE_SLOTS = FACE_SLOTS;
 
+/** Slots whose tiles stand on their own; every other tile is drawn over the chosen base (spec member-avatar 部件圖示的襯底). */
+const UNBACKED_SLOTS = new Set(["background", "base"]);
+
 /** The radio name of a slot's choice; the value is a part id, "" for none. */
 export const avatarFieldName = (slot: string) => `part.${slot}`;
 
@@ -104,9 +107,9 @@ function DressChoices({
   const [choice, setChoice] = useState(initial);
   const hydrated = useHydrated();
   const onPick = (slot: string, value: string) => setChoice((current) => pick(editor, current, slot, value));
-  const baseNames = new Map(
-    (editor.slots.find((slot) => slot.key === "base")?.parts ?? []).map((part) => [part.id, part.name]),
-  );
+  const bases = editor.slots.find((slot) => slot.key === "base")?.parts ?? [];
+  const baseNames = new Map(bases.map((part) => [part.id, part.name]));
+  const chosenBase = bases.find((part) => part.id === choice.base)?.imageUrl;
   return (
     <>
       <div data-avatar-preview className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
@@ -159,7 +162,9 @@ function DressChoices({
                         name={part.name}
                         note={baseName ? `適用：${baseName}` : undefined}
                         imageUrl={part.imageUrl}
-                        canvas={FACE_TILE_SLOTS.has(slot.key) ? editor.canvas : undefined}
+                        canvas={editor.canvas}
+                        face={FACE_TILE_SLOTS.has(slot.key)}
+                        backdrop={UNBACKED_SLOTS.has(slot.key) ? undefined : chosenBase}
                         required={slot.required}
                         checked={choice[slot.key] === part.id}
                         hidden={hydrated && !drawnFor(part, slot.key, choice.base ?? "")}
@@ -188,6 +193,8 @@ function PartTile({
   note,
   imageUrl,
   canvas,
+  face,
+  backdrop,
   required,
   checked,
   hidden,
@@ -199,8 +206,11 @@ function PartTile({
   /** A second line under the name (an outfit's base), read with the name. */
   note?: string;
   imageUrl?: string;
-  /** Show only the face square of the part (small face parts). */
   canvas?: MemberAvatarEditor["canvas"];
+  /** Show only the face square of the part (small face parts). */
+  face?: boolean;
+  /** The chosen base's picture, drawn under the part so it can be seen in place. */
+  backdrop?: string;
   required?: boolean;
   checked: boolean;
   /** Left out of the grid (an outfit for another base, once JavaScript runs). */
@@ -225,10 +235,13 @@ function PartTile({
       />
       <Check aria-hidden="true" className="absolute top-2 right-2 hidden size-4 text-signal peer-checked:block" />
       <span aria-hidden="true" className="relative block aspect-square overflow-clip rounded-sm bg-surface-elevated">
-        {imageUrl ? (
+        {imageUrl && canvas ? (
           <AvatarImage
-            avatar={{ canvas: canvas ?? { size: 1, face: { x: 0, y: 0, size: 1 } }, layers: [{ slot, imageUrl }] }}
-            crop={canvas ? "face" : "full"}
+            avatar={{
+              canvas,
+              layers: [...(backdrop ? [{ slot: "base", imageUrl: backdrop }] : []), { slot, imageUrl }],
+            }}
+            crop={face ? "face" : "full"}
             className="absolute inset-0 size-full"
           />
         ) : null}

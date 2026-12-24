@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { AvatarImage } from "@/components/avatar/avatar-image";
 import { ConfirmDialog } from "@/components/brand/confirm-dialog";
 import { ctaPrimaryClasses } from "@/components/brand/cta-link";
 import { TextLink } from "@/components/brand/text-link";
@@ -15,7 +16,8 @@ type BoundAction = (state: MemberActionState) => Promise<MemberActionState>;
 /**
  * 購買 on a 頭像部件 card (spec point-shop 頭像部件貨架): like BuyCosmeticForm, the button opens a
  * confirmation with the points before and after, and only 確認購買 sends it. Once owned the card says
- * 已擁有 with a link to the 頭像 tab; the form stays mounted so 「已購買「X」」 survives the refresh.
+ * 已擁有 with a link to the 頭像 tab. The confirmation also shows the backend's `preview`, the member's
+ * avatar wearing the part (spec point-shop 購買頭像部件前預覽); the form stays mounted so 「已購買「X」」 survives the refresh.
  * `buy` is a Server Action bound on the server. Works without JavaScript (native popover).
  */
 export function BuyAvatarPartForm({ buy, part }: { buy: BoundAction; part: ShopAvatarPart }) {
@@ -58,6 +60,12 @@ export function BuyAvatarPartForm({ buy, part }: { buy: BoundAction; part: ShopA
           </form>
         }
       >
+        {part.preview && part.preview.layers.length > 0 && (
+          <figure className="flex flex-col items-center gap-2" data-avatar-wearing>
+            <AvatarImage avatar={part.preview} className="size-48 bg-surface-elevated" />
+            <figcaption className="text-caption text-ink-secondary">裝備後的樣子</figcaption>
+          </figure>
+        )}
         <p className="text-ink">
           要用 {part.price} 點購買頭像部件「{part.name}」嗎？
         </p>

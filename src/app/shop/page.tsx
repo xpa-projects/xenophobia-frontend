@@ -19,7 +19,7 @@ import { Heading } from "@/components/brand/typography";
 import { BuyCosmeticForm } from "@/components/shop/buy-cosmetic-form";
 import { BuyAvatarPartForm } from "@/components/shop/buy-avatar-part-form";
 import { AvatarImage } from "@/components/avatar/avatar-image";
-import { FACE_SLOTS } from "@/types/avatar";
+import { FACE_SLOTS, type ShopAvatarPart } from "@/types/avatar";
 import type { Shop } from "@/types/ice-cream";
 import {
   ProductCard,
@@ -282,9 +282,16 @@ function CosmeticsShelf({
   );
 }
 
+/** The base the card draws a part over: the backend's backdrop, else (older backend) the part's own base. */
+function backdropLayer(part: ShopAvatarPart) {
+  const imageUrl = part.backdrop !== undefined ? part.backdrop : (part.base?.imageUrl ?? null);
+  return imageUrl ? [{ slot: "base", imageUrl }] : [];
+}
+
 /**
  * The 頭像部件 shelf (spec point-shop 頭像部件貨架): the parts on sale, each pictured on the avatar
- * canvas (face parts as the face square). Left out when nothing is on sale.
+ * canvas over a base (spec member-avatar 部件圖示的襯底; face parts as the face square). Left out when
+ * nothing is on sale.
  */
 function AvatarPartsShelf({ shop, signIn }: { shop: Shop; signIn: (label: string) => ReactNode }) {
   const parts = shop.avatarParts ?? [];
@@ -300,10 +307,7 @@ function AvatarPartsShelf({ shop, signIn }: { shop: Shop; signIn: (label: string
             <AvatarImage
               avatar={{
                 canvas,
-                layers: [
-                  ...(part.base ? [{ slot: "base", imageUrl: part.base.imageUrl }] : []),
-                  { slot: part.slot, imageUrl: part.imageUrl },
-                ],
+                layers: [...backdropLayer(part), { slot: part.slot, imageUrl: part.imageUrl }],
               }}
               crop={FACE_SLOTS.has(part.slot) ? "face" : "full"}
               className="size-32"

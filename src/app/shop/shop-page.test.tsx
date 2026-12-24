@@ -848,6 +848,34 @@ describe("/shop", () => {
       expect(layers).toEqual(["base", "outfit"]);
     });
 
+    it("draws a part over the backend's backdrop and previews the member wearing it", async () => {
+      const preview = {
+        canvas: CANVAS,
+        layers: [
+          { slot: "base", imageUrl: "/media/images/me.png" },
+          { slot: "headwear", imageUrl: "/media/images/cap.png" },
+        ],
+      };
+      await renderPage(
+        shop({ avatarParts: [{ ...cap, backdrop: "/media/images/face.png", preview }], avatarCanvas: CANVAS }),
+        true,
+      );
+      const card = cardOf("cap");
+      const picture = [...card.querySelectorAll("[data-avatar-layer]")].filter(
+        (img) => !img.closest("[data-avatar-wearing]"),
+      );
+      expect(picture.map((img) => img.getAttribute("src"))).toEqual([
+        "http://localhost:3001/media/images/face.png",
+        "http://localhost:3001/media/images/cap.png",
+      ]);
+      const wearing = card.querySelector("[data-avatar-wearing]") as HTMLElement;
+      expect(wearing).toHaveTextContent("裝備後的樣子");
+      expect([...wearing.querySelectorAll("[data-avatar-layer]")].map((img) => img.getAttribute("src"))).toEqual([
+        "http://localhost:3001/media/images/me.png",
+        "http://localhost:3001/media/images/cap.png",
+      ]);
+    });
+
     it("gives visitors a sign-in link", async () => {
       await renderPage(shop({ avatarParts: [{ ...cap, owned: null, purchase: null }], avatarCanvas: CANVAS }), false);
       const card = cardOf("cap");

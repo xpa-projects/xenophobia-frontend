@@ -53,6 +53,21 @@ describe("AvatarDressForm", () => {
     expect(screen.getByRole("button", { name: "儲存頭像" })).toBeInTheDocument();
   });
 
+  it("draws every part tile but the base's over the chosen base (spec member-avatar 部件圖示的襯底)", () => {
+    const { container } = render(<AvatarDressForm editor={editor} save={jest.fn()} />);
+    const tile = (id: string) =>
+      [...container.querySelectorAll(`[data-avatar-part="${id}"] img`)].map((img) => img.getAttribute("src"));
+    expect(tile("smile")).toEqual([
+      "http://localhost:3001/media/images/face.png",
+      "http://localhost:3001/media/images/smile.png",
+    ]);
+    expect(tile("cap")).toEqual([
+      "http://localhost:3001/media/images/face.png",
+      "http://localhost:3001/media/images/cap.png",
+    ]);
+    expect(tile("face")).toEqual(["http://localhost:3001/media/images/face.png"]);
+  });
+
   it("redraws the preview as parts are picked", () => {
     const { container } = render(<AvatarDressForm editor={editor} save={jest.fn()} />);
     expect(previewLayers(container)).toEqual(["base", "mouth", "headwear"]);
