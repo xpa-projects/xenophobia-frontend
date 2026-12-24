@@ -15,6 +15,16 @@ jest.mock("@/app/member/actions", () => ({
   equipCosmeticAction: jest.fn(),
 }));
 
+// Draw helmet.solid as if its art had arrived (the real table is empty until it does).
+jest.mock("@/utils/avatar-helmet", () => {
+  const actual = jest.requireActual<typeof import("@/utils/avatar-helmet")>("@/utils/avatar-helmet");
+  const art = { "helmet.solid": actual.HELMET_ART_LAYOUT["helmet.solid"] };
+  return {
+    ...actual,
+    helmetMasks: (helmet: Parameters<typeof actual.helmetMasks>[0]) => actual.helmetMasks(helmet, art),
+  };
+});
+
 const shop = (overrides: Partial<Shop> = {}): Shop => ({
   checkin: { points: 1 },
   streakCampaign: {
@@ -595,6 +605,62 @@ describe("/shop", () => {
         expect(screen.queryByRole("link", { name: /已擁有/ })).not.toBeInTheDocument();
         expect(tabs()).toEqual(["全部 5", "限定 2", "聯名 1", "稱號 2", "玩家框 1", "冰炫風杯 2"]);
         expect(cosmeticCards()).toHaveLength(5);
+      });
+    });
+
+    describe("helmet on the avatar (spec point-shop 頭盔卡片的頭像預覽)", () => {
+      const red = {
+        template: "helmet.solid",
+        params: { lineColor: "#ffffff", shellColor: "#ff0000", visorColor: "#222222" },
+        imageUrl: null,
+      };
+      const ice = { ...red, params: { ...red.params, shellColor: "#00aaff" } };
+      const wearer = {
+        canvas: { size: 1024, face: { x: 256, y: 192, size: 448 } },
+        layers: [{ slot: "base", imageUrl: "/media/images/face.png" }],
+        helmet: null,
+      };
+      const helmet = (extra: Partial<NonNullable<Shop["cosmetics"]>[number]>) => ({
+        id: "h1",
+        kind: "helmet" as const,
+        name: "紅線",
+        price: 30,
+        look: red,
+        owned: null,
+        stock: null,
+        onAvatar: true,
+        ...extra,
+      });
+      const shellColors = (card: HTMLElement) =>
+        [...card.querySelectorAll<HTMLElement>("[data-helmet-on-avatar] [data-helmet-mask*='shell.png']")].map((mask) =>
+          mask.style.getPropertyValue("--helmet-mask-color"),
+        );
+
+      it("dresses the wearer in the helmet, visor down, in each palette's colours", async () => {
+        await renderPage(
+          shop({
+            cosmetics: [helmet({ palettes: [{ id: "p-ice", name: "冰藍", price: 5, look: ice }] })],
+            avatarWearer: wearer,
+          }),
+          true,
+        );
+        const [card] = cosmeticCards();
+        expect(within(card).getAllByRole("button", { name: "紅線戴在頭像上" })).toHaveLength(2);
+        expect(shellColors(card)).toEqual(["#ff0000", "#00aaff"]);
+        expect(card.querySelector("[data-helmet-on-avatar] [data-avatar-helmet]")).toHaveAttribute(
+          "data-avatar-helmet",
+          "down",
+        );
+      });
+
+      it("offers nothing without avatar art or without a wearer", async () => {
+        await renderPage(shop({ cosmetics: [helmet({ onAvatar: false })], avatarWearer: wearer }), false);
+        expect(screen.queryByRole("button", { name: "紅線戴在頭像上" })).not.toBeInTheDocument();
+      });
+
+      it("offers nothing when the site has no avatar parts", async () => {
+        await renderPage(shop({ cosmetics: [helmet({})], avatarWearer: null }), false);
+        expect(screen.queryByRole("button", { name: "紅線戴在頭像上" })).not.toBeInTheDocument();
       });
     });
 

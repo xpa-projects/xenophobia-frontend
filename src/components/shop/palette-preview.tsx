@@ -24,6 +24,7 @@ export function paletteCardParts({
   look,
   palettes,
   sampleName,
+  decorate,
 }: {
   id: string;
   kind: string;
@@ -31,6 +32,8 @@ export function paletteCardParts({
   look: CosmeticLook;
   palettes: ShopPalette[] | undefined;
   sampleName: string | null;
+  /** Something laid over each option's picture in that option's look (a helmet's 戴在頭像上). */
+  decorate?: (look: CosmeticLook) => ReactNode;
 }): PaletteCardParts | null {
   if (!palettes || palettes.length === 0) return null;
   const options = [{ id: "original", name: "原色", price: null as number | null, look }, ...palettes];
@@ -39,7 +42,15 @@ export function paletteCardParts({
   return {
     picture: options.map((option, index) => (
       <div key={option.id} data-pick-panel={index}>
-        <CosmeticPreview kind={kind} look={option.look} sampleName={sampleName} />
+        {decorate ? (
+          // The panel switch sets display on the panel itself, so the column is a wrapper inside it.
+          <div className="flex flex-col items-center gap-3">
+            <CosmeticPreview kind={kind} look={option.look} sampleName={sampleName} />
+            {decorate(option.look)}
+          </div>
+        ) : (
+          <CosmeticPreview kind={kind} look={option.look} sampleName={sampleName} />
+        )}
       </div>
     )),
     pictureOverlay: (

@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useActionState, useState } from "react";
 import { AvatarImage } from "@/components/avatar/avatar-image";
+import { TextLink } from "@/components/brand/text-link";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   BASE_BOUND_SLOTS,
@@ -12,6 +13,7 @@ import {
   type MemberAvatarEditor,
 } from "@/types/avatar";
 import type { MemberActionState } from "@/types/member";
+import { collectionTabHref } from "@/utils/member-tabs";
 import { FormMessage, SubmitButton } from "./form-controls";
 
 /** Slots drawn small on the face: their tiles show the face square, so the part is big enough to see. */
@@ -24,6 +26,19 @@ const UNBACKED_SLOTS = new Set(["background", "base"]);
 export const avatarFieldName = (slot: string) => `part.${slot}`;
 
 type Choice = Record<string, string>;
+
+/** The helmet switches' field names (spec member-avatar 換裝頁的頭盔開關). */
+export const HELMET_FIELDS = { present: "helmet.present", on: "helmet.on", visorUp: "helmet.visorUp" } as const;
+
+type HelmetChoice = { on: boolean; visorUp: boolean };
+
+/** What the switches show: the answer's typed values after a refusal, else the stored ones. */
+function initialHelmet(editor: MemberAvatarEditor, values?: Record<string, string>): HelmetChoice {
+  if (values?.[HELMET_FIELDS.present]) {
+    return { on: values[HELMET_FIELDS.on] === "on", visorUp: values[HELMET_FIELDS.visorUp] === "on" };
+  }
+  return { on: editor.helmet?.on ?? false, visorUp: editor.helmet?.visorUp ?? false };
+}
 
 /** What each slot shows: the answer's typed values after a refusal, else the backend's selection. */
 function initialChoice(editor: MemberAvatarEditor, values?: Record<string, string>): Choice {
@@ -59,13 +74,20 @@ export function pick(editor: MemberAvatarEditor, choice: Choice, slot: string, v
   return next;
 }
 
-/** The preview of a choice: each slot's picked part in the backend's slot order (display only). */
-export function previewOf(editor: MemberAvatarEditor, choice: Choice): AvatarView {
+/**
+ * The preview of a choice: each slot's picked part in the backend's slot order, and the equipped
+ * helmet instead of the hat while it is switched on and allowed (display only; the backend decides
+ * the saved avatar the same way).
+ */
+export function previewOf(editor: MemberAvatarEditor, choice: Choice, helmet?: HelmetChoice): AvatarView {
+  const look = editor.helmet?.allowed ? editor.helmet.look : null;
+  const wearing = helmet?.on && look ? { ...look, visor: helmet.visorUp ? ("up" as const) : ("down" as const) } : null;
   const layers = editor.slots.flatMap((slot) => {
+    if (wearing && slot.key === "headwear") return [];
     const part = slot.parts.find((p) => p.id === choice[slot.key]);
     return part ? [{ slot: slot.key, imageUrl: part.imageUrl }] : [];
   });
-  return { canvas: editor.canvas, layers };
+  return { canvas: editor.canvas, layers, helmet: wearing };
 }
 
 /**
@@ -82,11 +104,20 @@ export function AvatarDressForm({
 }) {
   const [state, action, pending] = useActionState<MemberActionState, FormData>(save, {});
   const initial = initialChoice(editor, state.ok ? undefined : state.values);
+  const initialSwitches = initialHelmet(editor, state.ok ? undefined : state.values);
   // Remount the choices whenever what they start from changes (a saved answer, a refusal).
-  const key = JSON.stringify(initial);
+  const key = JSON.stringify([initial, initialSwitches]);
   return (
     <form action={action} aria-label="換裝" className="grid gap-10 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <DressChoices key={key} editor={editor} initial={initial} fields={state.fields} pending={pending} state={state} />
+      <DressChoices
+        key={key}
+        editor={editor}
+        initial={initial}
+        initialHelmet={initialSwitches}
+        fields={state.fields}
+        pending={pending}
+        state={state}
+      />
     </form>
   );
 }
@@ -94,17 +125,20 @@ export function AvatarDressForm({
 function DressChoices({
   editor,
   initial,
+  initialHelmet,
   fields,
   pending,
   state,
 }: {
   editor: MemberAvatarEditor;
   initial: Choice;
+  initialHelmet: HelmetChoice;
   fields?: Record<string, string>;
   pending: boolean;
   state: MemberActionState;
 }) {
   const [choice, setChoice] = useState(initial);
+  const [helmet, setHelmet] = useState(initialHelmet);
   const hydrated = useHydrated();
   const onPick = (slot: string, value: string) => setChoice((current) => pick(editor, current, slot, value));
   const bases = editor.slots.find((slot) => slot.key === "base")?.parts ?? [];
@@ -114,7 +148,7 @@ function DressChoices({
     <>
       <div data-avatar-preview className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
         <AvatarImage
-          avatar={previewOf(editor, choice)}
+          avatar={previewOf(editor, choice, helmet)}
           eager
           className="w-full max-w-72 rounded-sm border border-line-subtle bg-surface"
         />
@@ -125,6 +159,14 @@ function DressChoices({
         <FormMessage state={state} />
       </div>
       <div className="flex flex-col gap-8">
+        {editor.helmet ? (
+          <HelmetSwitches
+            editor={editor.helmet}
+            value={helmet}
+            onChange={setHelmet}
+            error={fields?.[HELMET_FIELD_ERROR]}
+          />
+        ) : null}
         {editor.slots
           .filter((slot) => slot.parts.length > 0)
           .map((slot) => {
@@ -183,6 +225,77 @@ function DressChoices({
           })}
       </div>
     </>
+  );
+}
+
+/** The backend's error key for the helmet switch. */
+const HELMET_FIELD_ERROR = "helmetOn";
+
+/**
+ * 戴頭盔 and 掀起面罩 (spec member-avatar 換裝頁的頭盔開關). Only sent while the helmet may be worn
+ * (the hidden `helmet.present`); otherwise both are disabled with the backend's reason, and the
+ * stored switches are kept.
+ */
+function HelmetSwitches({
+  editor,
+  value,
+  onChange,
+  error,
+}: {
+  editor: NonNullable<MemberAvatarEditor["helmet"]>;
+  value: HelmetChoice;
+  onChange: (value: HelmetChoice) => void;
+  error?: string;
+}) {
+  const noteId = "avatar-helmet-note";
+  const errorId = "avatar-helmet-error";
+  const describedBy = [editor.allowed ? null : noteId, error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <fieldset data-avatar-helmet-switches aria-describedby={describedBy} className="flex flex-col gap-3">
+      <legend className="mb-3 text-lead text-ink">頭盔</legend>
+      {editor.allowed ? <input type="hidden" name={HELMET_FIELDS.present} value="1" /> : null}
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
+        <label className="flex items-center gap-2 text-body text-ink">
+          <input
+            type="checkbox"
+            name={HELMET_FIELDS.on}
+            checked={editor.allowed && value.on}
+            disabled={!editor.allowed}
+            onChange={(event) => onChange({ ...value, on: event.target.checked })}
+            className="size-4 accent-signal"
+          />
+          戴頭盔
+        </label>
+        <label className="flex items-center gap-2 text-body text-ink">
+          <input
+            type="checkbox"
+            name={HELMET_FIELDS.visorUp}
+            checked={value.visorUp}
+            disabled={!editor.allowed}
+            onChange={(event) => onChange({ ...value, visorUp: event.target.checked })}
+            className="size-4 accent-signal"
+          />
+          掀起面罩
+        </label>
+      </div>
+      {editor.allowed ? (
+        <p className="text-caption text-ink-secondary">戴上收藏裡裝備的頭盔，會取代帽子；換配色時頭像也跟著換。</p>
+      ) : (
+        <p id={noteId} className="text-caption text-ink-secondary">
+          {editor.message ?? "目前不能戴頭盔"}
+          {editor.reason === "no-helmet" ? (
+            <>
+              ：<TextLink href={collectionTabHref("helmet")}>前往收藏的頭盔</TextLink>
+            </>
+          ) : null}
+        </p>
+      )}
+      {error ? (
+        <p id={errorId} className="text-caption text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
   );
 }
 

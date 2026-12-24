@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import type { AvatarView } from "@/types/avatar";
+import { HELMET_ART_LAYOUT } from "@/utils/avatar-helmet";
 import { AvatarImage, layerFrameStyle } from "./avatar-image";
 
 const avatar: AvatarView = {
@@ -40,5 +41,36 @@ describe("AvatarImage", () => {
       expect(container.querySelector("[data-avatar-fallback]")).not.toBeNull();
       unmount();
     }
+  });
+
+  describe("the helmet (spec member-avatar 頭像的頭盔層)", () => {
+    const art = { "helmet.solid": HELMET_ART_LAYOUT["helmet.solid"] };
+    const helmet = {
+      template: "helmet.solid",
+      params: { lineColor: "#ffffff", shellColor: "#ff0000", visorColor: "url(evil)" },
+      visor: "up" as const,
+    };
+
+    it("paints one mask per piece over the layers, colours only through custom properties", () => {
+      const { container } = render(<AvatarImage avatar={{ ...avatar, helmet }} helmetArt={art} />);
+      const wrapper = container.querySelector("[data-avatar-helmet]") as HTMLElement;
+      expect(wrapper).toHaveAttribute("data-avatar-helmet", "up");
+      expect(wrapper.previousElementSibling?.tagName).toBe("IMG");
+      const masks = [...container.querySelectorAll<HTMLElement>("[data-helmet-mask]")];
+      expect(masks.map((mask) => mask.dataset.helmetMask)).toEqual([
+        "/avatar-helmet/shell/helmet.solid/shell.png",
+        "/avatar-helmet/shell/helmet.solid/line.png",
+        "/avatar-helmet/visor/up-line.png",
+      ]);
+      expect(masks[0].style.getPropertyValue("--helmet-mask-color")).toBe("#ff0000");
+      expect(masks[0].style.getPropertyValue("--helmet-mask")).toBe(
+        'url("/avatar-helmet/shell/helmet.solid/shell.png")',
+      );
+    });
+
+    it("draws no helmet for a template without art", () => {
+      const { container } = render(<AvatarImage avatar={{ ...avatar, helmet }} helmetArt={{}} />);
+      expect(container.querySelector("[data-avatar-helmet]")).toBeNull();
+    });
   });
 });

@@ -1,3 +1,5 @@
+import type { CosmeticParams } from "@/types/cosmetic";
+
 /** The shared canvas and the face square, in canvas pixels (decided by the backend, spec member-avatar). */
 export type AvatarCanvas = {
   size: number;
@@ -9,10 +11,22 @@ export type AvatarLayer = {
   imageUrl: string;
 };
 
-/** A member's avatar: layers back to front on the canvas. */
+/**
+ * The equipped helmet drawn over every layer (spec member-avatar 頭像的頭盔層): its template, its
+ * params (palette merged) and the visor. The backend leaves the hat out while it is set.
+ */
+export type AvatarHelmetLayer = {
+  template: string;
+  params: CosmeticParams;
+  visor: "down" | "up";
+};
+
+/** A member's avatar: layers back to front on the canvas, then the helmet. */
 export type AvatarView = {
   canvas: AvatarCanvas;
   layers: AvatarLayer[];
+  /** null = none; an older backend leaves it out. */
+  helmet?: AvatarHelmetLayer | null;
 };
 
 /** GET /api/member/badge: what the header shows. */
@@ -43,11 +57,25 @@ export type AvatarSlotOptions = {
   selected: string | null;
 };
 
+/** The dress-up tab's helmet switches (spec member-avatar 換裝頁的頭盔開關). */
+export type AvatarHelmetEditor = {
+  on: boolean;
+  visorUp: boolean;
+  /** Whether the switch may be turned on now; when false, `message` says why. */
+  allowed: boolean;
+  reason: "no-helmet" | "no-art" | null;
+  message: string | null;
+  /** The equipped helmet (palette merged), for the live preview; null = none equipped. */
+  look: { template: string; params: CosmeticParams } | null;
+};
+
 /** GET /api/member/avatar: the dress-up tab. */
 export type MemberAvatarEditor = {
   canvas: AvatarCanvas;
   slots: AvatarSlotOptions[];
   avatar: AvatarView;
+  /** An older backend leaves it out: then there are no helmet switches. */
+  helmet?: AvatarHelmetEditor;
   /** The shop sells parts the member does not own yet; an older backend leaves it out. */
   moreInShop?: boolean;
 };

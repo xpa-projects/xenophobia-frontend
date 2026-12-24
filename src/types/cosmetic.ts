@@ -40,6 +40,8 @@ export type ShopCosmetic = {
   palettes?: ShopPalette[];
   /** The member's points before and after buying it; null for visitors, owned ones and too few points (older backends send nothing). */
   purchase?: PurchasePreview | null;
+  /** A helmet with avatar art: the card offers 戴在頭像上 (spec point-shop 頭盔卡片的頭像預覽); missing from an older backend. */
+  onAvatar?: boolean;
 };
 
 /** What buying an item does to the member's points, worked out by the backend. */

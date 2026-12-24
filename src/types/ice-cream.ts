@@ -1,4 +1,4 @@
-import type { AvatarCanvas, ShopAvatarPart } from "./avatar";
+import type { AvatarCanvas, AvatarView, ShopAvatarPart } from "./avatar";
 import type { CupStock, CupView, ShopCosmetic, ShopCosmeticCategory } from "./cosmetic";
 import type { ShopQuest } from "./quest";
 
@@ -125,6 +125,8 @@ export type Shop = {
   /** The 頭像部件 shelf and its canvas; an older backend leaves them out. */
   avatarParts?: ShopAvatarPart[];
   avatarCanvas?: AvatarCanvas;
+  /** The avatar helmet cards' 戴在頭像上 dresses (no hat, no helmet); null without parts, missing from an older backend. */
+  avatarWearer?: AvatarView | null;
   /** Every enabled base, for the 頭像 tab's 適用角色 links (spec point-shop 頭像分頁依適用角色篩選); missing from an older backend. */
   avatarBases?: { id: string; name: string; imageUrl: string }[];
 };

@@ -20,11 +20,10 @@ type QueryValue = string | string[] | undefined;
 type LookKind = OwnedCosmetic["kind"];
 
 /** Where each kind of look shows, said at the top of its tab (the cup tab says where cups are used). */
-const KIND_NOTES: Record<LookKind, string> = {
+const KIND_NOTES: Record<Exclude<LookKind, "helmet">, string> = {
   title: "顯示在暱稱旁，傳奇榜、比賽室、好友與參加者名單都看得到。",
   frame: "內戰比賽室與 Assetto Corsa 的車手名單上，你的那一列會套上這個框。",
   stamp: "點數分頁的集點卡改用這個印章，只有你看得到。",
-  helmet: "出現在 Assetto Corsa 賽車的車手名單上。",
 };
 
 const LOOK_KINDS = COLLECTION_KINDS.filter((kind) => kind.value !== "cup") as ReadonlyArray<{
@@ -297,6 +296,11 @@ function KindItems({
           <>
             每個杯子換一次就用掉。到<TextLink href="/member?tab=ice-creams">冰炫風分頁</TextLink>
             打開手上的冰炫風就能換杯子。
+          </>
+        ) : kind === "helmet" ? (
+          <>
+            出現在 Assetto Corsa 賽車的車手名單上；在<TextLink href="/member?tab=avatar">頭像分頁</TextLink>
+            打開「戴頭盔」，你的頭像也會戴上它。
           </>
         ) : (
           KIND_NOTES[kind]

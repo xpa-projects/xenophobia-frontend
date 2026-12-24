@@ -19,7 +19,7 @@ import { Heading } from "@/components/brand/typography";
 import { BuyCosmeticForm } from "@/components/shop/buy-cosmetic-form";
 import { BuyAvatarPartForm } from "@/components/shop/buy-avatar-part-form";
 import { AvatarImage } from "@/components/avatar/avatar-image";
-import { type AvatarCanvas, FACE_SLOTS, type ShopAvatarPart } from "@/types/avatar";
+import { type AvatarCanvas, type AvatarView, FACE_SLOTS, type ShopAvatarPart } from "@/types/avatar";
 import type { Shop } from "@/types/ice-cream";
 import {
   ProductCard,
@@ -28,6 +28,7 @@ import {
   ProductShelf,
   ShelfStatus,
 } from "@/components/shop/product-card";
+import { HelmetOnAvatar } from "@/components/shop/helmet-on-avatar";
 import { paletteCardParts } from "@/components/shop/palette-preview";
 import { UpgradeProductCard } from "@/components/shop/upgrade-product-card";
 import { ShopBalance } from "@/components/shop/shop-balance";
@@ -36,7 +37,7 @@ import { ShopCosmeticTabs } from "@/components/shop/shop-cosmetic-tabs";
 import { ShopJumpNav } from "@/components/shop/shop-jump-nav";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchShop } from "@/lib/public-content-client";
-import type { ShopCosmetic } from "@/types/cosmetic";
+import type { CosmeticLook, ShopCosmetic } from "@/types/cosmetic";
 import type { ShopQuest } from "@/types/quest";
 import { cosmeticTerms } from "@/utils/cosmetics";
 import { formatTaipeiMonthDayTime } from "@/utils/datetime";
@@ -146,10 +147,16 @@ function cosmeticCardProps(
   item: ShopCosmetic,
   signIn: (label: string) => ReactNode,
   nickname: string | null,
+  wearer: AvatarView | null,
   scope?: string,
   below?: ShopCosmetic,
 ): ProductCardProps {
   const id = scope ? `product-cosmetic-${scope}-${item.id}` : `product-cosmetic-${item.id}`;
+  // A helmet with avatar art offers 戴在頭像上 in each palette's colours (spec point-shop 頭盔卡片的頭像預覽).
+  const decorate =
+    item.onAvatar && wearer
+      ? (look: CosmeticLook) => <HelmetOnAvatar name={item.name} look={look} wearer={wearer} />
+      : undefined;
   const palettes = paletteCardParts({
     id,
     kind: item.kind,
@@ -157,10 +164,21 @@ function cosmeticCardProps(
     look: item.look,
     palettes: item.palettes,
     sampleName: nickname,
+    decorate,
   });
+  const plain = <CosmeticPreview kind={item.kind} look={item.look} sampleName={nickname} />;
   return {
     id,
-    picture: palettes?.picture ?? <CosmeticPreview kind={item.kind} look={item.look} sampleName={nickname} />,
+    picture:
+      palettes?.picture ??
+      (decorate ? (
+        <div className="flex flex-col items-center gap-3">
+          {plain}
+          {decorate(item.look)}
+        </div>
+      ) : (
+        plain
+      )),
     pictureOverlay: palettes?.pictureOverlay,
     name: item.name,
     price: `${item.price} 點`,
@@ -182,10 +200,11 @@ function cosmeticCard(
   card: CosmeticCard<ShopCosmetic>,
   signIn: (label: string) => ReactNode,
   nickname: string | null,
+  wearer: AvatarView | null,
   scope?: string,
 ) {
   if (card.levels.length === 1) {
-    return <ProductCard key={card.key} {...cosmeticCardProps(card.levels[0], signIn, nickname, scope)} />;
+    return <ProductCard key={card.key} {...cosmeticCardProps(card.levels[0], signIn, nickname, wearer, scope)} />;
   }
   return (
     <UpgradeProductCard
@@ -195,7 +214,7 @@ function cosmeticCard(
       defaultIndex={defaultLevel(card.levels)}
       levels={card.levels.map((item, index) => ({
         key: item.id,
-        ...cosmeticCardProps(item, signIn, nickname, scope, card.levels[index - 1]),
+        ...cosmeticCardProps(item, signIn, nickname, wearer, scope, card.levels[index - 1]),
       }))}
     />
   );
@@ -229,7 +248,7 @@ function CosmeticsShelf({
   const card = (item: ShelfCard, scope?: string) =>
     "part" in item
       ? avatarPartCard(item.part, canvas as AvatarCanvas, signIn, scope)
-      : cosmeticCard(item, signIn, nickname, scope);
+      : cosmeticCard(item, signIn, nickname, shop.avatarWearer ?? null, scope);
   const groups = cosmeticTabs(shop.cosmeticCategories ?? [], items);
   const current = parseShopCategory(query.category, groups);
   const hideOwned = parseHideOwned(query.owned, signedIn);

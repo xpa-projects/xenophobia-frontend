@@ -678,7 +678,20 @@ export async function saveAvatarAction(_: MemberActionState, form: FormData): Pr
     values[name] = value;
     parts[name.slice("part.".length)] = value || null;
   }
-  const sent = await friendRequest("/api/member/avatar", { method: "PUT", body: JSON.stringify({ parts }) });
+  // The helmet switches (spec member-avatar 換裝頁的頭盔開關) go only when the form offered them:
+  // an unticked checkbox sends nothing, so both are sent as booleans; without the marker they are kept.
+  const helmet: { helmetOn?: boolean; visorUp?: boolean } = {};
+  if (form.get("helmet.present")) {
+    helmet.helmetOn = form.get("helmet.on") === "on";
+    helmet.visorUp = form.get("helmet.visorUp") === "on";
+    values["helmet.present"] = "1";
+    values["helmet.on"] = helmet.helmetOn ? "on" : "";
+    values["helmet.visorUp"] = helmet.visorUp ? "on" : "";
+  }
+  const sent = await friendRequest("/api/member/avatar", {
+    method: "PUT",
+    body: JSON.stringify({ parts, ...helmet }),
+  });
   if ("state" in sent) return { ...sent.state, values };
   if (!sent.response.ok) return { ...(await errorState(sent.response, "儲存失敗，請稍後再試")), values };
   revalidatePath("/", "layout");

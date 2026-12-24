@@ -1474,6 +1474,8 @@ describe("/member 收藏 tab", () => {
     const region = screen.getByRole("region", { name: "頭盔" });
     expect(region).not.toHaveTextContent("會員頁與好友頁");
     expect(region).toHaveTextContent("Assetto Corsa");
+    expect(region).toHaveTextContent("戴頭盔");
+    expect(within(region).getByRole("link", { name: "頭像分頁" })).toHaveAttribute("href", "/member?tab=avatar");
     const cards = within(screen.getByRole("list", { name: "頭盔" })).getAllByRole("listitem");
     const flag = cards.find((card) => card.textContent?.includes("終點旗"))!;
     const red = cards.find((card) => card.textContent?.includes("紅線"))!;

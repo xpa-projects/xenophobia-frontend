@@ -723,6 +723,26 @@ describe("cosmetic actions", () => {
     expect(mockRevalidate).not.toHaveBeenCalled();
   });
 
+  it("sends the helmet switches as booleans only when the form offered them (spec member-avatar 換裝頁的頭盔開關)", async () => {
+    respond(200, {});
+    await saveAvatarAction({}, form({ "part.base": "face", "helmet.present": "1", "helmet.on": "on" }));
+    expect(sentBody()).toEqual({ parts: { base: "face" }, helmetOn: true, visorUp: false });
+
+    jest.clearAllMocks();
+    respond(200, {});
+    await saveAvatarAction({}, form({ "part.base": "face", "helmet.on": "on" }));
+    expect(sentBody()).toEqual({ parts: { base: "face" } });
+
+    jest.clearAllMocks();
+    respond(400, { message: ["請先到收藏裝備一頂頭盔"], fields: { helmetOn: "請先到收藏裝備一頂頭盔" } });
+    await expect(
+      saveAvatarAction({}, form({ "part.base": "face", "helmet.present": "1", "helmet.visorUp": "on" })),
+    ).resolves.toMatchObject({
+      fields: { helmetOn: "請先到收藏裝備一頂頭盔" },
+      values: { "part.base": "face", "helmet.present": "1", "helmet.on": "", "helmet.visorUp": "on" },
+    });
+  });
+
   it("equips and takes off, refreshing the whole site", async () => {
     respond(200, { owned: [], cups: [] });
     await expect(equipCosmeticAction("title", "t1")).resolves.toEqual({ ok: true, message: "已裝備。" });

@@ -174,4 +174,79 @@ describe("AvatarDressForm", () => {
       expect(within(hair).queryByRole("radio", { name: "短髮（適用：女）" })).not.toBeInTheDocument();
     });
   });
+
+  describe("the helmet switches (spec member-avatar 換裝頁的頭盔開關)", () => {
+    const look = { template: "helmet.solid", params: { shellColor: "#ff0000" } };
+    const withHelmet = (helmet: MemberAvatarEditor["helmet"]): MemberAvatarEditor => ({ ...editor, helmet });
+
+    it("disables both switches without an equipped helmet and links to the collection", () => {
+      render(
+        <AvatarDressForm
+          editor={withHelmet({
+            on: false,
+            visorUp: false,
+            allowed: false,
+            reason: "no-helmet",
+            message: "請先到收藏裝備一頂頭盔",
+            look: null,
+          })}
+          save={jest.fn()}
+        />,
+      );
+      const group = screen.getByRole("group", { name: "頭盔" });
+      expect(within(group).getByRole("checkbox", { name: "戴頭盔" })).toBeDisabled();
+      expect(within(group).getByRole("checkbox", { name: "掀起面罩" })).toBeDisabled();
+      expect(group).toHaveAccessibleDescription(/請先到收藏裝備一頂頭盔/);
+      expect(within(group).getByRole("link", { name: "前往收藏的頭盔" })).toHaveAttribute(
+        "href",
+        "/member?tab=cosmetics&kind=helmet#collection-items",
+      );
+      expect(document.querySelector('input[name="helmet.present"]')).toBeNull();
+    });
+
+    it("puts the helmet on the preview instead of the hat, and raises the visor", () => {
+      const { container } = render(
+        <AvatarDressForm
+          editor={withHelmet({ on: false, visorUp: false, allowed: true, reason: null, message: null, look })}
+          save={jest.fn()}
+        />,
+      );
+      expect(container.querySelector('input[name="helmet.present"]')).not.toBeNull();
+      expect(previewLayers(container)).toContain("headwear");
+      fireEvent.click(screen.getByRole("checkbox", { name: "戴頭盔" }));
+      expect(previewLayers(container)).not.toContain("headwear");
+      fireEvent.click(screen.getByRole("checkbox", { name: "掀起面罩" }));
+      expect(previewOf(editor, { base: "face", headwear: "cap" }, { on: true, visorUp: true }).helmet).toBeNull();
+      const preview = previewOf(
+        withHelmet({ on: true, visorUp: true, allowed: true, reason: null, message: null, look }),
+        {
+          base: "face",
+          headwear: "cap",
+        },
+        { on: true, visorUp: true },
+      );
+      expect(preview.helmet).toEqual({ ...look, visor: "up" });
+      expect(preview.layers.map((layer) => layer.slot)).toEqual(["base"]);
+    });
+
+    it("shows the backend's refusal under the switches", async () => {
+      const save = jest.fn().mockResolvedValue({
+        ok: false,
+        message: "這款頭盔還沒有頭像版本",
+        fields: { helmetOn: "這款頭盔還沒有頭像版本" },
+        values: { "part.base": "face", "helmet.present": "1", "helmet.on": "on", "helmet.visorUp": "" },
+      });
+      render(
+        <AvatarDressForm
+          editor={withHelmet({ on: false, visorUp: false, allowed: true, reason: null, message: null, look })}
+          save={save}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "儲存頭像" }));
+      await screen.findAllByText("這款頭盔還沒有頭像版本");
+      const group = screen.getByRole("group", { name: "頭盔" });
+      expect(within(group).getByText("這款頭盔還沒有頭像版本")).toBeInTheDocument();
+      expect(within(group).getByRole("checkbox", { name: "戴頭盔" })).toBeChecked();
+    });
+  });
 });
