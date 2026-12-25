@@ -12,13 +12,16 @@ export type AvatarLayer = {
 };
 
 /**
- * The equipped helmet drawn over every layer (spec member-avatar 頭像的頭盔層): its template, its
- * params (palette merged) and the visor. The backend leaves the hat out while it is set.
+ * The equipped helmet (spec member-avatar 頭像的頭盔層): its template, its params (palette merged),
+ * the visor and where it is, drawn just before the foreground layer. Worn on the head the backend
+ * leaves the hat out; held at the chest, the foreground.
  */
 export type AvatarHelmetLayer = {
   template: string;
   params: CosmeticParams;
   visor: "down" | "up";
+  /** An older backend leaves it out: then it is on the head. */
+  placement?: "head" | "chest";
 };
 
 /** A member's avatar: layers back to front on the canvas, then the helmet. */
@@ -60,6 +63,8 @@ export type AvatarSlotOptions = {
 /** The dress-up tab's helmet switches (spec member-avatar 換裝頁的頭盔開關). */
 export type AvatarHelmetEditor = {
   on: boolean;
+  /** With `on`: held at the chest; an older backend leaves it out. */
+  held?: boolean;
   visorUp: boolean;
   /** Whether the switch may be turned on now; when false, `message` says why. */
   allowed: boolean;

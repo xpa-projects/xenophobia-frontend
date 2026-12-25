@@ -194,7 +194,9 @@ describe("AvatarDressForm", () => {
         />,
       );
       const group = screen.getByRole("group", { name: "頭盔" });
-      expect(within(group).getByRole("checkbox", { name: "戴頭盔" })).toBeDisabled();
+      expect(within(group).getByRole("radio", { name: "不戴" })).toBeChecked();
+      expect(within(group).getByRole("radio", { name: "戴在頭上" })).toBeDisabled();
+      expect(within(group).getByRole("radio", { name: "抱在胸前" })).toBeDisabled();
       expect(within(group).getByRole("checkbox", { name: "掀起面罩" })).toBeDisabled();
       expect(group).toHaveAccessibleDescription(/請先到收藏裝備一頂頭盔/);
       expect(within(group).getByRole("link", { name: "前往收藏的頭盔" })).toHaveAttribute(
@@ -213,20 +215,32 @@ describe("AvatarDressForm", () => {
       );
       expect(container.querySelector('input[name="helmet.present"]')).not.toBeNull();
       expect(previewLayers(container)).toContain("headwear");
-      fireEvent.click(screen.getByRole("checkbox", { name: "戴頭盔" }));
+      fireEvent.click(screen.getByRole("radio", { name: "戴在頭上" }));
       expect(previewLayers(container)).not.toContain("headwear");
       fireEvent.click(screen.getByRole("checkbox", { name: "掀起面罩" }));
-      expect(previewOf(editor, { base: "face", headwear: "cap" }, { on: true, visorUp: true }).helmet).toBeNull();
-      const preview = previewOf(
-        withHelmet({ on: true, visorUp: true, allowed: true, reason: null, message: null, look }),
-        {
-          base: "face",
-          headwear: "cap",
-        },
-        { on: true, visorUp: true },
-      );
-      expect(preview.helmet).toEqual({ ...look, visor: "up" });
+      expect(previewOf(editor, { base: "face", headwear: "cap" }, { mode: "head", visorUp: true }).helmet).toBeNull();
+      const allowed = withHelmet({ on: true, visorUp: true, allowed: true, reason: null, message: null, look });
+      const preview = previewOf(allowed, { base: "face", headwear: "cap" }, { mode: "head", visorUp: true });
+      expect(preview.helmet).toEqual({ ...look, visor: "up", placement: "head" });
       expect(preview.layers.map((layer) => layer.slot)).toEqual(["base"]);
+    });
+
+    it("holds the helmet at the chest: visor down and disabled, the hat stays (spec member-avatar 換裝頁的頭盔開關)", () => {
+      const { container } = render(
+        <AvatarDressForm
+          editor={withHelmet({ on: true, held: true, visorUp: true, allowed: true, reason: null, message: null, look })}
+          save={jest.fn()}
+        />,
+      );
+      expect(screen.getByRole("radio", { name: "抱在胸前" })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "掀起面罩" })).toBeDisabled();
+      expect(previewLayers(container)).toContain("headwear");
+      const allowed = withHelmet({ on: true, visorUp: true, allowed: true, reason: null, message: null, look });
+      const preview = previewOf(allowed, { base: "face", headwear: "cap" }, { mode: "chest", visorUp: true });
+      expect(preview.helmet).toEqual({ ...look, visor: "down", placement: "chest" });
+      expect(preview.layers.map((layer) => layer.slot)).toEqual(["base", "headwear"]);
+      fireEvent.click(screen.getByRole("radio", { name: "不戴" }));
+      expect(screen.getByRole("checkbox", { name: "掀起面罩" })).toBeEnabled();
     });
 
     it("shows the backend's refusal under the switches", async () => {
@@ -234,7 +248,7 @@ describe("AvatarDressForm", () => {
         ok: false,
         message: "這款頭盔還沒有頭像版本",
         fields: { helmetOn: "這款頭盔還沒有頭像版本" },
-        values: { "part.base": "face", "helmet.present": "1", "helmet.on": "on", "helmet.visorUp": "" },
+        values: { "part.base": "face", "helmet.present": "1", "helmet.mode": "head", "helmet.visorUp": "" },
       });
       render(
         <AvatarDressForm
@@ -246,7 +260,7 @@ describe("AvatarDressForm", () => {
       await screen.findAllByText("這款頭盔還沒有頭像版本");
       const group = screen.getByRole("group", { name: "頭盔" });
       expect(within(group).getByText("這款頭盔還沒有頭像版本")).toBeInTheDocument();
-      expect(within(group).getByRole("checkbox", { name: "戴頭盔" })).toBeChecked();
+      expect(within(group).getByRole("radio", { name: "戴在頭上" })).toBeChecked();
     });
   });
 });

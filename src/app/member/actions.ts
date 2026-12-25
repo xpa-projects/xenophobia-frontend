@@ -679,13 +679,17 @@ export async function saveAvatarAction(_: MemberActionState, form: FormData): Pr
     parts[name.slice("part.".length)] = value || null;
   }
   // The helmet switches (spec member-avatar 換裝頁的頭盔開關) go only when the form offered them:
-  // an unticked checkbox sends nothing, so both are sent as booleans; without the marker they are kept.
-  const helmet: { helmetOn?: boolean; visorUp?: boolean } = {};
+  // 不戴／戴在頭上／抱在胸前 become helmetOn and helmetHeld. An unticked checkbox sends nothing, so
+  // the visor is sent as a boolean, except at the chest, where the box is disabled and the stored
+  // choice is kept. Without the marker everything is kept.
+  const helmet: { helmetOn?: boolean; helmetHeld?: boolean; visorUp?: boolean } = {};
   if (form.get("helmet.present")) {
-    helmet.helmetOn = form.get("helmet.on") === "on";
-    helmet.visorUp = form.get("helmet.visorUp") === "on";
+    const mode = String(form.get("helmet.mode") ?? "off");
+    helmet.helmetOn = mode === "head" || mode === "chest";
+    helmet.helmetHeld = mode === "chest";
+    if (mode !== "chest") helmet.visorUp = form.get("helmet.visorUp") === "on";
     values["helmet.present"] = "1";
-    values["helmet.on"] = helmet.helmetOn ? "on" : "";
+    values["helmet.mode"] = helmet.helmetOn ? mode : "off";
     values["helmet.visorUp"] = helmet.visorUp ? "on" : "";
   }
   const sent = await friendRequest("/api/member/avatar", {

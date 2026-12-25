@@ -2,9 +2,12 @@ import { UserRound } from "lucide-react";
 import type { CSSProperties } from "react";
 import { mediaUrl } from "@/utils/media";
 import { cn } from "@/lib/utils";
-import type { AvatarView } from "@/types/avatar";
+import type { AvatarLayer, AvatarView } from "@/types/avatar";
+
+/** The frontmost slot: a helmet is drawn just before it. */
+const FOREGROUND_SLOT = "foreground";
 import { HelmetLayers } from "@/components/cosmetics/helmet-layers";
-import { type HelmetArt, helmetLayers } from "@/utils/avatar-helmet";
+import { HAIR_CLIP_SRC, type HelmetArt, heldHelmetStyle, helmetLayers } from "@/utils/avatar-helmet";
 
 /**
  * Where the layers sit inside the box: the whole canvas, or the face square blown up to fill it
@@ -47,6 +50,26 @@ export function AvatarImage({
 }) {
   const layers = avatar?.layers ?? [];
   const helmet = avatar?.helmet ? helmetLayers(avatar.helmet, { art: helmetArt }) : [];
+  const held = avatar?.helmet?.placement === "chest";
+  // A helmet worn on the head keeps the hair inside it (the mask is the helmet's outline and below).
+  const clipHair = helmet.length > 0 && !held;
+  const image = (layer: AvatarLayer) => {
+    const clipped = clipHair && layer.slot === "hair";
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- uploaded media from the backend origin
+      <img
+        key={layer.slot}
+        src={mediaUrl(layer.imageUrl)}
+        alt=""
+        data-avatar-layer={layer.slot}
+        data-hair-clip={clipped ? "" : undefined}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        className={cn("absolute inset-0 size-full", clipped && "avatar-hair-clip")}
+        style={clipped ? ({ "--hair-clip": `url("${HAIR_CLIP_SRC}")` } as CSSProperties) : undefined}
+      />
+    );
+  };
   return (
     <span
       aria-hidden="true"
@@ -55,21 +78,17 @@ export function AvatarImage({
     >
       {avatar && (layers.length > 0 || helmet.length > 0) ? (
         <span data-avatar-layers className="absolute block" style={layerFrameStyle(avatar, crop)}>
-          {layers.map((layer) => (
-            // eslint-disable-next-line @next/next/no-img-element -- uploaded media from the backend origin
-            <img
-              key={layer.slot}
-              src={mediaUrl(layer.imageUrl)}
-              alt=""
-              data-avatar-layer={layer.slot}
-              loading={eager ? "eager" : "lazy"}
-              decoding="async"
-              className="absolute inset-0 size-full"
-            />
-          ))}
+          {/* The helmet goes just before the foreground (spec member-avatar 頭像的部位與畫布). */}
+          {layers.filter((layer) => layer.slot !== FOREGROUND_SLOT).map(image)}
           {helmet.length > 0 && (
-            <HelmetLayers layers={helmet} visor={avatar.helmet?.visor} className="absolute inset-0" />
+            <HelmetLayers
+              layers={helmet}
+              visor={avatar.helmet?.visor}
+              className="absolute inset-0"
+              style={held ? heldHelmetStyle() : undefined}
+            />
           )}
+          {layers.filter((layer) => layer.slot === FOREGROUND_SLOT).map(image)}
         </span>
       ) : (
         <UserRound data-avatar-fallback className="absolute inset-0 m-auto size-3/5 text-ink-muted" />

@@ -28,16 +28,31 @@ export const avatarFieldName = (slot: string) => `part.${slot}`;
 type Choice = Record<string, string>;
 
 /** The helmet switches' field names (spec member-avatar 換裝頁的頭盔開關). */
-export const HELMET_FIELDS = { present: "helmet.present", on: "helmet.on", visorUp: "helmet.visorUp" } as const;
+export const HELMET_FIELDS = { present: "helmet.present", mode: "helmet.mode", visorUp: "helmet.visorUp" } as const;
 
-type HelmetChoice = { on: boolean; visorUp: boolean };
+/** The helmet's three choices: none, worn on the head, held at the chest. */
+export const HELMET_MODES = [
+  { value: "off", label: "不戴" },
+  { value: "head", label: "戴在頭上" },
+  { value: "chest", label: "抱在胸前" },
+] as const;
+
+export type HelmetMode = (typeof HELMET_MODES)[number]["value"];
+
+type HelmetChoice = { mode: HelmetMode; visorUp: boolean };
+
+function helmetMode(value: string | undefined): HelmetMode {
+  return value === "head" || value === "chest" ? value : "off";
+}
 
 /** What the switches show: the answer's typed values after a refusal, else the stored ones. */
 function initialHelmet(editor: MemberAvatarEditor, values?: Record<string, string>): HelmetChoice {
   if (values?.[HELMET_FIELDS.present]) {
-    return { on: values[HELMET_FIELDS.on] === "on", visorUp: values[HELMET_FIELDS.visorUp] === "on" };
+    return { mode: helmetMode(values[HELMET_FIELDS.mode]), visorUp: values[HELMET_FIELDS.visorUp] === "on" };
   }
-  return { on: editor.helmet?.on ?? false, visorUp: editor.helmet?.visorUp ?? false };
+  const stored = editor.helmet;
+  const mode: HelmetMode = !stored?.on ? "off" : stored.held ? "chest" : "head";
+  return { mode, visorUp: stored?.visorUp ?? false };
 }
 
 /** What each slot shows: the answer's typed values after a refusal, else the backend's selection. */
@@ -76,14 +91,23 @@ export function pick(editor: MemberAvatarEditor, choice: Choice, slot: string, v
 
 /**
  * The preview of a choice: each slot's picked part in the backend's slot order, and the equipped
- * helmet instead of the hat while it is switched on and allowed (display only; the backend decides
- * the saved avatar the same way).
+ * helmet while it is chosen and allowed: on the head instead of the hat, or at the chest (visor down)
+ * instead of the foreground (display only; the backend decides the saved avatar the same way).
  */
 export function previewOf(editor: MemberAvatarEditor, choice: Choice, helmet?: HelmetChoice): AvatarView {
   const look = editor.helmet?.allowed ? editor.helmet.look : null;
-  const wearing = helmet?.on && look ? { ...look, visor: helmet.visorUp ? ("up" as const) : ("down" as const) } : null;
+  const held = helmet?.mode === "chest";
+  const wearing =
+    helmet && helmet.mode !== "off" && look
+      ? {
+          ...look,
+          visor: !held && helmet.visorUp ? ("up" as const) : ("down" as const),
+          placement: held ? ("chest" as const) : ("head" as const),
+        }
+      : null;
+  const replaced = wearing ? (held ? "foreground" : "headwear") : null;
   const layers = editor.slots.flatMap((slot) => {
-    if (wearing && slot.key === "headwear") return [];
+    if (slot.key === replaced) return [];
     const part = slot.parts.find((p) => p.id === choice[slot.key]);
     return part ? [{ slot: slot.key, imageUrl: part.imageUrl }] : [];
   });
@@ -232,9 +256,9 @@ function DressChoices({
 const HELMET_FIELD_ERROR = "helmetOn";
 
 /**
- * 戴頭盔 and 掀起面罩 (spec member-avatar 換裝頁的頭盔開關). Only sent while the helmet may be worn
- * (the hidden `helmet.present`); otherwise both are disabled with the backend's reason, and the
- * stored switches are kept.
+ * 不戴／戴在頭上／抱在胸前 and 掀起面罩 (spec member-avatar 換裝頁的頭盔開關). Only sent while the
+ * helmet may be worn (the hidden `helmet.present`); otherwise the two ways of wearing it and the
+ * visor are disabled with the backend's reason, and the stored switches are kept.
  */
 function HelmetSwitches({
   editor,
@@ -255,23 +279,27 @@ function HelmetSwitches({
       <legend className="mb-3 text-lead text-ink">頭盔</legend>
       {editor.allowed ? <input type="hidden" name={HELMET_FIELDS.present} value="1" /> : null}
       <div className="flex flex-wrap gap-x-8 gap-y-3">
-        <label className="flex items-center gap-2 text-body text-ink">
-          <input
-            type="checkbox"
-            name={HELMET_FIELDS.on}
-            checked={editor.allowed && value.on}
-            disabled={!editor.allowed}
-            onChange={(event) => onChange({ ...value, on: event.target.checked })}
-            className="size-4 accent-signal"
-          />
-          戴頭盔
-        </label>
+        {HELMET_MODES.map((mode) => (
+          <label key={mode.value} className="flex items-center gap-2 text-body text-ink">
+            <input
+              type="radio"
+              name={HELMET_FIELDS.mode}
+              value={mode.value}
+              checked={(editor.allowed ? value.mode : "off") === mode.value}
+              disabled={!editor.allowed && mode.value !== "off"}
+              onChange={() => onChange({ ...value, mode: mode.value })}
+              className="size-4 accent-signal"
+            />
+            {mode.label}
+          </label>
+        ))}
         <label className="flex items-center gap-2 text-body text-ink">
           <input
             type="checkbox"
             name={HELMET_FIELDS.visorUp}
             checked={value.visorUp}
-            disabled={!editor.allowed}
+            // Held at the chest the visor is always down; a disabled box sends nothing, so it is kept.
+            disabled={!editor.allowed || value.mode === "chest"}
             onChange={(event) => onChange({ ...value, visorUp: event.target.checked })}
             className="size-4 accent-signal"
           />
@@ -279,7 +307,9 @@ function HelmetSwitches({
         </label>
       </div>
       {editor.allowed ? (
-        <p className="text-caption text-ink-secondary">戴上收藏裡裝備的頭盔，會取代帽子；換配色時頭像也跟著換。</p>
+        <p className="text-caption text-ink-secondary">
+          用收藏裡裝備的頭盔：戴在頭上會取代帽子；抱在胸前時面罩固定放下，會取代前景。換配色時頭像也跟著換。
+        </p>
       ) : (
         <p id={noteId} className="text-caption text-ink-secondary">
           {editor.message ?? "目前不能戴頭盔"}

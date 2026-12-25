@@ -157,3 +157,21 @@ export function helmetIconFrame(): { width: string; height: string; left: string
     top: percent(-y / size),
   };
 }
+
+/**
+ * How far a helmet held at the chest moves down the canvas (spec member-avatar 頭像的頭盔層): the
+ * whole helmet, same size, so the canvas edge cuts its lower part and the face stays clear (checked
+ * on every base and hair). The admin keeps the same number in its helmet-art.ts.
+ */
+export const HELMET_HELD_OFFSET = 620;
+
+/** The helmet's box moved for a helmet held at the chest, as a share of the canvas. */
+export function heldHelmetStyle(): { translate: string } {
+  return { translate: `0 ${Number(((HELMET_HELD_OFFSET / CANVAS) * 100).toFixed(4))}%` };
+}
+
+/**
+ * The mask a worn helmet puts on the hair layer: the helmet's outline and everything under its
+ * lower edge, so no hair sticks out of the helmet (spec member-avatar 頭像的頭盔層).
+ */
+export const HAIR_CLIP_SRC = `${HELMET_ART_PATH}hair-clip.png`;

@@ -3752,3 +3752,10 @@ body:has(#hero) .site-header {
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
+
+/* A worn helmet keeps the hair inside its outline (and below its lower edge); see AvatarImage. */
+.avatar-hair-clip {
+  mask-image: var(--hair-clip);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}

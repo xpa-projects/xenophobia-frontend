@@ -300,7 +300,7 @@ function KindItems({
         ) : kind === "helmet" ? (
           <>
             出現在 Assetto Corsa 賽車的車手名單上；在<TextLink href="/member?tab=avatar">頭像分頁</TextLink>
-            打開「戴頭盔」，你的頭像也會戴上它。
+            選「戴在頭上」或「抱在胸前」，你的頭像也會戴上或抱著它。
           </>
         ) : (
           KIND_NOTES[kind]

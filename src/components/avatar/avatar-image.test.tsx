@@ -83,5 +83,45 @@ describe("AvatarImage", () => {
       const { container } = render(<AvatarImage avatar={{ ...avatar, helmet }} helmetArt={{}} />);
       expect(container.querySelector("[data-avatar-helmet]")).toBeNull();
     });
+
+    const dressed: AvatarView = {
+      ...avatar,
+      layers: [
+        { slot: "base", imageUrl: "/media/images/base.png" },
+        { slot: "hair", imageUrl: "/media/images/hair.png" },
+        { slot: "foreground", imageUrl: "/media/images/thumb.png" },
+      ],
+    };
+    const order = (root: HTMLElement) =>
+      [...root.querySelectorAll("[data-avatar-layers] > *")].map(
+        (node) => node.getAttribute("data-avatar-layer") ?? (node.hasAttribute("data-avatar-helmet") ? "helmet" : "?"),
+      );
+
+    it("goes just before the foreground and keeps the hair inside it on the head", () => {
+      const { container } = render(
+        <AvatarImage avatar={{ ...dressed, helmet: { ...helmet, placement: "head" } }} helmetArt={art} />,
+      );
+      expect(order(container)).toEqual(["base", "hair", "helmet", "foreground"]);
+      const hair = container.querySelector('[data-avatar-layer="hair"]') as HTMLElement;
+      expect(hair).toHaveAttribute("data-hair-clip");
+      expect(hair.style.getPropertyValue("--hair-clip")).toBe('url("/avatar-helmet/hair-clip.png")');
+      const wrapper = container.querySelector("[data-avatar-helmet]") as HTMLElement;
+      expect(wrapper.style.translate).toBe("");
+    });
+
+    it("moves down whole at the chest and leaves the hair alone", () => {
+      const { container } = render(
+        <AvatarImage avatar={{ ...dressed, helmet: { ...helmet, placement: "chest" } }} helmetArt={art} />,
+      );
+      expect(order(container)).toEqual(["base", "hair", "helmet", "foreground"]);
+      expect(container.querySelector("[data-hair-clip]")).toBeNull();
+      const wrapper = container.querySelector("[data-avatar-helmet]") as HTMLElement;
+      expect(wrapper.style.translate).toBe("0 60.5469%");
+    });
+
+    it("clips no hair without a helmet", () => {
+      const { container } = render(<AvatarImage avatar={dressed} />);
+      expect(container.querySelector("[data-hair-clip]")).toBeNull();
+    });
   });
 });

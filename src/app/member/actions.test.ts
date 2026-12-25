@@ -725,12 +725,18 @@ describe("cosmetic actions", () => {
 
   it("sends the helmet switches as booleans only when the form offered them (spec member-avatar 換裝頁的頭盔開關)", async () => {
     respond(200, {});
-    await saveAvatarAction({}, form({ "part.base": "face", "helmet.present": "1", "helmet.on": "on" }));
-    expect(sentBody()).toEqual({ parts: { base: "face" }, helmetOn: true, visorUp: false });
+    await saveAvatarAction({}, form({ "part.base": "face", "helmet.present": "1", "helmet.mode": "head" }));
+    expect(sentBody()).toEqual({ parts: { base: "face" }, helmetOn: true, helmetHeld: false, visorUp: false });
 
     jest.clearAllMocks();
     respond(200, {});
-    await saveAvatarAction({}, form({ "part.base": "face", "helmet.on": "on" }));
+    // At the chest the visor box is disabled: the stored visor is kept.
+    await saveAvatarAction({}, form({ "part.base": "face", "helmet.present": "1", "helmet.mode": "chest" }));
+    expect(sentBody()).toEqual({ parts: { base: "face" }, helmetOn: true, helmetHeld: true });
+
+    jest.clearAllMocks();
+    respond(200, {});
+    await saveAvatarAction({}, form({ "part.base": "face", "helmet.mode": "head" }));
     expect(sentBody()).toEqual({ parts: { base: "face" } });
 
     jest.clearAllMocks();
@@ -739,7 +745,7 @@ describe("cosmetic actions", () => {
       saveAvatarAction({}, form({ "part.base": "face", "helmet.present": "1", "helmet.visorUp": "on" })),
     ).resolves.toMatchObject({
       fields: { helmetOn: "請先到收藏裝備一頂頭盔" },
-      values: { "part.base": "face", "helmet.present": "1", "helmet.on": "", "helmet.visorUp": "on" },
+      values: { "part.base": "face", "helmet.present": "1", "helmet.mode": "off", "helmet.visorUp": "on" },
     });
   });
 
