@@ -88,6 +88,7 @@ function PreviewBody({ kind, look, sampleName }: { kind: string; look: CosmeticL
       </span>
     );
   }
-  if (kind === "helmet") return <HelmetIcon look={look} size={56} className="size-14 text-ink" />;
+  // The helmet art is cropped to the helmet, so it can take the room an outline icon left empty.
+  if (kind === "helmet") return <HelmetIcon look={look} size={96} className="text-ink" />;
   return <IceCreamIcon className="size-14 text-ink-secondary" look={look} />;
 }

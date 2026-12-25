@@ -575,7 +575,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
     const didNotStart = within(screen.getByRole("list", { name: "未出賽" })).getAllByRole("listitem");
     expect(didNotStart.map((row) => row.textContent)).toEqual(["阿明"]);
     // A member gets the grey default helmet; the non-member's helmet place stays empty.
-    expect(didNotStart[0].querySelector("[data-driver-helmet] svg")).not.toBeNull();
+    expect(didNotStart[0].querySelector("[data-driver-helmet] [data-helmet-icon]")).not.toBeNull();
     expect(race[1].querySelector("[data-driver-helmet]")).toBeEmptyDOMElement();
   });
 
@@ -603,7 +603,10 @@ describe("/games/assetto-corsa/events/[id]", () => {
       "名次 2阿明車種 URD Bayro GT3・最快圈 2:19.400・圈數 12",
       "名次 —非會員車手車種 URD Bayro GT3・最快圈 —沒有不切彎的圈・圈數 2",
     ]);
-    expect(rows[0].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(rows[0].querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
+      "data-helmet",
+      "helmet.pattern",
+    );
     expect(rows[2].querySelector("[data-driver-helmet]")).toBeEmptyDOMElement();
     expect(screen.queryByRole("list", { name: "練習成績" })).not.toBeInTheDocument();
   });
@@ -661,7 +664,10 @@ describe("/games/assetto-corsa/events/[id]", () => {
       const [row] = within(screen.getByRole("list", { name })).getAllByRole("listitem");
       expect(row).toHaveAttribute("data-frame", "frame.pulse");
       expect(row).toHaveTextContent("稱號：銀河車神");
-      expect(row.querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+      expect(row.querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
+        "data-helmet",
+        "helmet.pattern",
+      );
     }
   });
 

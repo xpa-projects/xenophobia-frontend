@@ -3725,9 +3725,10 @@ body:has(#hero) .site-header {
 }
 
 /*
- * The avatar's helmet (spec member-avatar 頭像的頭盔層): each piece is a mask from
- * public/avatar-helmet/ painted with one of the helmet's colours (both set by AvatarImage). Without
- * mask support the masks would be solid squares, so the helmet is not drawn at all.
+ * Every helmet (spec member-cosmetics 頭盔的顯示, member-avatar 頭像的頭盔層), drawn by HelmetLayers:
+ * each piece from public/avatar-helmet/ is a mask painted with one of the helmet's colours, or an
+ * RGBA picture (shading, highlights, trim) drawn as it is. Without mask support the masks would be
+ * solid squares, so the helmet is not drawn at all.
  */
 .avatar-helmet {
   display: none;
@@ -3744,4 +3745,10 @@ body:has(#hero) .site-header {
   mask-image: var(--helmet-mask);
   mask-size: 100% 100%;
   mask-repeat: no-repeat;
+}
+
+.avatar-helmet-image {
+  background-image: var(--helmet-image);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }

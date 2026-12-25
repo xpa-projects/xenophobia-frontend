@@ -99,7 +99,10 @@ describe("/games/assetto-corsa/championships/[id]", () => {
     const standings = within(screen.getByRole("list", { name: "車手排名" })).getAllByRole("listitem");
     expect(standings[0]).toHaveTextContent("名次 1阿明阿明總積分 28.5");
     expect(standings[0]).toHaveAttribute("data-frame", "frame.line");
-    expect(standings[0].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(standings[0].querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
+      "data-helmet",
+      "helmet.pattern",
+    );
     expect(standings[0].querySelector("[data-driver-place] svg")).not.toBeNull();
     const region = screen.getByRole("region", { name: "各站積分表" });
     expect(region.querySelector("[data-helmet], [data-frame]")).toBeNull();

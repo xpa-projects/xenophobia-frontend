@@ -1482,7 +1482,7 @@ describe("/member 收藏 tab", () => {
     expect(red).toHaveTextContent("裝備中");
     expect(within(red).getByRole("button", { name: "卸下" })).toBeInTheDocument();
     expect(within(flag).getByRole("button", { name: "裝備" })).toBeInTheDocument();
-    expect(flag.querySelector("svg[data-helmet='helmet.pattern']")).not.toBeNull();
+    expect(flag.querySelector("[data-helmet-icon][data-helmet='helmet.pattern']")).not.toBeNull();
     expect(screen.getByRole("link", { name: "頭盔：紅線" })).toBeInTheDocument();
   });
 

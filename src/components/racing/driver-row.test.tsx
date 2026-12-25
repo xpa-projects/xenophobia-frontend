@@ -83,11 +83,14 @@ describe("DriverList / DriverRow", () => {
     results();
     const [ming, hua, guest] = screen.getAllByRole("listitem");
     expect(ming).toHaveAttribute("data-frame", "frame.pulse");
-    expect(ming.querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(ming.querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
+      "data-helmet",
+      "helmet.pattern",
+    );
     expect(within(ming).getByText("銀河車神")).toBeInTheDocument();
 
     expect(hua).not.toHaveAttribute("data-frame");
-    const plain = hua.querySelector("[data-driver-helmet] svg")!;
+    const plain = hua.querySelector("[data-driver-helmet] [data-helmet-icon]")!;
     expect(plain).not.toHaveAttribute("data-helmet");
     expect(plain).toHaveClass("text-ink-muted");
 
@@ -102,7 +105,7 @@ describe("DriverList / DriverRow", () => {
     const [ming, hua, guest] = screen.getAllByRole("listitem");
     const button = within(ming).getByRole("button", { name: "阿明的頭盔" });
     const card = document.getElementById(button.getAttribute("popovertarget")!)!;
-    expect(card.querySelector("svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(card.querySelector("[data-helmet-icon]")).toHaveAttribute("data-helmet", "helmet.pattern");
     expect(card).toHaveTextContent("阿明終點旗");
     expect(within(hua).queryByRole("button")).not.toBeInTheDocument();
     expect(within(guest).queryByRole("button")).not.toBeInTheDocument();

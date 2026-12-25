@@ -51,11 +51,14 @@ describe("AvatarImage", () => {
       visor: "up" as const,
     };
 
-    it("paints one mask per piece over the layers, colours only through custom properties", () => {
+    it("paints the masks and draws the effects over the whole canvas, colours only through custom properties", () => {
       const { container } = render(<AvatarImage avatar={{ ...avatar, helmet }} helmetArt={art} />);
       const wrapper = container.querySelector("[data-avatar-helmet]") as HTMLElement;
       expect(wrapper).toHaveAttribute("data-avatar-helmet", "up");
       expect(wrapper.previousElementSibling?.tagName).toBe("IMG");
+      // Over the whole canvas: never cropped or placed on its own.
+      expect(wrapper).toHaveClass("absolute", "inset-0");
+      expect(wrapper.getAttribute("style")).toBeNull();
       const masks = [...container.querySelectorAll<HTMLElement>("[data-helmet-mask]")];
       expect(masks.map((mask) => mask.dataset.helmetMask)).toEqual([
         "/avatar-helmet/shell/helmet.solid/shell.png",
@@ -66,6 +69,14 @@ describe("AvatarImage", () => {
       expect(masks[0].style.getPropertyValue("--helmet-mask")).toBe(
         'url("/avatar-helmet/shell/helmet.solid/shell.png")',
       );
+      const images = [...container.querySelectorAll<HTMLElement>("[data-helmet-image]")];
+      expect(images.map((image) => image.dataset.helmetImage)).toEqual([
+        "/avatar-helmet/effects/shell-shadow.png",
+        "/avatar-helmet/effects/shell-highlight.png",
+        "/avatar-helmet/effects/shell-trim.png",
+        "/avatar-helmet/visor/up-shading.png",
+      ]);
+      expect(images[0].style.getPropertyValue("--helmet-mask-color")).toBe("");
     });
 
     it("draws no helmet for a template without art", () => {

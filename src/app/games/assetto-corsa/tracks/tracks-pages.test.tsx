@@ -89,7 +89,10 @@ describe("/games/assetto-corsa/tracks/[id]", () => {
     const rows = [null, ...within(list).getAllByRole("listitem")] as HTMLElement[];
     expect(rows[1]).toHaveTextContent("名次 1小華小華稱號：銀河車神圈速 2:18.900");
     expect(rows[1]).toHaveAttribute("data-frame", "frame.line");
-    expect(rows[1].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(rows[1].querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
+      "data-helmet",
+      "helmet.pattern",
+    );
     expect(rows[2]).not.toHaveAttribute("data-frame");
     expect(rows[1]).toHaveTextContent("2:18.900");
     expect(within(rows[1]).getByRole("link", { name: "R12 週五 GT3" })).toHaveAttribute(

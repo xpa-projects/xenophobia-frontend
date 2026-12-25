@@ -15,16 +15,6 @@ jest.mock("@/app/member/actions", () => ({
   equipCosmeticAction: jest.fn(),
 }));
 
-// Draw helmet.solid as if its art had arrived (the real table is empty until it does).
-jest.mock("@/utils/avatar-helmet", () => {
-  const actual = jest.requireActual<typeof import("@/utils/avatar-helmet")>("@/utils/avatar-helmet");
-  const art = { "helmet.solid": actual.HELMET_ART_LAYOUT["helmet.solid"] };
-  return {
-    ...actual,
-    helmetMasks: (helmet: Parameters<typeof actual.helmetMasks>[0]) => actual.helmetMasks(helmet, art),
-  };
-});
-
 const shop = (overrides: Partial<Shop> = {}): Shop => ({
   checkin: { points: 1 },
   streakCampaign: {

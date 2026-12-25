@@ -340,7 +340,7 @@ describe("CosmeticPreview", () => {
         visorColor: "#0f172a",
         stripeStyle: "diagonal",
       }),
-      "svg[data-helmet='helmet.stripe'] [data-stripe-style='diagonal']",
+      "[data-helmet-icon][data-helmet='helmet.stripe'] [data-helmet-mask$='stripe-diagonal.png']",
     ],
   ];
 
