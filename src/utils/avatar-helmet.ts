@@ -24,11 +24,13 @@ export type HelmetArtPiece = {
 
 export type HelmetArt = Readonly<Record<string, readonly HelmetArtPiece[]>>;
 
-/** Shadow, highlight and trim (vents, hinge, lower seal) over every shell, under its outline. */
+/** Shadow, highlight and trim (hinge, vents, seals, lining) over every shell, under its outline. */
 const SHELL_EFFECTS: readonly HelmetArtPiece[] = [
   { file: "effects/shell-shadow.png" },
   { file: "effects/shell-highlight.png", detail: true },
-  { file: "effects/shell-trim.png", detail: true },
+  // Fixed parts (hinge, vents, seals, lining) in their own colours: drawn at every size, or a small icon
+  // would show them in the shell colour.
+  { file: "effects/shell-trim.png" },
 ];
 
 /** A template's colour fills, then the effects, then its outline. */
@@ -143,7 +145,7 @@ export function helmetArtFiles(art: HelmetArt): string[] {
  * helmet with the empty lower canvas cut off. On an avatar the whole canvas is drawn instead, so the
  * helmet stays where the art puts it on the head.
  */
-export const HELMET_ICON_CROP = { x: 145, y: 0, size: 720 } as const;
+export const HELMET_ICON_CROP = { x: 160, y: 0, size: 680 } as const;
 const CANVAS = 1024;
 
 /** Where the canvas sits in an icon's box, as percentages of the box. */

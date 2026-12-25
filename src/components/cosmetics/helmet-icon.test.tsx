@@ -40,19 +40,22 @@ describe("HelmetIcon", () => {
       "/avatar-helmet/effects/shell-trim.png",
       "/avatar-helmet/visor/down-shading.png",
     ]);
-    // The 1024 canvas blown up so the 720 square around the helmet fills the box.
+    // The 1024 canvas blown up so the 680 square around the helmet fills the box.
     const frame = container.querySelector<HTMLElement>(".avatar-helmet")!;
-    expect(frame.style.width).toBe("142.2222%");
-    expect(frame.style.left).toBe("-20.1389%");
+    expect(frame.style.width).toBe("150.5882%");
+    expect(frame.style.left).toBe("-23.5294%");
     expect(frame.style.top).toBe("0%");
   });
 
-  it("keeps the outline, colours and pattern at 24px but leaves out the fine detail", () => {
+  it("keeps the outline, colours, pattern and trim at 24px but leaves out the fine detail", () => {
     const { container } = render(<HelmetIcon look={flame} size={24} />);
     expect(container.firstElementChild).toHaveAttribute("data-helmet-detail", "simple");
     expect(masks(container)).toContain("/avatar-helmet/shell/helmet.pattern/pattern-flame.png");
     expect(masks(container)).toContain("/avatar-helmet/shell/helmet.pattern/line.png");
-    expect(images(container)).toEqual(["/avatar-helmet/effects/shell-shadow.png"]);
+    expect(images(container)).toEqual([
+      "/avatar-helmet/effects/shell-shadow.png",
+      "/avatar-helmet/effects/shell-trim.png",
+    ]);
   });
 
   it("sets colours only as custom properties and drops anything that is not #rrggbb", () => {

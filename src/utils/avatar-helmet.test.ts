@@ -47,10 +47,11 @@ describe("helmetLayers", () => {
     ]);
   });
 
-  it("leaves out the highlight, trim and visor shading for small icons", () => {
+  it("leaves out the highlight and visor shading for small icons, never the trim", () => {
     const layers = helmetLayers({ template: "helmet.stripe", params, visor: "down" }, { art: ART, detail: "simple" });
     expect(layers.filter((layer) => layer.color === null).map((layer) => layer.src)).toEqual([
       "/avatar-helmet/effects/shell-shadow.png",
+      "/avatar-helmet/effects/shell-trim.png",
     ]);
     expect(layers.map((layer) => layer.src)).toContain("/avatar-helmet/shell/helmet.stripe/stripe-double.png");
   });
