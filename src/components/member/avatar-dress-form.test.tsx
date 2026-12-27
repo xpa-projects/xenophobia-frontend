@@ -16,7 +16,7 @@ const editor: MemberAvatarEditor = {
     {
       key: "mouth",
       label: "嘴巴",
-      required: true,
+      required: false,
       parts: [
         { id: "smile", name: "微笑", imageUrl: "/media/images/smile.png" },
         { id: "tongue", name: "吐舌", imageUrl: "/media/images/tongue.png" },
@@ -43,10 +43,13 @@ describe("AvatarDressForm", () => {
   it("lists each slot with parts as named radios, the current choice ticked, none for optional slots", () => {
     render(<AvatarDressForm editor={editor} save={jest.fn()} />);
     expect(screen.queryByRole("group", { name: /背景/ })).not.toBeInTheDocument();
-    const mouth = screen.getByRole("group", { name: "嘴巴" });
+    const base = screen.getByRole("group", { name: "基本角色" });
+    expect(within(base).getByRole("radio", { name: "標準臉" })).toBeRequired();
+    expect(within(base).queryByRole("radio", { name: "不使用" })).not.toBeInTheDocument();
+    const mouth = screen.getByRole("group", { name: /嘴巴/ });
     expect(within(mouth).getByRole("radio", { name: "微笑" })).toBeChecked();
-    expect(within(mouth).getByRole("radio", { name: "吐舌" })).toBeRequired();
-    expect(within(mouth).queryByRole("radio", { name: "不使用" })).not.toBeInTheDocument();
+    expect(within(mouth).getByRole("radio", { name: "吐舌" })).not.toBeRequired();
+    expect(within(mouth).getByRole("radio", { name: "不使用" })).not.toBeChecked();
     const hat = screen.getByRole("group", { name: /帽子/ });
     expect(within(hat).getByRole("radio", { name: "鴨舌帽" })).toBeChecked();
     expect(within(hat).getByRole("radio", { name: "不使用" })).not.toBeChecked();
@@ -110,7 +113,7 @@ describe("AvatarDressForm", () => {
     ]);
   });
 
-  describe("outfits and hair bound to a base (spec member-avatar 衣服與髮型綁定基本角色)", () => {
+  describe("parts bound to a base and a wardrobe per base (spec member-avatar 部件綁定基本角色, 每個角色的衣櫃)", () => {
     const bound: MemberAvatarEditor = {
       ...editor,
       slots: [
@@ -146,17 +149,64 @@ describe("AvatarDressForm", () => {
           ],
           selected: "girlBob",
         },
+        {
+          key: "glasses",
+          label: "眼鏡",
+          required: false,
+          parts: [
+            { id: "round", name: "圓框", imageUrl: "/media/images/round.png", baseId: null, isDefault: false },
+            { id: "boySpecs", name: "方框", imageUrl: "/media/images/bs.png", baseId: "boy", isDefault: false },
+          ],
+          selected: "round",
+        },
+        { key: "foreground", label: "前景", required: false, parts: [], selected: null },
       ],
     };
 
-    it("swaps the outfit to the new base's default and keeps one drawn for every base", () => {
-      expect(pick(bound, { base: "girl", outfit: "girlCoat", hair: "girlBob" }, "base", "boy")).toEqual({
-        base: "boy",
-        outfit: "boyTee",
-        hair: "boyBob",
+    it("dresses a base worn for the first time in its defaults, the foreground staying", () => {
+      expect(
+        pick(
+          bound,
+          { base: "girl", outfit: "cape", hair: "girlBob", glasses: "round", foreground: "thumb" },
+          "base",
+          "boy",
+        ),
+      ).toEqual({ base: "boy", outfit: "boyTee", hair: "boyBob", glasses: "", foreground: "thumb" });
+    });
+
+    it("brings back the wardrobe the backend remembers, leaving out parts no longer offered", () => {
+      const remembered = {
+        ...bound,
+        looks: [{ baseId: "boy", parts: { outfit: "cape", hair: null, glasses: "boySpecs", headwear: "gone" } }],
+      };
+      expect(
+        pick(remembered, { base: "girl", outfit: "girlCoat", hair: "girlBob", glasses: "round" }, "base", "boy"),
+      ).toEqual({ base: "boy", outfit: "cape", hair: "", glasses: "boySpecs" });
+    });
+
+    it("prefers what a base wore earlier in this visit", () => {
+      const drafts = { girl: { outfit: "girlTee", hair: "", glasses: "round" } };
+      expect(pick(bound, { base: "boy", outfit: "boyTee" }, "base", "girl", drafts)).toEqual({
+        base: "girl",
+        outfit: "girlTee",
+        hair: "",
+        glasses: "round",
       });
-      expect(pick(bound, { base: "girl", outfit: "cape" }, "base", "boy")).toEqual({ base: "boy", outfit: "cape" });
-      expect(pick(bound, { base: "girl", outfit: "" }, "base", "boy")).toEqual({ base: "boy", outfit: "" });
+      expect(pick(bound, { base: "girl", outfit: "girlCoat" }, "base", "girl")).toEqual({
+        base: "girl",
+        outfit: "girlCoat",
+      });
+    });
+
+    it("restores the edits of a base switched away from and back to", () => {
+      render(<AvatarDressForm editor={bound} save={jest.fn()} />);
+      const base = screen.getByRole("group", { name: "基本角色" });
+      const outfits = screen.getByRole("group", { name: /服裝/ });
+      fireEvent.click(within(outfits).getByRole("radio", { name: "披風" }));
+      fireEvent.click(within(base).getByRole("radio", { name: "男" }));
+      expect(within(outfits).getByRole("radio", { name: "T 恤（適用：男）" })).toBeChecked();
+      fireEvent.click(within(base).getByRole("radio", { name: "女" }));
+      expect(within(outfits).getByRole("radio", { name: "披風" })).toBeChecked();
     });
 
     it("names each outfit's base and shows only those for the chosen base", () => {

@@ -64,29 +64,58 @@ function initialChoice(editor: MemberAvatarEditor, values?: Record<string, strin
   return choice;
 }
 
-/** True when the backend says the part is drawn for that base (outfits and hair only; null = every base). */
+/** True when the backend says the part is drawn for that base (bound slots only; null = every base). */
 function drawnFor(part: AvatarPartOption, slot: string, baseId: string): boolean {
   return !BASE_BOUND_SLOTS.includes(slot) || !part.baseId || part.baseId === baseId;
 }
 
+/** The bound slots each base wore in this visit before the member switched away from it. */
+export type Drafts = Record<string, Choice>;
+
+/** The bound slots of a choice. */
+function boundOf(choice: Choice): Choice {
+  return Object.fromEntries(BASE_BOUND_SLOTS.filter((slot) => slot in choice).map((slot) => [slot, choice[slot]]));
+}
+
 /**
- * The choice after picking a part. Picking another base swaps an outfit or hair drawn for the old base
- * to the new base's default (else one for every base, else none), as the backend does when it draws
- * the avatar (spec member-avatar 衣服與髮型綁定基本角色).
+ * What a base wears in the bound slots (spec member-avatar 每個角色的衣櫃): what it wore earlier in
+ * this visit, else what the backend remembers for it, else its default in each slot (the base's own,
+ * else one for every base, else none), as the backend does. A remembered part the member can no
+ * longer use is left empty.
  */
-export function pick(editor: MemberAvatarEditor, choice: Choice, slot: string, value: string): Choice {
-  const next = { ...choice, [slot]: value };
-  if (slot !== "base") return next;
-  for (const bound of BASE_BOUND_SLOTS) {
-    const parts = editor.slots.find((s) => s.key === bound)?.parts ?? [];
-    const current = parts.find((part) => part.id === next[bound]);
-    if (!current || drawnFor(current, bound, value)) continue;
+export function wardrobeChoice(editor: MemberAvatarEditor, baseId: string, drafts: Drafts = {}): Choice {
+  if (drafts[baseId]) return drafts[baseId];
+  const look = editor.looks?.find((item) => item.baseId === baseId);
+  const result: Choice = {};
+  for (const slot of editor.slots) {
+    if (!BASE_BOUND_SLOTS.includes(slot.key)) continue;
+    if (look) {
+      const id = look.parts[slot.key] ?? "";
+      result[slot.key] = slot.parts.some((part) => part.id === id) ? id : "";
+      continue;
+    }
     const fallback =
-      parts.find((part) => part.isDefault && part.baseId === value) ??
-      parts.find((part) => part.isDefault && !part.baseId);
-    next[bound] = fallback?.id ?? "";
+      slot.parts.find((part) => part.isDefault && part.baseId === baseId) ??
+      slot.parts.find((part) => part.isDefault && !part.baseId);
+    result[slot.key] = fallback?.id ?? "";
   }
-  return next;
+  return result;
+}
+
+/**
+ * The choice after picking a part. Picking another base dresses it in its wardrobe (see
+ * wardrobeChoice); the background and the foreground stay.
+ */
+export function pick(
+  editor: MemberAvatarEditor,
+  choice: Choice,
+  slot: string,
+  value: string,
+  drafts: Drafts = {},
+): Choice {
+  const next = { ...choice, [slot]: value };
+  if (slot !== "base" || value === choice.base) return next;
+  return { ...next, ...wardrobeChoice(editor, value, drafts) };
 }
 
 /**
@@ -161,10 +190,16 @@ function DressChoices({
   pending: boolean;
   state: MemberActionState;
 }) {
-  const [choice, setChoice] = useState(initial);
+  const [dressing, setDressing] = useState<{ choice: Choice; drafts: Drafts }>({ choice: initial, drafts: {} });
+  const choice = dressing.choice;
   const [helmet, setHelmet] = useState(initialHelmet);
   const hydrated = useHydrated();
-  const onPick = (slot: string, value: string) => setChoice((current) => pick(editor, current, slot, value));
+  const onPick = (slot: string, value: string) =>
+    setDressing(({ choice: current, drafts }) => {
+      // Leaving a base keeps what it wore, so coming back in this visit brings it back.
+      const kept = slot === "base" && current.base ? { ...drafts, [current.base]: boundOf(current) } : drafts;
+      return { choice: pick(editor, current, slot, value, kept), drafts: kept };
+    });
   const bases = editor.slots.find((slot) => slot.key === "base")?.parts ?? [];
   const baseNames = new Map(bases.map((part) => [part.id, part.name]));
   const chosenBase = bases.find((part) => part.id === choice.base)?.imageUrl;

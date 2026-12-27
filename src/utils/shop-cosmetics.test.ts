@@ -296,7 +296,8 @@ describe("適用角色 (spec point-shop 頭像分頁依適用角色篩選)", () 
       items: [card("coat", "outfit", "girl"), card("suit", "outfit", "boy"), card("tee", "outfit", null)],
     },
     { key: "slot-hair", label: "髮型", items: [card("crop", "hair", "boy")] },
-    { key: "slot-headwear", label: "帽子", items: [card("cap", "headwear", null)] },
+    { key: "slot-headwear", label: "帽子", items: [card("cap", "headwear", null), card("beanie", "headwear", "boy")] },
+    { key: "slot-foreground", label: "前景", items: [card("thumb", "foreground", null)] },
   ];
 
   it("reads a listed base on the 頭像 tab only, with two or more bases", () => {
@@ -307,11 +308,12 @@ describe("適用角色 (spec point-shop 頭像分頁依適用角色篩選)", () 
     expect(parseShopBase(undefined, "avatar", bases)).toBeNull();
   });
 
-  it("keeps outfits and hair bound to the base or to none, and every other slot", () => {
+  it("keeps bound parts for the base or for none, hats included, and every other slot", () => {
     const shown = shownGroups(fittingBase(groups, "girl"), false);
     expect(shown.map((group) => [group.key, group.items.map((item) => item.key)])).toEqual([
       ["slot-outfit", ["coat", "tee"]],
       ["slot-headwear", ["cap"]],
+      ["slot-foreground", ["thumb"]],
     ]);
     expect(fittingBase(groups, null)).toEqual(groups);
   });

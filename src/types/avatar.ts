@@ -42,14 +42,32 @@ export type AvatarPartOption = {
   id: string;
   name: string;
   imageUrl: string;
-  /** Outfits and hair: the base part it is drawn for; null = every base (an older backend leaves it out). */
+  /** Bound slots: the base part it is drawn for; null = every base (an older backend leaves it out). */
   baseId?: string | null;
-  /** The slot's default (outfits and hair: its base's default). */
+  /** The slot's default (bound slots: its base's, or every base's). */
   isDefault?: boolean;
 };
 
-/** The slots whose parts are drawn for one base (spec member-avatar 衣服與髮型綁定基本角色). */
-export const BASE_BOUND_SLOTS: readonly string[] = ["outfit", "hair"];
+/**
+ * The slots whose parts may be drawn for one base and which each base remembers on its own (spec
+ * member-avatar 部件綁定基本角色, 每個角色的衣櫃); mirrors the backend's BASE_BOUND_SLOTS.
+ */
+export const BASE_BOUND_SLOTS: readonly string[] = [
+  "outfit",
+  "blush",
+  "nose",
+  "mouth",
+  "eyes",
+  "hair",
+  "glasses",
+  "headwear",
+];
+
+/** One base's remembered choice of the bound slots: a part id or null (none). */
+export type AvatarLookView = {
+  baseId: string;
+  parts: Record<string, string | null>;
+};
 
 export type AvatarSlotOptions = {
   key: string;
@@ -78,6 +96,8 @@ export type AvatarHelmetEditor = {
 export type MemberAvatarEditor = {
   canvas: AvatarCanvas;
   slots: AvatarSlotOptions[];
+  /** The member's wardrobe per base worn before; an older backend leaves it out. */
+  looks?: AvatarLookView[];
   avatar: AvatarView;
   /** An older backend leaves it out: then there are no helmet switches. */
   helmet?: AvatarHelmetEditor;
@@ -96,7 +116,7 @@ export type ShopAvatarPart = {
   name: string;
   imageUrl: string;
   price: number;
-  /** Outfits: the base it is drawn for (the card draws it on that body); null or missing otherwise. */
+  /** Bound slots: the base it is drawn for (the card draws it on that body); null or missing otherwise. */
   base?: { id?: string; name: string; imageUrl: string } | null;
   /** The base picture the card draws it over (spec member-avatar 部件圖示的襯底); missing from an older backend. */
   backdrop?: string | null;

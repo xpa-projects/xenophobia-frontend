@@ -169,7 +169,8 @@ export function parseShopBase(
 type BaseBound = { part?: { slot: string; base?: { id?: string } | null } };
 
 /**
- * The sections with outfits and hair narrowed to those that fit `base`: bound to it or to none.
+ * The sections with the bound slots (spec point-shop 頭像分頁依適用角色篩選) narrowed to the parts
+ * that fit `base`: bound to it or to none.
  * Other slots, and every item when `base` is null, stay; sections are dropped later by shownGroups.
  */
 export function fittingBase<T extends object>(
