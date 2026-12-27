@@ -1,13 +1,17 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+  DEFAULT_HELMET_FIT,
+  fitPoint,
   HELMET_ART,
   HELMET_ART_LAYOUT,
   HELMET_ART_READY,
   helmetArtFiles,
   helmetLayers,
+  movedHairClip,
   PLAIN_HELMET,
   type HelmetArt,
+  wornHelmetStyle,
 } from "./avatar-helmet";
 
 const ART: HelmetArt = {
@@ -108,5 +112,54 @@ describe("HELMET_ART", () => {
     expect(files).toContain("visor/down-shading.png");
     expect(new Set(files).size).toBe(files.length);
     expect(helmetArtFiles({})).toEqual([]);
+  });
+});
+
+describe("the worn helmet's position (spec member-avatar 頭盔位置依基本角色調整)", () => {
+  // The same cases as the backend's helmet-fit.spec.ts and the admin's helmet-art.test.ts.
+  it.each([
+    [
+      { x: 25, y: 22, scale: 100 },
+      { x: 0, y: 0 },
+      { x: 25, y: 22 },
+    ],
+    [
+      { x: 0, y: 0, scale: 110 },
+      { x: 500, y: 330 },
+      { x: 500, y: 330 },
+    ],
+    [
+      { x: 10, y: -20, scale: 90 },
+      { x: 0, y: 0 },
+      { x: 60, y: 13 },
+    ],
+    [
+      { x: 10, y: -20, scale: 90 },
+      { x: 1024, y: 1024 },
+      { x: 981.6, y: 934.6 },
+    ],
+  ])("%j moves %j to %j", (fit, from, to) => {
+    const at = fitPoint(fit, from);
+    expect(at.x).toBeCloseTo(to.x);
+    expect(at.y).toBeCloseTo(to.y);
+  });
+
+  it("styles nothing at the default", () => {
+    expect(wornHelmetStyle(DEFAULT_HELMET_FIT)).toBeUndefined();
+    expect(movedHairClip(DEFAULT_HELMET_FIT)).toBeUndefined();
+  });
+
+  it("moves the helmet's box and the hair clip by the same shares of the canvas", () => {
+    const fit = { x: 10, y: -20, scale: 90 };
+    expect(wornHelmetStyle(fit)).toEqual({
+      translate: "0.9766% -1.9531%",
+      scale: "0.9",
+      transformOrigin: "48.8281% 32.2266%",
+    });
+    expect(movedHairClip(fit)).toEqual({
+      image: 'url("/avatar-helmet/hair-clip.png"), linear-gradient(#000, #000)',
+      size: "90cqw 90cqw, 100cqw 100cqw",
+      position: "5.8594cqw 1.2695cqw, 0 72.0215cqw",
+    });
   });
 });

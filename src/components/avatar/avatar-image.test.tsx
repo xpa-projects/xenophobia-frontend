@@ -109,6 +109,36 @@ describe("AvatarImage", () => {
       expect(wrapper.style.translate).toBe("");
     });
 
+    it("follows the base's helmet position with the hair clip (spec 頭盔位置依基本角色調整)", () => {
+      const helmetFit = { x: 10, y: -20, scale: 90 };
+      const { container } = render(
+        <AvatarImage avatar={{ ...dressed, helmetFit, helmet: { ...helmet, placement: "head" } }} helmetArt={art} />,
+      );
+      const wrapper = container.querySelector("[data-avatar-helmet]") as HTMLElement;
+      expect(wrapper.style.translate).toBe("0.9766% -1.9531%");
+      expect(wrapper.style.scale).toBe("0.9");
+      const hair = container.querySelector('[data-avatar-layer="hair"]') as HTMLElement;
+      // The clip's corner lands at (60, 13); the rows it keeps whole start at 330 + 475 × 0.9 − 20 = 737.5.
+      expect(hair.style.getPropertyValue("--hair-clip-position")).toBe("5.8594cqw 1.2695cqw, 0 72.0215cqw");
+      expect(hair.style.getPropertyValue("--hair-clip-size")).toBe("90cqw 90cqw, 100cqw 100cqw");
+    });
+
+    it("draws the same as without a position at the default", () => {
+      const worn = { ...dressed, helmet: { ...helmet, placement: "head" as const } };
+      const plain = render(<AvatarImage avatar={worn} helmetArt={art} />);
+      const fitted = render(
+        <AvatarImage avatar={{ ...worn, helmetFit: { x: 0, y: 0, scale: 100 } }} helmetArt={art} />,
+      );
+      expect(fitted.container.innerHTML).toBe(plain.container.innerHTML);
+    });
+
+    it("ignores the base's position at the chest", () => {
+      const held = { ...dressed, helmet: { ...helmet, placement: "chest" as const } };
+      const plain = render(<AvatarImage avatar={held} helmetArt={art} />);
+      const fitted = render(<AvatarImage avatar={{ ...held, helmetFit: { x: 9, y: 9, scale: 90 } }} helmetArt={art} />);
+      expect(fitted.container.innerHTML).toBe(plain.container.innerHTML);
+    });
+
     it("moves down whole at the chest and leaves the hair alone", () => {
       const { container } = render(
         <AvatarImage avatar={{ ...dressed, helmet: { ...helmet, placement: "chest" } }} helmetArt={art} />,

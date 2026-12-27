@@ -26,12 +26,17 @@ export type AvatarHelmetLayer = {
   placement?: "head" | "chest";
 };
 
+/** Where a worn helmet sits over a base (spec member-avatar 頭盔位置依基本角色調整); scale in percent. */
+export type HelmetFit = { x: number; y: number; scale: number };
+
 /** A member's avatar: layers back to front on the canvas, then the helmet. */
 export type AvatarView = {
   canvas: AvatarCanvas;
   layers: AvatarLayer[];
   /** null = none; an older backend leaves it out. */
   helmet?: AvatarHelmetLayer | null;
+  /** Its base's helmet position; an older backend leaves it out (= the default). */
+  helmetFit?: HelmetFit;
 };
 
 /** GET /api/member/badge: what the header shows. */
@@ -49,6 +54,8 @@ export type AvatarPartOption = {
   baseId?: string | null;
   /** The slot's default (bound slots: its base's, or every base's). */
   isDefault?: boolean;
+  /** Base parts: where a worn helmet sits, for the live preview. */
+  helmetFit?: HelmetFit;
 };
 
 /**

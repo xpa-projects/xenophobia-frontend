@@ -1,4 +1,4 @@
-import type { AvatarHelmetLayer } from "@/types/avatar";
+import type { AvatarHelmetLayer, HelmetFit } from "@/types/avatar";
 import type { CosmeticParams } from "@/types/cosmetic";
 import { hexColor } from "@/utils/cosmetics";
 
@@ -177,3 +177,59 @@ export function heldHelmetStyle(): { translate: string } {
  * lower edge, so no hair sticks out of the helmet (spec member-avatar 頭像的頭盔層).
  */
 export const HAIR_CLIP_SRC = `${HELMET_ART_PATH}hair-clip.png`;
+
+/**
+ * Where a helmet worn on the head sits over the avatar's base (spec member-avatar
+ * 頭盔位置依基本角色調整): canvas pixels right and down, and a percentage about the helmet's centre. The backend
+ * decides it; missing (an older backend) = the default.
+ */
+export const DEFAULT_HELMET_FIT: HelmetFit = { x: 0, y: 0, scale: 100 };
+
+/** The helmet's centre on the canvas: it stays put when only the scale changes. */
+export const HELMET_FIT_ORIGIN = { x: 500, y: 330 } as const;
+
+/** From this canvas row down the hair clip keeps every column, so a moved clip is filled up from here. */
+const HAIR_CLIP_FULL_FROM = 805;
+
+/** Where a canvas point of the helmet art lands (the same numbers as the backend's helmet-fit.ts). */
+export function fitPoint(fit: HelmetFit, point: { x: number; y: number }): { x: number; y: number } {
+  const place = (value: number, origin: number, move: number) => origin + ((value - origin) * fit.scale) / 100 + move;
+  return { x: place(point.x, HELMET_FIT_ORIGIN.x, fit.x), y: place(point.y, HELMET_FIT_ORIGIN.y, fit.y) };
+}
+
+export function isDefaultFit(fit: HelmetFit): boolean {
+  return fit.x === 0 && fit.y === 0 && fit.scale === 100;
+}
+
+/** Canvas pixels as a share of the canvas, in `unit`. */
+const share = (value: number, unit: "%" | "cqw") => `${Number(((value / CANVAS) * 100).toFixed(4))}${unit}`;
+
+/** The worn helmet's box moved to the base's position; undefined at the default (drawn as it is). */
+export function wornHelmetStyle(
+  fit: HelmetFit,
+): { translate: string; scale: string; transformOrigin: string } | undefined {
+  if (isDefaultFit(fit)) return undefined;
+  return {
+    translate: `${share(fit.x, "%")} ${share(fit.y, "%")}`,
+    scale: String(fit.scale / 100),
+    transformOrigin: `${share(HELMET_FIT_ORIGIN.x, "%")} ${share(HELMET_FIT_ORIGIN.y, "%")}`,
+  };
+}
+
+/**
+ * The hair clip moved with the helmet. Moved, it no longer covers the canvas edges, so a second layer
+ * keeps the rows it keeps whole: long hair over the shoulders is never cut there. Lengths are container
+ * units, so the canvas box must be an inline-size container (a percentage mask-position is relative to
+ * the space left over, which is none here). Undefined at the default.
+ */
+export function movedHairClip(fit: HelmetFit): { image: string; size: string; position: string } | undefined {
+  if (isDefaultFit(fit)) return undefined;
+  const corner = fitPoint(fit, { x: 0, y: 0 });
+  const below = fitPoint(fit, { x: 0, y: HAIR_CLIP_FULL_FROM }).y;
+  const size = share((CANVAS * fit.scale) / 100, "cqw");
+  return {
+    image: `url("${HAIR_CLIP_SRC}"), linear-gradient(#000, #000)`,
+    size: `${size} ${size}, 100cqw 100cqw`,
+    position: `${share(corner.x, "cqw")} ${share(corner.y, "cqw")}, 0 ${share(below, "cqw")}`,
+  };
+}

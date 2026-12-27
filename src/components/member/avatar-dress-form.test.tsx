@@ -275,6 +275,20 @@ describe("AvatarDressForm", () => {
       expect(preview.layers.map((layer) => layer.slot)).toEqual(["base"]);
     });
 
+    it("moves the helmet to the picked base's position at once (spec member-avatar 頭盔位置依基本角色調整)", () => {
+      const worn = withHelmet({ on: true, visorUp: false, allowed: true, reason: null, message: null, look });
+      const her = { id: "her", name: "女", imageUrl: "/media/images/her.png", helmetFit: { x: 25, y: 22, scale: 100 } };
+      const both: MemberAvatarEditor = {
+        ...worn,
+        slots: worn.slots.map((slot) => (slot.key === "base" ? { ...slot, parts: [...slot.parts, her] } : slot)),
+      };
+      const { container } = render(<AvatarDressForm editor={both} save={jest.fn()} />);
+      const helmet = () => container.querySelector("[data-avatar-preview] [data-avatar-helmet]") as HTMLElement;
+      expect(helmet().style.translate).toBe("");
+      fireEvent.click(screen.getByRole("radio", { name: "女" }));
+      expect(helmet().style.translate).toBe("2.4414% 2.1484%");
+    });
+
     it("holds the helmet at the chest: visor down and disabled, the hat stays (spec member-avatar 換裝頁的頭盔開關)", () => {
       const { container } = render(
         <AvatarDressForm

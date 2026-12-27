@@ -7,7 +7,15 @@ import type { AvatarLayer, AvatarView } from "@/types/avatar";
 /** The frontmost slot: a helmet is drawn just before it. */
 const FOREGROUND_SLOT = "foreground";
 import { HelmetLayers } from "@/components/cosmetics/helmet-layers";
-import { HAIR_CLIP_SRC, type HelmetArt, heldHelmetStyle, helmetLayers } from "@/utils/avatar-helmet";
+import {
+  DEFAULT_HELMET_FIT,
+  HAIR_CLIP_SRC,
+  type HelmetArt,
+  heldHelmetStyle,
+  helmetLayers,
+  movedHairClip,
+  wornHelmetStyle,
+} from "@/utils/avatar-helmet";
 
 /**
  * Where the layers sit inside the box: the whole canvas, or the face square blown up to fill it
@@ -30,7 +38,8 @@ export function layerFrameStyle(avatar: AvatarView, crop: "full" | "face"): CSSP
 /**
  * A member's avatar drawn as stacked layers, decorative (the page names the member), then the helmet
  * (spec member-avatar 頭像的頭盔層) through the shared `HelmetLayers`, over the whole canvas: never
- * cropped, centred or scaled on its own, so it sits where the art puts it on the head.
+ * cropped or centred on its own; worn on the head, it and the hair clip follow the base's helmet position
+ * (`helmetFit`, spec member-avatar 頭盔位置依基本角色調整).
  * Without any layer or helmet it is a plain person outline, so the avatar's place never moves.
  */
 export function AvatarImage({
@@ -53,6 +62,12 @@ export function AvatarImage({
   const held = avatar?.helmet?.placement === "chest";
   // A helmet worn on the head keeps the hair inside it (the mask is the helmet's outline and below).
   const clipHair = helmet.length > 0 && !held;
+  const fit = avatar?.helmetFit ?? DEFAULT_HELMET_FIT;
+  const moved = clipHair ? movedHairClip(fit) : undefined;
+  const clipStyle = {
+    "--hair-clip": moved?.image ?? `url("${HAIR_CLIP_SRC}")`,
+    ...(moved ? { "--hair-clip-size": moved.size, "--hair-clip-position": moved.position } : {}),
+  } as CSSProperties;
   const image = (layer: AvatarLayer) => {
     const clipped = clipHair && layer.slot === "hair";
     return (
@@ -66,7 +81,7 @@ export function AvatarImage({
         loading={eager ? "eager" : "lazy"}
         decoding="async"
         className={cn("absolute inset-0 size-full", clipped && "avatar-hair-clip")}
-        style={clipped ? ({ "--hair-clip": `url("${HAIR_CLIP_SRC}")` } as CSSProperties) : undefined}
+        style={clipped ? clipStyle : undefined}
       />
     );
   };
@@ -77,7 +92,11 @@ export function AvatarImage({
       className={cn("relative block aspect-square shrink-0 overflow-clip", className)}
     >
       {avatar && (layers.length > 0 || helmet.length > 0) ? (
-        <span data-avatar-layers className="absolute block" style={layerFrameStyle(avatar, crop)}>
+        <span
+          data-avatar-layers
+          className="absolute block"
+          style={{ ...layerFrameStyle(avatar, crop), ...(moved ? { containerType: "inline-size" } : {}) }}
+        >
           {/* The helmet goes just before the foreground (spec member-avatar 頭像的部位與畫布). */}
           {layers.filter((layer) => layer.slot !== FOREGROUND_SLOT).map(image)}
           {helmet.length > 0 && (
@@ -85,7 +104,7 @@ export function AvatarImage({
               layers={helmet}
               visor={avatar.helmet?.visor}
               className="absolute inset-0"
-              style={held ? heldHelmetStyle() : undefined}
+              style={held ? heldHelmetStyle() : wornHelmetStyle(fit)}
             />
           )}
           {layers.filter((layer) => layer.slot === FOREGROUND_SLOT).map(image)}

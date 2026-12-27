@@ -121,7 +121,7 @@ export function pick(
 /**
  * The preview of a choice: each slot's picked part in the backend's slot order, and the equipped
  * helmet while it is chosen and allowed: on the head instead of the hat, or at the chest (visor down)
- * instead of the foreground (display only; the backend decides the saved avatar the same way).
+ * instead of the foreground, placed by the picked base's helmet position (display only; the backend decides the saved avatar the same way).
  */
 export function previewOf(editor: MemberAvatarEditor, choice: Choice, helmet?: HelmetChoice): AvatarView {
   const look = editor.helmet?.allowed ? editor.helmet.look : null;
@@ -140,7 +140,8 @@ export function previewOf(editor: MemberAvatarEditor, choice: Choice, helmet?: H
     const part = slot.parts.find((p) => p.id === choice[slot.key]);
     return part ? [{ slot: slot.key, imageUrl: part.imageUrl }] : [];
   });
-  return { canvas: editor.canvas, layers, helmet: wearing };
+  const base = editor.slots.find((slot) => slot.key === "base")?.parts.find((part) => part.id === choice.base);
+  return { canvas: editor.canvas, layers, helmet: wearing, helmetFit: base?.helmetFit };
 }
 
 /**
