@@ -4,6 +4,8 @@ import type { CosmeticParams } from "@/types/cosmetic";
 export type AvatarCanvas = {
   size: number;
   face: { x: number; y: number; size: number };
+  /** The square of a face thumbnail with a worn helmet (older backends: missing). */
+  helmetFace?: { x: number; y: number; size: number };
 };
 
 export type AvatarLayer = {
@@ -35,7 +37,8 @@ export type AvatarView = {
 /** GET /api/member/badge: what the header shows. */
 export type MemberBadge = {
   points: number;
-  avatar: AvatarView;
+  /** The layers, plus the composed face thumbnail (older backends: missing; null = nothing to draw). */
+  avatar: AvatarView & { faceUrl?: string | null };
 };
 
 export type AvatarPartOption = {

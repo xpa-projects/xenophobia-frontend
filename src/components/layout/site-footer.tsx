@@ -6,6 +6,7 @@ import { Placeholder } from "@/components/brand/placeholder";
 import { SocialIcon, socialLinkName } from "@/components/brand/social-icon";
 import { BreakableValue } from "@/components/contact/breakable-value";
 import { LegalLinks } from "@/components/legal/legal-links";
+import { CosmeticMotionToggle } from "@/components/layout/cosmetic-motion-toggle";
 import { TextLink } from "@/components/brand/text-link";
 import type { AboutContent, ContactInfo } from "@/types/about";
 import { contactHref } from "@/utils/contact";
@@ -16,6 +17,8 @@ type SiteFooterProps = {
   /** null when the about content could not be loaded; data columns are then omitted. */
   about: AboutContent | null;
   version: string;
+  /** The viewer paused cosmetic animations (the xpa_cosmetic_motion cookie). */
+  motionPaused?: boolean;
 };
 
 function ContactLine({ contact }: { contact: ContactInfo }) {
@@ -58,7 +61,7 @@ function Column({
 }
 
 /** Official footer IA (design §1): brand, nav, contact, social, legal, build. */
-export function SiteFooter({ brandName, about, version }: SiteFooterProps) {
+export function SiteFooter({ brandName, about, version, motionPaused = false }: SiteFooterProps) {
   const contacts = about?.contactInfo ?? [];
   const socials = about?.socialLinks ?? [];
   const tagline = about?.teamProfile.tagline ?? "";
@@ -136,6 +139,7 @@ export function SiteFooter({ brandName, about, version }: SiteFooterProps) {
             © {new Date().getFullYear()} {brandName}
           </MetaLabel>
           <LegalLinks />
+          <CosmeticMotionToggle paused={motionPaused} />
           <MetaLabel>Build {version}</MetaLabel>
         </div>
       </Container>

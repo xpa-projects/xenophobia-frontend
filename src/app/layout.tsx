@@ -5,6 +5,7 @@ import { LegalDialog } from "@/components/legal/legal-dialog";
 import { BackToTop } from "@/components/layout/back-to-top";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { cosmeticMotionPaused } from "@/lib/cosmetic-motion";
 import { SiteHeader } from "@/components/layout/site-header";
 import { FriendsSidebar } from "@/components/friends/friends-sidebar";
 import {
@@ -90,6 +91,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     // The header's member badge (avatar and points); null (Member link as before) when signed out, for Steam guests or on failure.
     fetchMemberBadge(),
   ]);
+  const motionPaused = await cosmeticMotionPaused();
   const profile = about?.teamProfile;
   const brandName = profile?.name || "XenoPhobiA";
   const cta =
@@ -101,6 +103,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="zh-Hant-TW"
       className={`dark ${geistSans.variable} ${geistMono.variable} ${notoSerifTc.variable}`}
+      data-cosmetic-motion={motionPaused ? "paused" : undefined}
       suppressHydrationWarning
     >
       {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes to <html>/<body>
@@ -123,7 +126,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
         <NewsReminder reminders={news.reminders} />
         <div className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter brandName={brandName} about={about} version={version} />
+        <SiteFooter brandName={brandName} about={about} version={version} motionPaused={motionPaused} />
         {/* Opened by the footer (and the sign-up and submission forms) through popoverTarget. */}
         <LegalDialog kind="privacy" document={privacy} />
         <LegalDialog kind="terms" document={terms} />

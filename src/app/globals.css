@@ -3759,3 +3759,34 @@ body:has(#hero) .site-header {
   mask-size: 100% 100%;
   mask-repeat: no-repeat;
 }
+
+/*
+ * Paused cosmetic animations (spec visual-design-system 觀看者暫停外觀動畫, WCAG 2.2.2): the viewer's
+ * footer switch sets <html data-cosmetic-motion="paused"> from a cookie. Every player frame and title
+ * animation stops where it stands, on a frame of the same template, never a stand-in look and never
+ * anything another member equipped. Frames whose first frame is empty stop further in: the flame's
+ * embers mid-twinkle, the defuse trace at 60% (DEFUSING 60%). Kept last so it wins over the templates'
+ * own rules of the same weight.
+ */
+html[data-cosmetic-motion="paused"]
+  :is(.frame-pulse, .frame-flame, .frame-ring, .frame-defuse, .frame-countdown, .frame-orbit, .title-shine),
+html[data-cosmetic-motion="paused"]
+  :is(.frame-pulse, .frame-flame, .frame-ring, .frame-defuse, .frame-countdown, .frame-orbit, .title-shine)::before,
+html[data-cosmetic-motion="paused"]
+  :is(.frame-pulse, .frame-flame, .frame-ring, .frame-defuse, .frame-countdown, .frame-orbit, .title-shine)::after {
+  animation-play-state: paused;
+}
+
+html[data-cosmetic-motion="paused"] .frame-flame::before,
+html[data-cosmetic-motion="paused"] .frame-flame::after {
+  animation-delay: calc(var(--skin-speed, 4s) * -0.5);
+}
+
+/* The trace reaches 71 at 35% with the cancelled take, 100 at 85% without: 60 is 29.6% or 51%. */
+html[data-cosmetic-motion="paused"] .frame-defuse {
+  animation-delay: calc(var(--skin-speed, 10s) * -0.296);
+}
+
+html[data-cosmetic-motion="paused"] .frame-defuse[data-frame-cancel="off"] {
+  animation-delay: calc(var(--skin-speed, 10s) * -0.51);
+}

@@ -1,3 +1,5 @@
+jest.mock("@/app/cosmetic-motion-actions", () => ({ toggleCosmeticMotionAction: jest.fn() }));
+
 import { render, screen, within } from "@testing-library/react";
 import type { AboutContent } from "@/types/about";
 
@@ -120,5 +122,14 @@ describe("SiteFooter", () => {
     // The brand's capitals, then the signal slash between the two legal links.
     expect(red).toEqual(["X", "P", "A", "/"]);
     expect(screen.getByText(/© [0-9]{4} XenoPhobiA/)).toBeInTheDocument();
+  });
+
+  it("offers to pause cosmetic animations, or to play them again once paused (spec visual-design-system)", () => {
+    const { rerender } = render(<SiteFooter brandName="XenoPhobiA" version="0.1.0" about={null} />);
+    const pause = screen.getByRole("button", { name: "暫停外觀動畫" });
+    expect(pause.closest("form")?.querySelector('input[name="motion"]')).toHaveValue("paused");
+    rerender(<SiteFooter brandName="XenoPhobiA" version="0.1.0" about={null} motionPaused />);
+    const play = screen.getByRole("button", { name: "播放外觀動畫" });
+    expect(play.closest("form")?.querySelector('input[name="motion"]')).toHaveValue("playing");
   });
 });

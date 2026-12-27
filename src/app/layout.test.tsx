@@ -10,6 +10,8 @@ jest.mock("@/components/layout/site-header", () => ({
   ),
 }));
 jest.mock("@/components/layout/site-footer", () => ({ SiteFooter: () => null }));
+const mockMotionPaused = jest.fn(() => Promise.resolve(false));
+jest.mock("@/lib/cosmetic-motion", () => ({ cosmeticMotionPaused: () => mockMotionPaused() }));
 jest.mock("@/components/legal/legal-dialog", () => ({ LegalDialog: () => null }));
 jest.mock("@/components/news/news-reminder", () => ({ NewsReminder: () => null }));
 jest.mock("@/components/friends/friends-sidebar", () => ({ FriendsSidebar: () => null }));
@@ -38,6 +40,13 @@ const page = async () =>
 
 describe("RootLayout", () => {
   beforeEach(() => fetchMemberBadge.mockResolvedValue(null));
+
+  it("marks the page when the viewer paused cosmetic animations, before any JavaScript", async () => {
+    fetchMemberQueueStatus.mockResolvedValue(null);
+    expect(await page()).not.toContain("data-cosmetic-motion");
+    mockMotionPaused.mockResolvedValueOnce(true);
+    expect(await page()).toContain('data-cosmetic-motion="paused"');
+  });
 
   it("hands the header the member badge, or none", async () => {
     fetchMemberQueueStatus.mockResolvedValue(null);

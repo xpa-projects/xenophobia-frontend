@@ -301,4 +301,22 @@ describe("SiteHeader", () => {
     expect(screen.queryByRole("link", { name: /會員專區/ })).not.toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Member" })).toHaveAttribute("href", "/member");
   });
+
+  it("shows the composed face thumbnail on the badge when the backend sends one", () => {
+    const badge = {
+      points: 5,
+      avatar: {
+        canvas: { size: 1024, face: { x: 312, y: 112, size: 400 } },
+        layers: [{ slot: "base", imageUrl: "/media/images/face.png" }],
+        faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
+      },
+    };
+    render(<SiteHeader brandName="XenoPhobiA" cta={null} badge={badge} />);
+    const link = screen.getByRole("link", { name: /^會員專區，\s*5 點$/ });
+    const thumb = link.querySelector("[data-face-thumb]") as HTMLImageElement;
+    expect(thumb.getAttribute("src")).toMatch(/\/api\/avatar-thumbs\/0123456789abcdef0123456789abcdef\.webp$/);
+    expect(thumb).toHaveAttribute("loading", "eager");
+    expect(thumb.closest("[aria-hidden='true']")).not.toBeNull();
+    expect(link.querySelector('[data-avatar="face"]')).toBeNull();
+  });
 });
