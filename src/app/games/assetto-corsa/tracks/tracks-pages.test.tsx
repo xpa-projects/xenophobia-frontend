@@ -4,6 +4,7 @@ import LapBoardPage from "./[id]/page";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchRaceTrack, fetchRaceTracks } from "@/lib/public-content-client";
 import type { LapBoard } from "@/types/race-leaderboard";
+import { removePlayerCards } from "@/test-fixtures/player-cards";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -95,6 +96,7 @@ describe("/games/assetto-corsa/tracks/[id]", () => {
     expect(list.tagName).toBe("OL");
     // rows[0] stands for the header row of the old table, so the numbering below stays readable.
     const rows = [null, ...within(list).getAllByRole("listitem")] as HTMLElement[];
+    removePlayerCards();
     expect(rows[1]).toHaveTextContent("名次 1小華稱號：銀河車神圈速 2:18.900");
     expect(rows[1]).toHaveAttribute("data-frame", "frame.line");
     expect(rows[1].querySelector("[data-driver-face] [data-face-thumb]")).not.toBeNull();

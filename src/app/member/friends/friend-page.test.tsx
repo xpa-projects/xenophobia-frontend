@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { fetchIceCream, fetchMemberFriendProfile, fetchMemberProfile } from "@/lib/member-session";
+import { fetchIceCream, fetchMemberFriendProfile, fetchMemberProfile, fetchPlayerCard } from "@/lib/member-session";
 import type { FriendProfile } from "@/types/friends";
 import FriendPage from "./[memberId]/page";
 
@@ -7,6 +7,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchIceCream: jest.fn(),
   fetchMemberProfile: jest.fn(),
   fetchMemberFriendProfile: jest.fn(),
+  fetchPlayerCard: jest.fn(),
 }));
 // The note form calls a Server Action; the page only needs it to exist.
 jest.mock("@/app/member/actions", () => ({
@@ -33,6 +34,7 @@ const hua: FriendProfile = {
 beforeEach(() => {
   jest.clearAllMocks();
   (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "阿明" });
+  (fetchPlayerCard as jest.Mock).mockResolvedValue(null);
 });
 
 describe("/member/friends/[memberId]", () => {
@@ -176,6 +178,27 @@ describe("/member/friends/[memberId]", () => {
     expect(screen.getByText("尚未綁定 Steam")).toBeInTheDocument();
     expect(screen.queryByText("內戰分數")).not.toBeInTheDocument();
     expect(screen.getByLabelText("備註")).toHaveValue("");
+  });
+
+  it("shows the friend's player card beside the details, and nothing when it cannot be read", async () => {
+    (fetchMemberFriendProfile as jest.Mock).mockResolvedValue({ ...hua, cardRef: "ref-hua" });
+    (fetchPlayerCard as jest.Mock).mockResolvedValue({
+      identity: { kind: "member", nickname: "小華", faceUrl: null, memberTitle: null, frame: null, cardRef: "ref-hua" },
+      avatar: { canvas: { size: 1024, face: { x: 256, y: 192, size: 448 } }, layers: [] },
+      iceShowcase: [],
+      stats: { cs2: null, ac: { starts: 5, wins: 1 }, legends: null },
+      viewer: { relation: "friend", friendHref: "/member/friends/m2" },
+    });
+    const { unmount } = render(await FriendPage(props()));
+    expect(fetchPlayerCard).toHaveBeenCalledWith("ref-hua");
+    const card = screen.getByRole("region", { name: "玩家名片" });
+    expect(card).toHaveTextContent("5 次・分站冠軍 1");
+    expect(within(card).queryByRole("link", { name: "查看好友頁" })).toBeNull();
+    unmount();
+
+    (fetchPlayerCard as jest.Mock).mockResolvedValue(null);
+    render(await FriendPage(props()));
+    expect(screen.queryByRole("region", { name: "玩家名片" })).toBeNull();
   });
 
   it("says the friend cannot be found when the backend answers 404", async () => {

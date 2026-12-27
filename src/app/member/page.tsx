@@ -26,6 +26,7 @@ import {
   fetchMemberIceCreams,
   fetchMemberLegalChanges,
   fetchMemberLegends,
+  fetchPlayerCard,
   fetchMemberNewsSummary,
   fetchMemberQueueStatus,
   fetchMemberRaceEntries,
@@ -146,17 +147,19 @@ async function tabContent(
   if (tab === "overview") {
     // Every block reads in parallel; the summaries are cached from the layout. A failed read (null)
     // only affects its own block.
-    const [pending, news, queue, points, quests, raceEntries, matches, legends, cosmetics] = await Promise.all([
-      fetchMemberPendingSummary(),
-      fetchMemberNewsSummary(),
-      fetchMemberQueueStatus(),
-      fetchMemberPoints(1).catch(() => null),
-      fetchMemberQuests(),
-      fetchMemberRaceEntries(),
-      fetchMemberMatches().catch(() => null),
-      fetchMemberLegends(),
-      fetchMemberCosmetics().catch(() => null),
-    ]);
+    const [pending, news, queue, points, quests, raceEntries, matches, legends, cosmetics, playerCard] =
+      await Promise.all([
+        fetchMemberPendingSummary(),
+        fetchMemberNewsSummary(),
+        fetchMemberQueueStatus(),
+        fetchMemberPoints(1).catch(() => null),
+        fetchMemberQuests(),
+        fetchMemberRaceEntries(),
+        fetchMemberMatches().catch(() => null),
+        fetchMemberLegends(),
+        fetchMemberCosmetics().catch(() => null),
+        fetchPlayerCard(profile.cardRef),
+      ]);
     return (
       <MemberOverviewPanel
         data={{
@@ -168,6 +171,7 @@ async function tabContent(
           matches,
           legends,
           cosmetics: cosmetics?.owned ?? null,
+          playerCard,
         }}
       />
     );

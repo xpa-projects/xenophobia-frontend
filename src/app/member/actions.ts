@@ -317,6 +317,29 @@ export async function sendFriendRequestAction(_: MemberActionState, form: FormDa
   };
 }
 
+/**
+ * 加好友 from a player card (spec player-card 從名片送出好友邀請): the card's reference travels as a hidden
+ * field, so the card's client island needs no bound action. The backend keys its refusals `cardRef`.
+ */
+export async function requestFriendByCardAction(_: MemberActionState, form: FormData): Promise<MemberActionState> {
+  const sent = await friendRequest("/api/member/friends/requests/by-card", {
+    method: "POST",
+    body: JSON.stringify({ cardRef: text(form, "cardRef") }),
+  });
+  if ("state" in sent) return sent.state;
+  const { response } = sent;
+  if (!response.ok) return errorState(response, "送出失敗，請稍後再試");
+  const result = (await response.json()) as { status: "pending" | "accepted"; member: { nickname: string } };
+  refreshFriends();
+  return {
+    ok: true,
+    message:
+      result.status === "accepted"
+        ? `「${result.member.nickname}」也邀請過你，你們已經是好友了。`
+        : `已送出好友邀請給「${result.member.nickname}」。`,
+  };
+}
+
 /** Saves the member's private note about a friend (empty removes it); the friend id is bound. */
 export async function updateFriendNoteAction(
   memberId: string,

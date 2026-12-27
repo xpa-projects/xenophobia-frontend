@@ -4,6 +4,7 @@ import { TextLink } from "@/components/brand/text-link";
 import { frameRow } from "@/components/cosmetics/frame";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
 import { FaceThumb } from "@/components/identity/face-thumb";
+import { PlayerCardTrigger } from "@/components/identity/player-card";
 import { cn } from "@/lib/utils";
 import type { AvatarView } from "@/types/avatar";
 import type { PlayerIdentityView } from "@/types/identity";
@@ -13,6 +14,7 @@ import {
   type IdentitySetting,
   identityParts,
 } from "@/utils/player-identity";
+import { hasPlayerCard } from "@/utils/player-card";
 
 /** The avatar's box per density: 2px corners, a step smaller on narrow screens. */
 const AVATAR_BOX: Record<IdentityDensity, string> = {
@@ -69,7 +71,7 @@ export function PlayerIdentity({
   const label =
     identity.kind === "member" || identity.kind === "deleted" ? null : (kindLabel ?? KIND_LABEL[identity.kind]);
   const kindNote = label && label !== identity.nickname ? label : null;
-  const picture =
+  const image =
     parts.avatar === "full" ? (
       <AvatarImage avatar={avatar} className={cn(AVATAR_BOX.L, "rounded-xs", avatarClassName)} />
     ) : (
@@ -79,6 +81,8 @@ export function PlayerIdentity({
         className={cn(AVATAR_BOX[density], avatarClassName)}
       />
     );
+  // A member's picture opens their player card (spec player-card 打開玩家名片); anyone else's is decoration.
+  const picture = hasPlayerCard(identity) ? <PlayerCardTrigger identity={identity}>{image}</PlayerCardTrigger> : image;
   const name = href ? (
     <TextLink href={href} className="truncate text-ink">
       {identity.nickname}

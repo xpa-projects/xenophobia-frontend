@@ -46,6 +46,8 @@ export type MemberProfile = {
   memberTitle?: CosmeticLook | null;
   /** The member's avatar for the page header (spec member-avatar); missing from an older backend. */
   avatar?: AvatarView | null;
+  /** The handle of the member's own player card (spec player-card); missing from an older backend. */
+  cardRef?: string | null;
   /** Whether the member must agree to renewed terms before any member action (decided by the backend). */
   legalConsent: LegalConsent;
 };

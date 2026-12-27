@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import type { MatchPlayer, MatchServer } from "@/types/match";
 import type { ScoreboardRow } from "@/utils/scoreboard";
 import { MatchScoreboard } from "./match-scoreboard";
+import { removePlayerCards } from "@/test-fixtures/player-cards";
 
 const row = (name: string, team: "A" | "B"): ScoreboardRow => ({
   playerId: name,
@@ -165,6 +166,7 @@ describe("MatchScoreboard extras", () => {
         sorts={sorts}
       />,
     );
+    removePlayerCards();
     const member = screen.getByRole("rowheader", { name: /甲/ });
     expect(member.querySelector("[data-face-thumb]")?.getAttribute("src")).toMatch(/0123456789abcdef\.webp$/);
     expect(member).not.toHaveTextContent("銀河車神");

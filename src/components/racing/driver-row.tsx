@@ -3,9 +3,11 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { frameRow } from "@/components/cosmetics/frame";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
 import { FaceThumb } from "@/components/identity/face-thumb";
+import { PlayerCardTrigger } from "@/components/identity/player-card";
 import { MEDALS } from "@/components/legends/medals";
 import { cn } from "@/lib/utils";
 import type { DriverLooks } from "@/types/race-driver";
+import { hasPlayerCard } from "@/utils/player-card";
 
 /**
  * Driver rows (spec race-driver-display): every Assetto Corsa list with one driver a line (sign-ups,
@@ -132,8 +134,8 @@ export type DriverCell = { column: DriverColumn; value: ReactNode };
 /**
  * One driver. `place` is shown in ranked lists (null = no place, e.g. a timed line with only cut laps;
  * `placeText` replaces it, e.g. DSQ). `name` is the nickname (text or a link); `under` sits below it
- * (penalties). `nickname` is the same name as plain text. The face thumbnail is decorative and opens
- * nothing: the nickname beside it names the driver.
+ * (penalties). `nickname` is the same name as plain text. A member's face opens their player card (spec
+ * player-card); a non-member's is decoration only.
  */
 export function DriverRow({
   looks,
@@ -169,7 +171,13 @@ export function DriverRow({
         </span>
       )}
       <span data-driver-face className="flex size-7 items-center justify-center">
-        <FaceThumb src={looks.identity?.faceUrl ?? null} size={28} className="size-6 md:size-7" />
+        {hasPlayerCard(looks.identity) ? (
+          <PlayerCardTrigger identity={looks.identity}>
+            <FaceThumb src={looks.identity.faceUrl} size={28} className="size-6 md:size-7" />
+          </PlayerCardTrigger>
+        ) : (
+          <FaceThumb src={looks.identity?.faceUrl ?? null} size={28} className="size-6 md:size-7" />
+        )}
       </span>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

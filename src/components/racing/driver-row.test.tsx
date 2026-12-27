@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { DriverList, DriverRow, type DriverColumn } from "./driver-row";
+import { removePlayerCards } from "@/test-fixtures/player-cards";
 
 const look = (template: string, params: Record<string, string | boolean | null>) => ({
   template,
@@ -13,7 +14,7 @@ const COLUMNS: DriverColumn[] = [
 ];
 
 function results() {
-  return render(
+  const rendered = render(
     <DriverList label="正賽成績" columns={COLUMNS} ranked>
       <DriverRow
         ranked
@@ -63,6 +64,8 @@ function results() {
       />
     </DriverList>,
   );
+  removePlayerCards();
+  return rendered;
 }
 
 describe("DriverList / DriverRow", () => {
@@ -83,7 +86,7 @@ describe("DriverList / DriverRow", () => {
     expect(within(ming).getByText("・")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("frames a member's row and shows their face thumbnail, which opens nothing (spec 車手列的臉部小圖)", () => {
+  it("frames a member's row and shows their face thumbnail, which opens their player card (spec 車手列的臉部小圖, player-card)", () => {
     results();
     const [ming, hua, guest] = screen.getAllByRole("listitem");
     expect(ming).toHaveAttribute("data-frame", "frame.pulse");
@@ -91,9 +94,10 @@ describe("DriverList / DriverRow", () => {
     const face = ming.querySelector("[data-driver-face] [data-face-thumb]")!;
     expect(face.getAttribute("src")).toMatch(/\/api\/avatar-thumbs\/0123456789abcdef0123456789abcdef\.webp$/);
     expect(face.closest("[aria-hidden]")).not.toBeNull();
-    // No helmet place or closer look any more.
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(document.querySelector("[data-helmet-icon], [popover]")).toBeNull();
+    // The member's face is the one button: it opens their card; no helmet place or closer look any more.
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(within(ming).getByRole("button", { name: "查看 阿明 的玩家名片" })).toContainElement(face as HTMLElement);
+    expect(document.querySelector("[data-helmet-icon]")).toBeNull();
 
     expect(hua).not.toHaveAttribute("data-frame");
     // Without an identity (an older backend, or none sent) the outline keeps the place, so names line up.

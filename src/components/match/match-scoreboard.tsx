@@ -4,6 +4,7 @@ import { InfoDialog } from "@/components/brand/info-dialog";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { FaceThumb } from "@/components/identity/face-thumb";
+import { PlayerCardTrigger } from "@/components/identity/player-card";
 import { cn } from "@/lib/utils";
 import type { MatchPlayer, MatchServer, StatsDetail } from "@/types/match";
 import {
@@ -19,6 +20,7 @@ import {
   type ScoreboardSort,
   type SwingTier,
 } from "@/utils/scoreboard";
+import { hasPlayerCard } from "@/utils/player-card";
 
 /** Text colours of the SWING tiers, all tokens (each AA on the page background). */
 const SWING_TIER_CLASS: Record<SwingTier, string> = {
@@ -144,7 +146,13 @@ function TeamTable({
                   <th scope="row" className="sticky left-0 z-10 bg-background py-3 pr-6 text-left font-normal">
                     {/* S identity (spec player-identity-display cs2-table): face and nickname, never a title or frame. */}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink" data-identity="S">
-                      <FaceThumb src={player?.identity?.faceUrl ?? null} size={28} className="size-6 md:size-7" />
+                      {hasPlayerCard(player?.identity) ? (
+                        <PlayerCardTrigger identity={player.identity}>
+                          <FaceThumb src={player.identity.faceUrl} size={28} className="size-6 md:size-7" />
+                        </PlayerCardTrigger>
+                      ) : (
+                        <FaceThumb src={player?.identity?.faceUrl ?? null} size={28} className="size-6 md:size-7" />
+                      )}
                       {player?.name ?? row.name}
                       {player?.identity?.kind === "guest" && (
                         <span data-identity-kind className="text-meta text-ink-muted">

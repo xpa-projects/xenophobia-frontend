@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { forwardedForHeader } from "@/lib/forwarded-for";
 import { backendBaseUrl } from "@/lib/public-content-client";
+import type { PlayerCard } from "@/types/player-card";
 import type { MemberAvatarEditor, MemberBadge } from "@/types/avatar";
 import type { ClipList } from "@/types/clip";
 import type { CosmeticCollection } from "@/types/cosmetic";
@@ -138,6 +139,19 @@ export async function fetchMemberQuests(): Promise<Quest[] | null> {
 export async function fetchMemberLegends(): Promise<MemberLegendStanding | null> {
   try {
     return await memberGetJson<MemberLegendStanding>("/api/member/legends");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A player card read with the member's token, for the cards on the member's own pages (spec
+ * player-card 會員頁與好友頁的名片); null when there is no handle, signed out, not found or on any failure.
+ */
+export async function fetchPlayerCard(cardRef: string | null | undefined): Promise<PlayerCard | null> {
+  if (!cardRef) return null;
+  try {
+    return await memberGetJson<PlayerCard>(`/api/player-cards/${encodeURIComponent(cardRef)}`);
   } catch {
     return null;
   }

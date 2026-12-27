@@ -3,6 +3,7 @@ import { LegendRows } from "./legend-board";
 import { LegendLeaders } from "./legend-leaders";
 import type { LegendEntry } from "@/types/legends";
 import type { PlayerIdentityView } from "@/types/identity";
+import { removePlayerCards } from "@/test-fixtures/player-cards";
 
 const identity = (nickname: string, extra: Partial<PlayerIdentityView> = {}): PlayerIdentityView => ({
   kind: "member",
@@ -24,6 +25,7 @@ const entries: LegendEntry[] = [
 describe("LegendRows (spec player-identity-display 社群名單的身分單元)", () => {
   it("draws each member as an M identity, frames whole, the same room for every row", () => {
     const { container } = render(<LegendRows label="派對常客" unit="次" entries={entries} />);
+    removePlayerCards();
     const units = [...container.querySelectorAll("[data-identity='M']")];
     expect(units).toHaveLength(2);
     expect(units[0]).toHaveAttribute("data-frame", "frame.flame");

@@ -10,6 +10,8 @@ jest.mock("@/components/layout/site-header", () => ({
   ),
 }));
 jest.mock("@/components/layout/site-footer", () => ({ SiteFooter: () => null }));
+// The player cards' 加好友 is a Server Action the layout hands down; the layout only passes it on.
+jest.mock("@/app/member/actions", () => ({ requestFriendByCardAction: jest.fn() }));
 const mockMotionPaused = jest.fn(() => Promise.resolve(false));
 jest.mock("@/lib/cosmetic-motion", () => ({ cosmeticMotionPaused: () => mockMotionPaused() }));
 jest.mock("@/components/legal/legal-dialog", () => ({ LegalDialog: () => null }));

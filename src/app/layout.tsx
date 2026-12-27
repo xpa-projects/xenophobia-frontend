@@ -1,3 +1,4 @@
+import { requestFriendByCardAction } from "@/app/member/actions";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google";
 import { ConsoleGreeting } from "@/components/easter-eggs/console-greeting";
@@ -8,6 +9,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { cosmeticMotionPaused } from "@/lib/cosmetic-motion";
 import { SiteHeader } from "@/components/layout/site-header";
 import { FriendsSidebar } from "@/components/friends/friends-sidebar";
+import { PlayerCardActionsProvider } from "@/components/identity/player-card-actions";
 import {
   fetchMemberBadge,
   fetchMemberFriends,
@@ -125,7 +127,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           badge={badge}
         />
         <NewsReminder reminders={news.reminders} />
-        <div className="flex flex-1 flex-col">{children}</div>
+        {/* Player cards anywhere on the page send 加好友 through this action (spec player-card). */}
+        <PlayerCardActionsProvider requestFriend={requestFriendByCardAction}>
+          <div className="flex flex-1 flex-col">{children}</div>
+        </PlayerCardActionsProvider>
         <SiteFooter brandName={brandName} about={about} version={version} motionPaused={motionPaused} />
         {/* Opened by the footer (and the sign-up and submission forms) through popoverTarget. */}
         <LegalDialog kind="privacy" document={privacy} />

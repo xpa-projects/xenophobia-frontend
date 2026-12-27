@@ -41,6 +41,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchMemberNewsSummary: jest.fn(),
   fetchMemberQueueStatus: jest.fn(),
   fetchMemberLegends: jest.fn(),
+  fetchPlayerCard: jest.fn().mockResolvedValue(null),
   fetchMemberRaceEntries: jest.fn(),
 }));
 jest.mock("@/lib/public-content-client", () => ({

@@ -4,6 +4,7 @@ import { FaceThumb } from "@/components/identity/face-thumb";
 import { PlayerIdentity } from "@/components/identity/player-identity";
 import type { CosmeticLook, CosmeticParams } from "@/types/cosmetic";
 import type { PlayerIdentityView } from "@/types/identity";
+import { removePlayerCards } from "@/test-fixtures/player-cards";
 
 const look = (template: string, params: CosmeticParams): CosmeticLook => ({ template, params, imageUrl: null });
 const title = look("title.basic", { text: "戰場支配者", color: "#ffffff" });
@@ -24,6 +25,7 @@ const unit = (container: HTMLElement) => container.querySelector("[data-identity
 describe("PlayerIdentity (spec player-identity-display)", () => {
   it("hides the avatar from assistive tech and gives the nickname as text", () => {
     const { container } = render(<PlayerIdentity identity={member()} density="M" setting="community" />);
+    removePlayerCards();
     expect(screen.getByText("阿明")).toBeInTheDocument();
     expect(container.querySelector("[data-face-thumb]")?.closest("[aria-hidden='true']")).not.toBeNull();
     expect(container.querySelector("[data-face-thumb]")).toHaveAttribute("alt", "");
@@ -31,6 +33,7 @@ describe("PlayerIdentity (spec player-identity-display)", () => {
 
   it("draws the title and the whole frame on an M roster row", () => {
     const { container } = render(<PlayerIdentity identity={member()} density="M" setting="community" />);
+    removePlayerCards();
     expect(screen.getByText("戰場支配者")).toBeInTheDocument();
     expect(unit(container)).toHaveAttribute("data-frame", "frame.flame");
     expect(unit(container).className).toContain("frame-flame");
@@ -38,6 +41,7 @@ describe("PlayerIdentity (spec player-identity-display)", () => {
 
   it("keeps the title and frame on Assetto Corsa S rows", () => {
     const { container } = render(<PlayerIdentity identity={member()} density="S" setting="ac-dense" />);
+    removePlayerCards();
     expect(screen.getByText("戰場支配者")).toBeInTheDocument();
     expect(unit(container)).toHaveAttribute("data-frame", "frame.flame");
   });
@@ -48,6 +52,7 @@ describe("PlayerIdentity (spec player-identity-display)", () => {
       ["XS", "inline"],
     ] as const) {
       const { container, unmount } = render(<PlayerIdentity identity={member()} density={density} setting={setting} />);
+      removePlayerCards();
       expect(screen.queryByText("戰場支配者")).toBeNull();
       expect(container.querySelector("[data-frame]")).toBeNull();
       expect(container.innerHTML).not.toContain("frame-");

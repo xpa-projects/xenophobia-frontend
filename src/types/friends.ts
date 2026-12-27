@@ -40,6 +40,8 @@ export type FriendProfile = {
   iceCreams: HeldIceCream[];
   /** The friend's best laps, as on the public lap boards. */
   raceLaps: MemberBestLap[];
+  /** The handle of the friend's player card (spec player-card); missing from an older backend. */
+  cardRef?: string;
 };
 
 export type FriendRequest = { id: string; member: FriendPerson; createdAt: string };

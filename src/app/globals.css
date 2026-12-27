@@ -906,6 +906,47 @@
   }
 
   /*
+   * Player card (PlayerCardTrigger, spec player-card 名片的版面與操作): a native popover, so it opens and
+   * closes without JavaScript. A centred 27rem dialog from 641px; at 640px and below pinned to the
+   * bottom edge at full width (a drawer). Only the body scrolls, never sideways; its padding leaves room
+   * for the 12px a ring or flame frame reaches outside the card's head.
+   */
+  .player-card {
+    margin: auto;
+    width: min(27rem, calc(100vw - 2rem));
+    max-height: 85dvh;
+    padding: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--xpa-line);
+    border-radius: var(--radius);
+    background-color: var(--xpa-surface-elevated);
+    color: var(--xpa-ink);
+  }
+  .player-card:popover-open {
+    display: flex;
+  }
+  .player-card::backdrop {
+    background-color: color-mix(in oklch, var(--xpa-background) 80%, transparent);
+  }
+  .player-card-body {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1.25rem;
+  }
+  @media (width <= 640px) {
+    .player-card {
+      inset: auto 0 0 0;
+      margin: 0;
+      width: 100vw;
+      max-width: 100vw;
+      border-width: 1px 0 0;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+  }
+
+  /*
    * Friends sidebar (FriendsSidebar): a native popover pinned to the right edge at full viewport
    * height, so it opens and closes without JavaScript and sits in the top layer over the page
    * (never pushing it). Only the body scrolls. Below 640px it takes the whole width.
@@ -1355,6 +1396,19 @@
     @starting-style {
       opacity: 0;
       translate: 0 12px;
+    }
+  }
+}
+
+/* The player card rises into place; reduced motion (or no @starting-style) shows it at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .player-card:popover-open {
+    transition:
+      opacity 200ms ease-out,
+      translate 200ms ease-out;
+    @starting-style {
+      opacity: 0;
+      translate: 0 16px;
     }
   }
 }

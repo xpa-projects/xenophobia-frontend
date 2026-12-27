@@ -15,6 +15,7 @@ import { fetchGuide } from "@/lib/public-content-client";
 import type { Guide } from "@/types/guide";
 import type { ChatAdminView, RaceEventDetail, RaceEventSummary } from "@/types/race-event";
 import { lapTime, toTaipeiLocal } from "@/utils/race-event";
+import { removePlayerCards } from "@/test-fixtures/player-cards";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -603,6 +604,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
     render(await page());
     expect(screen.queryByRole("region", { name: "計時成績表" })).not.toBeInTheDocument();
     const list = screen.getByRole("list", { name: "計時成績" });
+    removePlayerCards();
     expect(list.tagName).toBe("OL");
     const rows = within(list).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([

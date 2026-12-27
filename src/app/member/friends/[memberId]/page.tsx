@@ -14,7 +14,8 @@ import { updateFriendNoteAction } from "@/app/member/actions";
 import { FriendNoteForm } from "@/components/member/friend-forms";
 import { IceCreamCard, IceCreamDetailCard, IceCreamGrid } from "@/components/ice-cream/ice-cream-card";
 import { ICE_STATUS_TEXT } from "@/utils/ice-cream-events";
-import { fetchIceCream, fetchMemberFriendProfile, fetchMemberProfile } from "@/lib/member-session";
+import { fetchIceCream, fetchMemberFriendProfile, fetchMemberProfile, fetchPlayerCard } from "@/lib/member-session";
+import { PlayerCardPanel } from "@/components/identity/player-card";
 
 export const metadata: Metadata = pageMetadata({
   title: "Friend",
@@ -68,8 +69,12 @@ export default async function FriendPage({ params }: PageProps<"/member/friends/
     );
   }
 
-  // Each token's life for its dialog; one that cannot be read just shows its card without one.
-  const histories = await Promise.all(friend.iceCreams.map((ice) => fetchIceCream(ice.id).catch(() => null)));
+  // Each token's life for its dialog; one that cannot be read just shows its card without one. The
+  // friend's player card (spec player-card 會員頁與好友頁的名片) is left out when it cannot be read.
+  const [histories, playerCard] = await Promise.all([
+    Promise.all(friend.iceCreams.map((ice) => fetchIceCream(ice.id).catch(() => null))),
+    fetchPlayerCard(friend.cardRef),
+  ]);
 
   const details = [
     { label: "會員編號", value: friend.memberCode ?? "—" },
@@ -83,36 +88,46 @@ export default async function FriendPage({ params }: PageProps<"/member/friends/
           <PageHeader eyebrow={`FRIEND / ${friend.memberCode ?? "—"}`} title={friend.nickname} />
           {friend.memberTitle && <MemberTitleTag look={friend.memberTitle} className="mt-4 text-body" />}
         </WithAvatar>
-        <dl className="mt-section-tight grid max-w-3xl grid-cols-1 border-t border-line md:grid-cols-2">
-          {details.map((item) => (
-            <div key={item.label} className="flex flex-col gap-1 border-b border-line py-4 md:pr-6">
-              <dt>
-                <MetaLabel>{item.label}</MetaLabel>
-              </dt>
-              <dd className="text-lead break-all text-ink">{item.value}</dd>
-            </div>
-          ))}
-          <div className="flex flex-col gap-1 border-b border-line py-4 md:pr-6">
-            <dt>
-              <MetaLabel>Steam</MetaLabel>
-            </dt>
-            <dd className="text-lead break-all text-ink">
-              {friend.steam ? (
-                <TextLink href={friend.steam.profileUrl}>{friend.steam.steamName ?? "已綁定"}</TextLink>
-              ) : (
-                <span className="text-ink-secondary">尚未綁定 Steam</span>
-              )}
-            </dd>
-          </div>
-          {friend.rating !== null && (
+        <div className="mt-section-tight grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+          <dl className="grid max-w-3xl grid-cols-1 self-start border-t border-line md:grid-cols-2">
+            {details.map((item) => (
+              <div key={item.label} className="flex flex-col gap-1 border-b border-line py-4 md:pr-6">
+                <dt>
+                  <MetaLabel>{item.label}</MetaLabel>
+                </dt>
+                <dd className="text-lead break-all text-ink">{item.value}</dd>
+              </div>
+            ))}
             <div className="flex flex-col gap-1 border-b border-line py-4 md:pr-6">
               <dt>
-                <MetaLabel>內戰分數</MetaLabel>
+                <MetaLabel>Steam</MetaLabel>
               </dt>
-              <dd className="font-mono text-lead text-ink tabular-nums">{friend.rating}</dd>
+              <dd className="text-lead break-all text-ink">
+                {friend.steam ? (
+                  <TextLink href={friend.steam.profileUrl}>{friend.steam.steamName ?? "已綁定"}</TextLink>
+                ) : (
+                  <span className="text-ink-secondary">尚未綁定 Steam</span>
+                )}
+              </dd>
             </div>
+            {friend.rating !== null && (
+              <div className="flex flex-col gap-1 border-b border-line py-4 md:pr-6">
+                <dt>
+                  <MetaLabel>內戰分數</MetaLabel>
+                </dt>
+                <dd className="font-mono text-lead text-ink tabular-nums">{friend.rating}</dd>
+              </div>
+            )}
+          </dl>
+          {playerCard && (
+            <section aria-labelledby="friend-card-title" className="flex flex-col gap-4">
+              <Heading level={2} size={3} id="friend-card-title">
+                玩家名片
+              </Heading>
+              <PlayerCardPanel card={playerCard} />
+            </section>
           )}
-        </dl>
+        </div>
       </Section>
 
       <Section spacing="tight" labelledBy="friend-ice-title">

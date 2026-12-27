@@ -6,12 +6,14 @@ import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { OpenFriendsButton } from "@/components/friends/open-friends-button";
 import { MEDAL_PLACES, MEDALS } from "@/components/legends/medals";
+import { PlayerCardPanel } from "@/components/identity/player-card";
 import { PopCountdown } from "@/components/queue/queue-live";
 import { cn } from "@/lib/utils";
 import type { MemberLegendStanding } from "@/types/legends";
 import type { MemberMatches } from "@/types/match";
 import type { OwnedCosmetic } from "@/types/cosmetic";
 import type { MemberPoints, MemberProfile } from "@/types/member";
+import type { PlayerCard } from "@/types/player-card";
 import type { Quest } from "@/types/quest";
 import type { QueueStatus } from "@/types/queue";
 import type { MemberRaceEntry } from "@/types/race-event";
@@ -40,6 +42,8 @@ export type OverviewData = {
   matches: MemberMatches | null;
   legends: MemberLegendStanding | null;
   cosmetics: OwnedCosmetic[] | null;
+  /** The member's own player card; null when the read failed or an older backend sent no handle. */
+  playerCard: PlayerCard | null;
 };
 
 const UNAVAILABLE = "暫時無法載入，請稍後再試。";
@@ -343,6 +347,16 @@ function LegendsBlock({ legends }: { legends: MemberLegendStanding | null }) {
   );
 }
 
+/** 我的玩家名片: what other members see on clicking the member's face (spec player-card). */
+function PlayerCardBlock({ card }: { card: PlayerCard | null }) {
+  return (
+    <Block id="overview-player-card" title="我的玩家名片">
+      <p className="text-caption text-ink-secondary">其他會員點你的頭像時，看到的就是這張名片。</p>
+      {card ? <PlayerCardPanel card={card} /> : <Unavailable />}
+    </Block>
+  );
+}
+
 /**
  * The member page's 總覽 (spec member-overview): what waits, today's check-in, newbie quests, what is
  * next, the scrim record, the member's own Legends places and the looks worn now. Every state comes
@@ -359,6 +373,7 @@ export function MemberOverviewPanel({ data }: { data: OverviewData }) {
         <UpcomingBlock profile={data.profile} raceEntries={data.raceEntries} />
         <RecordBlock matches={data.matches} />
         <LegendsBlock legends={data.legends} />
+        <PlayerCardBlock card={data.playerCard} />
       </div>
       {data.cosmetics ? (
         <EquippedStrip owned={data.cosmetics} nickname={data.profile.nickname} headingLevel={2} />

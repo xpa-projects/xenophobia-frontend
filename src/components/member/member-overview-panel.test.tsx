@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import type { MemberLegendStanding } from "@/types/legends";
 import type { MemberMatches } from "@/types/match";
 import type { MemberPoints, MemberProfile } from "@/types/member";
+import type { PlayerCard } from "@/types/player-card";
 import type { Quest } from "@/types/quest";
 import type { MemberRaceEntry } from "@/types/race-event";
 import { MemberOverviewPanel, type OverviewData } from "./member-overview-panel";
@@ -110,6 +111,21 @@ const legends: MemberLegendStanding = {
   ],
 };
 
+const playerCard: PlayerCard = {
+  identity: {
+    kind: "member",
+    nickname: "小明",
+    faceUrl: null,
+    memberTitle: null,
+    frame: null,
+    cardRef: "11111111-1111-4111-8111-111111111111",
+  },
+  avatar: { canvas: { size: 1024, face: { x: 256, y: 192, size: 448 } }, layers: [] },
+  iceShowcase: [],
+  stats: { cs2: { rating: 1042, matches: 1, wins: 1 }, ac: null, legends: null },
+  viewer: { relation: "self", friendHref: null },
+};
+
 const data = (overrides: Partial<OverviewData> = {}): OverviewData => ({
   profile,
   pending: { iceCreams: 0, friends: 0, newsUnread: 0, queue: null },
@@ -123,6 +139,7 @@ const data = (overrides: Partial<OverviewData> = {}): OverviewData => ({
   matches,
   legends,
   cosmetics: [],
+  playerCard,
   ...overrides,
 });
 
@@ -135,7 +152,7 @@ const headings = () =>
 describe("MemberOverviewPanel", () => {
   it("shows the blocks in order, leaving out 待處理 when nothing waits", () => {
     render(<MemberOverviewPanel data={data()} />);
-    expect(headings()).toEqual(["今日簽到", "新手任務", "接下來", "戰績", "我的傳奇榜", "目前裝備"]);
+    expect(headings()).toEqual(["今日簽到", "新手任務", "接下來", "戰績", "我的傳奇榜", "我的玩家名片", "目前裝備"]);
   });
 
   it("lists what waits, each written out", () => {
@@ -292,10 +309,22 @@ describe("MemberOverviewPanel", () => {
   });
 
   it("says a block could not be loaded while the others still show", () => {
-    render(<MemberOverviewPanel data={data({ points: null, matches: null, legends: null, cosmetics: null })} />);
-    for (const name of ["今日簽到", "戰績", "我的傳奇榜", "目前裝備"]) {
+    render(
+      <MemberOverviewPanel
+        data={data({ points: null, matches: null, legends: null, cosmetics: null, playerCard: null })}
+      />,
+    );
+    for (const name of ["今日簽到", "戰績", "我的傳奇榜", "我的玩家名片", "目前裝備"]) {
       expect(block(name)).toHaveTextContent("暫時無法載入");
     }
     expect(within(block("接下來")).getByRole("link", { name: "冬季聚會" })).toBeInTheDocument();
+  });
+
+  it("shows the member's own player card as others see it, without the card's own links", () => {
+    render(<MemberOverviewPanel data={data()} />);
+    const card = block("我的玩家名片");
+    expect(card).toHaveTextContent("其他會員點你的頭像時，看到的就是這張名片。");
+    expect(card).toHaveTextContent("1042");
+    expect(within(card).queryByRole("link", { name: "前往會員頁" })).toBeNull();
   });
 });

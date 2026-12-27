@@ -4,6 +4,7 @@ import RaceChampionshipPage from "./[id]/page";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchRaceChampionship, fetchRaceChampionships } from "@/lib/public-content-client";
 import type { RaceChampionshipDetail } from "@/types/race-championship";
+import { removePlayerCards } from "@/test-fixtures/player-cards";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -104,6 +105,7 @@ describe("/games/assetto-corsa/championships/[id]", () => {
     render(await page());
     expect(screen.getByRole("link", { name: "R15 開幕戰" })).toHaveAttribute("href", "/games/assetto-corsa/events/e15");
     expect(screen.getByText("每週五晚上。")).toBeInTheDocument();
+    removePlayerCards();
     const standings = within(screen.getByRole("list", { name: "車手排名" })).getAllByRole("listitem");
     expect(standings[0]).toHaveTextContent("名次 1阿明總積分 28.5");
     expect(standings[0]).toHaveAttribute("data-frame", "frame.line");
