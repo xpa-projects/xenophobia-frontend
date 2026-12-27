@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Spotlight } from "@/components/brand/spotlight";
 import { Heading } from "@/components/brand/typography";
-import { frameRow } from "@/components/cosmetics/frame";
 import { PlayerLineItems } from "@/components/match/player-line";
 import { cn } from "@/lib/utils";
 import type { ManagedMatch, MatchServerSession, ScrimServerOption, TeamCandidate } from "@/types/match";
@@ -97,7 +96,7 @@ function CandidateCard({
             </p>
             <ul className="border-t border-line">
               {side.players.map((player) => (
-                <li key={player.playerId} {...frameRow(player.frame, "border-b border-line py-2")}>
+                <li key={player.playerId} className="border-b border-line">
                   <PlayerLineItems player={player} rating={player.rating} />
                 </li>
               ))}

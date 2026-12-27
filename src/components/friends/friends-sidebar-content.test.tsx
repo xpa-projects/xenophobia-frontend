@@ -76,7 +76,7 @@ describe("FriendsSidebarContent", () => {
 
     const invites = screen.getByRole("list", { name: /內戰場次邀請/ });
     const [group, signup] = within(invites).getAllByRole("listitem");
-    expect(group).toHaveTextContent("「小華」（大學室友）邀你加入小隊");
+    expect(group).toHaveTextContent("小華備註：大學室友邀你加入小隊");
     expect(group).toHaveTextContent("報名中・7 / 10 人");
     expect(within(group).getByRole("button", { name: "加入小隊" })).toBeInTheDocument();
     expect(within(signup).getByRole("link", { name: "前往報名" })).toHaveAttribute("href", "/matches/x2");
@@ -119,5 +119,40 @@ describe("FriendsSidebarContent", () => {
     expect(headings()).toEqual(["好友清單", "加好友"]);
     expect(screen.getByText(/目前沒有好友/)).toBeInTheDocument();
     expect(screen.getByLabelText(/朋友的會員編號/)).toBeInTheDocument();
+  });
+});
+
+describe("FriendsSidebarContent identities (spec member-friends 好友的稱號)", () => {
+  it("draws each friend as an M identity linking their page, with the delete button outside the frame", () => {
+    const flame = { template: "frame.flame", params: { mainColor: "#ff5a1f", position: "all" }, imageUrl: null };
+    const overview: FriendsOverview = {
+      ...empty,
+      friends: [
+        {
+          memberId: "m2",
+          nickname: "小華",
+          memberCode: "XPA-0002",
+          hasSteam: true,
+          since: "2026-10-30T10:00:00.000Z",
+          note: null,
+          identity: {
+            kind: "member",
+            nickname: "小華",
+            faceUrl: `/api/avatar-thumbs/${"d".repeat(32)}.webp`,
+            memberTitle: null,
+            frame: flame,
+            cardRef: "c",
+          },
+        },
+      ],
+    };
+    render(<FriendsSidebarContent overview={overview} />);
+    const row = within(screen.getByRole("list", { name: "好友清單 1" })).getByRole("listitem");
+    const unit = row.querySelector("[data-identity='M']") as HTMLElement;
+    expect(unit).toHaveAttribute("data-frame", "frame.flame");
+    expect(unit.querySelector("[data-face-thumb]")).not.toBeNull();
+    expect(within(unit).getByRole("link", { name: "小華" })).toHaveAttribute("href", "/member/friends/m2");
+    expect(within(unit).queryByRole("button", { name: "刪除" })).toBeNull();
+    expect(within(row).getByRole("button", { name: "刪除" })).toBeInTheDocument();
   });
 });

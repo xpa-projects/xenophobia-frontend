@@ -1,3 +1,4 @@
+import type { PlayerIdentityView } from "@/types/identity";
 import type { CosmeticLook } from "./cosmetic";
 import type { IceShowcaseItem } from "./ice-cream";
 /** Scrim match types, as the backend's /api/matches routes return them. */
@@ -176,6 +177,8 @@ export type MatchPlayer = {
   frame?: CosmeticLook | null;
   /** The ice creams the member shows (at most three, in order); empty or missing for guests. */
   iceShowcase?: IceShowcaseItem[];
+  /** The person as every list shows them (spec player-identity-display); missing from an older backend. */
+  identity?: PlayerIdentityView;
 };
 
 /** One player's change in one rated match: the team result plus the personal part. */
@@ -271,6 +274,7 @@ export type CandidateSide = {
     memberTitle?: CosmeticLook | null;
     frame?: CosmeticLook | null;
     iceShowcase?: IceShowcaseItem[];
+    identity?: PlayerIdentityView;
   }[];
   suggestedCaptain: string;
 };

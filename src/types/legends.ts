@@ -1,3 +1,5 @@
+import type { PlayerIdentityView } from "@/types/identity";
+import type { AvatarView } from "./avatar";
 import type { CosmeticLook } from "./cosmetic";
 
 /** One place on a board: only the place, the member's nickname and the number are public. */
@@ -6,6 +8,8 @@ export type LegendEntry = {
   nickname: string;
   /** The equipped title (spec member-cosmetics); null or missing when none. */
   memberTitle?: CosmeticLook | null;
+  /** The person as every list shows them (spec player-identity-display); missing from an older backend. */
+  identity?: PlayerIdentityView;
   value: number;
 };
 
@@ -25,7 +29,15 @@ export type LegendBoard = {
 export type Legends = {
   overall: {
     title: string;
-    entries: Array<{ rank: number; nickname: string; memberTitle?: CosmeticLook | null; points: number }>;
+    entries: Array<{
+      rank: number;
+      nickname: string;
+      memberTitle?: CosmeticLook | null;
+      identity?: PlayerIdentityView;
+      /** Only overall places 1–3: the whole avatar for the podium (no helmet); missing from an older backend. */
+      avatar?: AvatarView;
+      points: number;
+    }>;
   };
   boards: LegendBoard[];
 };

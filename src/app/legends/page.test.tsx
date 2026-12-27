@@ -166,11 +166,12 @@ describe("LegendsPage", () => {
     const [first, second, tied, fourth] = within(screen.getByRole("list", { name: "內戰鐵人" })).getAllByRole(
       "listitem",
     );
-    expect(first.querySelector("svg")).toHaveClass("text-gold");
-    expect(second.querySelector("svg")).toHaveClass("text-silver");
-    expect(tied.querySelector("svg")).toHaveClass("text-silver");
+    const trophy = (row: HTMLElement) => row.querySelector("svg.lucide-trophy");
+    expect(trophy(first)).toHaveClass("text-gold");
+    expect(trophy(second)).toHaveClass("text-silver");
+    expect(trophy(tied)).toHaveClass("text-silver");
     expect(first).toHaveTextContent("第 1 名");
-    expect(fourth.querySelector("svg")).toBeNull();
+    expect(trophy(fourth)).toBeNull();
   });
 
   it("labels boards that do not count, and says when a board is empty", async () => {

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { MetaLabel } from "@/components/brand/meta-label";
-import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
+import { PlayerIdentity } from "@/components/identity/player-identity";
 import { Heading } from "@/components/brand/typography";
 import type { LegendBoard } from "@/types/legends";
 import { legendTabHref, tabOf } from "@/utils/legend-tabs";
+import { identityOrLegacy } from "@/utils/player-identity";
 import { BOARD_ICONS } from "./legend-board";
 
 /**
@@ -41,10 +42,13 @@ export function LegendLeaders({ boards }: { boards: LegendBoard[] }) {
                     </span>
                     <span className="flex max-w-full flex-col items-end text-body text-ink">
                       {leaders.map((entry) => (
-                        <span key={entry.nickname} className="flex max-w-full items-center justify-end gap-2">
-                          <span className="min-w-0 truncate">{entry.nickname}</span>
-                          <MemberTitleTag look={entry.memberTitle} />
-                        </span>
+                        <PlayerIdentity
+                          key={entry.nickname}
+                          identity={identityOrLegacy(entry, "member")}
+                          density="M"
+                          setting="community"
+                          className="max-w-full"
+                        />
                       ))}
                     </span>
                   </span>

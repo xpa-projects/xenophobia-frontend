@@ -8,10 +8,9 @@ import {
 import { CONFIRM_TRIGGER_CLASSES, ConfirmDialog } from "@/components/brand/confirm-dialog";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { TextLink } from "@/components/brand/text-link";
-import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
 import { MATCH_STATUS_TEXT } from "@/components/match/match-status";
 import { AddFriendForm, FriendActionButton } from "@/components/member/friend-forms";
-import { FriendName, friendHref } from "@/components/member/friend-name";
+import { FriendIdentity, friendHref } from "@/components/member/friend-name";
 import type { FriendPerson, FriendsOverview, MatchInvite } from "@/types/friends";
 
 /**
@@ -161,14 +160,20 @@ function PersonRow({
   children: ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-line py-4">
-      <div className="flex min-w-0 flex-col gap-1">
-        <FriendName nickname={person.nickname} note={memo} href={href} memberTitle={person.memberTitle} />
-        <span className="flex flex-wrap gap-x-4 gap-y-1">
-          <MetaLabel>{person.memberCode ?? "—"}</MetaLabel>
-          {!person.hasSteam && <MetaLabel>尚未綁定 Steam</MetaLabel>}
-          {note && <MetaLabel>{note}</MetaLabel>}
-        </span>
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line py-2">
+      <div className="min-w-0 flex-1">
+        <FriendIdentity
+          person={person}
+          note={memo}
+          href={href}
+          below={
+            <span className="flex flex-wrap gap-x-4 gap-y-1">
+              <MetaLabel>{person.memberCode ?? "—"}</MetaLabel>
+              {!person.hasSteam && <MetaLabel>尚未綁定 Steam</MetaLabel>}
+              {note && <MetaLabel>{note}</MetaLabel>}
+            </span>
+          }
+        />
       </div>
       <div className="flex flex-wrap items-start gap-3">{children}</div>
     </li>
@@ -183,12 +188,15 @@ function MatchInviteRow({ invite }: { invite: MatchInvite }) {
         <TextLink href={`/matches/${match.id}`} className="text-lead text-ink">
           {match.title}
         </TextLink>
-        <p className="text-body text-ink-secondary">
-          「{invite.from.nickname}」
-          <MemberTitleTag look={invite.from.memberTitle} className="mx-1" />
-          {invite.from.note && <span className="text-ink-secondary">（{invite.from.note}）</span>}
-          {invite.kind === "group" ? "邀你加入小隊" : "邀你報名這一場"}
-        </p>
+        <FriendIdentity
+          person={invite.from}
+          note={invite.from.note}
+          below={
+            <span className="text-body text-ink-secondary">
+              {invite.kind === "group" ? "邀你加入小隊" : "邀你報名這一場"}
+            </span>
+          }
+        />
         <MetaLabel>
           {MATCH_STATUS_TEXT[match.status]}・{match.playerCount} / {match.rosterSize} 人
         </MetaLabel>

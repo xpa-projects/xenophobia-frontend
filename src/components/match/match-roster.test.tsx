@@ -46,14 +46,15 @@ describe("MatchRoster cosmetics", () => {
 
     render(<MatchRoster match={match} />);
 
-    const ming = screen.getByText("阿明").closest("li") as HTMLElement;
+    const ming = screen.getByText("阿明").closest("[data-identity]") as HTMLElement;
     expect(ming).toHaveAttribute("data-frame", "frame.pulse");
     expect(ming).toHaveClass("frame-pulse");
     expect(ming.style.getPropertyValue("--skin-speed")).toBe("2.5s");
     expect(ming).toHaveTextContent("稱號：內戰鐵人");
 
-    const guest = screen.getByText("訪客甲").closest("li") as HTMLElement;
+    const guest = screen.getByText("訪客甲").closest("[data-identity]") as HTMLElement;
     expect(guest).not.toHaveAttribute("data-frame");
+    expect(guest).toHaveClass("my-3");
     expect(guest).not.toHaveTextContent("稱號");
   });
 
@@ -87,7 +88,7 @@ describe("MatchRoster cosmetics", () => {
 
     render(<MatchRoster match={match} />);
 
-    const ming = screen.getByText("阿明").closest("li") as HTMLElement;
+    const ming = screen.getByText("阿明").closest("[data-identity]") as HTMLElement;
     expect(ming).toHaveAttribute("data-frame", "frame.flame");
     expect(ming).toHaveAttribute("data-flame-position", "all");
     expect(ming).toHaveAttribute("data-flame-intensity", "high");

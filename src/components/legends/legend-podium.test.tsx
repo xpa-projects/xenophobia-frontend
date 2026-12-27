@@ -23,10 +23,11 @@ describe("LegendPodium", () => {
     expect(stepOf("阿明")).toHaveClass("col-start-2");
     expect(stepOf("小美")).toHaveClass("col-start-3");
 
-    const trophy = (name: string) => stepOf(name).querySelector("svg") as SVGElement;
-    expect(trophy("阿明")).toHaveClass("text-gold", "size-20");
-    expect(trophy("小華")).toHaveClass("text-silver", "size-14");
-    expect(trophy("小美")).toHaveClass("text-bronze", "size-10");
+    // The trophy sits in the pedestal beside the place, the avatar leads the step.
+    const trophy = (name: string) => stepOf(name).querySelector(".podium-pedestal .lucide-trophy") as SVGElement;
+    expect(trophy("阿明")).toHaveClass("text-gold", "size-7");
+    expect(trophy("小華")).toHaveClass("text-silver", "size-6");
+    expect(trophy("小美")).toHaveClass("text-bronze", "size-5");
     expect(trophy("阿明")).toHaveAttribute("aria-hidden", "true");
   });
 
@@ -78,5 +79,50 @@ describe("LegendPodium titles", () => {
     );
     expect(stepOf("阿明")).toHaveTextContent("稱號：派對常客");
     expect(stepOf("小華")).not.toHaveTextContent("稱號");
+  });
+});
+
+describe("LegendPodium avatars (spec player-identity-display 頒獎台的整個頭像)", () => {
+  const avatar = {
+    canvas: { size: 1024, face: { x: 256, y: 192, size: 448 } },
+    layers: [{ slot: "base" as const, imageUrl: "/media/images/base.png" }],
+    helmet: null,
+  };
+  const frame = { template: "frame.pulse", params: { mainColor: "#ff0000", speed: "slow" }, imageUrl: null };
+  const identity = (nickname: string) => ({
+    kind: "member" as const,
+    nickname,
+    faceUrl: null,
+    memberTitle: null,
+    frame: nickname === "阿明" ? frame : null,
+    cardRef: null,
+  });
+  const dressed = entries.map((entry) => ({ ...entry, identity: identity(entry.nickname), avatar }));
+
+  it("draws each place's whole avatar and frame, the trophy and pedestal outside the frame", () => {
+    render(<LegendPodium title="傳奇總榜" entries={dressed} />);
+    const first = stepOf("阿明");
+    expect(first.querySelector("[data-avatar='full'] img")).toHaveAttribute("src", expect.stringContaining("base.png"));
+    const unit = first.querySelector("[data-identity='L']") as HTMLElement;
+    expect(unit).toHaveAttribute("data-frame", "frame.pulse");
+    expect(unit.querySelector(".lucide-trophy")).toBeNull();
+    expect(unit.querySelector(".podium-pedestal")).toBeNull();
+    // Stacked and centred, the title tag only as wide as its text.
+    expect(unit).toHaveClass("flex-col", "text-center");
+    expect(unit.querySelector("div")).toHaveClass("items-center");
+    expect(first.querySelector("[data-ice-showcase]")).toBeNull();
+  });
+
+  it("shrinks the 2nd and 3rd places' avatars on phones, not the 1st", () => {
+    render(<LegendPodium title="傳奇總榜" entries={dressed} />);
+    const box = (name: string) => stepOf(name).querySelector("[data-avatar]") as HTMLElement;
+    expect(box("阿明").className).not.toContain("max-sm:size-18");
+    expect(box("小華").className).toContain("max-sm:size-18");
+    expect(box("小美").className).toContain("max-sm:size-18");
+  });
+
+  it("shows the outline for an older backend's entry without an avatar", () => {
+    render(<LegendPodium title="傳奇總榜" entries={entries} />);
+    expect(stepOf("阿明").querySelector(".lucide-user-round")).not.toBeNull();
   });
 });

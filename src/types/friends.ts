@@ -1,3 +1,4 @@
+import type { PlayerIdentityView } from "@/types/identity";
 import type { AvatarView } from "./avatar";
 import type { MemberBestLap } from "@/types/race-leaderboard";
 import type { CosmeticLook } from "@/types/cosmetic";
@@ -12,6 +13,8 @@ export type FriendPerson = {
   hasSteam: boolean;
   /** The equipped title (spec member-cosmetics); null or missing when none. */
   memberTitle?: CosmeticLook | null;
+  /** The person as every list shows them (spec player-identity-display); missing from an older backend. */
+  identity?: PlayerIdentityView;
 };
 
 /** A friend, with the viewer's own private note (null when none). */
@@ -48,7 +51,13 @@ export type MatchInvite = {
   id: string;
   kind: MatchInviteKind;
   /** The inviting friend, with the viewer's own private note. */
-  from: { nickname: string; memberCode: string | null; note: string | null; memberTitle?: CosmeticLook | null };
+  from: {
+    nickname: string;
+    memberCode: string | null;
+    note: string | null;
+    memberTitle?: CosmeticLook | null;
+    identity?: PlayerIdentityView;
+  };
   match: { id: string; title: string; status: MatchStatus; playerCount: number; rosterSize: number };
   createdAt: string;
 };

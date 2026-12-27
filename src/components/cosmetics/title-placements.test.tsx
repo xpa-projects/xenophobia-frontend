@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { FriendName } from "@/components/member/friend-name";
+import { FriendIdentity } from "@/components/member/friend-name";
 import { ParticipantList } from "@/components/party/party-registration";
 
 jest.mock("@/app/member/actions", () => ({ registrationAction: jest.fn() }));
@@ -8,8 +8,8 @@ const title = { template: "title.basic", params: { text: "派對常客", textCol
 
 describe("titles beside nicknames", () => {
   it("follows a friend's nickname, before the viewer's note", () => {
-    render(<FriendName nickname="小華" note="室友" memberTitle={title} />);
-    expect(screen.getByText("小華").parentElement).toHaveTextContent("小華稱號：派對常客備註：室友");
+    const { container } = render(<FriendIdentity person={{ nickname: "小華", memberTitle: title }} note="室友" />);
+    expect(container.querySelector("[data-identity]")).toHaveTextContent("小華稱號：派對常客備註：室友");
   });
 
   it("shows members' titles in the participant list, never for guests", () => {

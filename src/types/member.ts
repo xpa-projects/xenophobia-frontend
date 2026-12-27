@@ -1,3 +1,4 @@
+import type { PlayerIdentityView } from "@/types/identity";
 import type { AvatarView } from "./avatar";
 import type { CosmeticLook } from "./cosmetic";
 import type { LegalKey } from "./legal";
@@ -118,6 +119,8 @@ export type Participant = {
   guest: boolean;
   /** The equipped title (spec member-cosmetics); null or missing when none. */
   memberTitle?: CosmeticLook | null;
+  /** The person as every list shows them (spec player-identity-display); missing from an older backend. */
+  identity?: PlayerIdentityView;
 };
 
 /** A signed-in member's view of one sub-party: its own count, sign-up and list. */

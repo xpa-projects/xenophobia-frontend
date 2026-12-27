@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AvatarImage } from "@/components/avatar/avatar-image";
+import { TextLink } from "@/components/brand/text-link";
 import { frameRow } from "@/components/cosmetics/frame";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
 import { FaceThumb } from "@/components/identity/face-thumb";
@@ -40,6 +41,10 @@ export function PlayerIdentity({
   trailing,
   below,
   showcase,
+  href,
+  kindLabel,
+  avatarClassName,
+  layout = "row",
   className,
 }: {
   identity: PlayerIdentityView;
@@ -50,17 +55,37 @@ export function PlayerIdentity({
   trailing?: ReactNode;
   below?: ReactNode;
   showcase?: ReactNode;
+  /** Links the nickname (a friend's page); the slots keep their own links and buttons. */
+  href?: string;
+  /** The words naming a non-member here (default 訪客／非會員車手; a party list says 非會員). */
+  kindLabel?: string;
+  /** Overrides the avatar box (the podium's smaller 2nd and 3rd places). */
+  avatarClassName?: string;
+  /** `stack`: the avatar over the name and title, all centred (the podium); `row` everywhere else. */
+  layout?: "row" | "stack";
   className?: string;
 }) {
   const parts = identityParts(density, setting);
-  const label = KIND_LABEL[identity.kind];
+  const label =
+    identity.kind === "member" || identity.kind === "deleted" ? null : (kindLabel ?? KIND_LABEL[identity.kind]);
   const kindNote = label && label !== identity.nickname ? label : null;
   const picture =
     parts.avatar === "full" ? (
-      <AvatarImage avatar={avatar} className={cn(AVATAR_BOX.L, "rounded-xs")} />
+      <AvatarImage avatar={avatar} className={cn(AVATAR_BOX.L, "rounded-xs", avatarClassName)} />
     ) : (
-      <FaceThumb src={identity.faceUrl} size={IDENTITY_AVATAR_SIZE[density].wide} className={AVATAR_BOX[density]} />
+      <FaceThumb
+        src={identity.faceUrl}
+        size={IDENTITY_AVATAR_SIZE[density].wide}
+        className={cn(AVATAR_BOX[density], avatarClassName)}
+      />
     );
+  const name = href ? (
+    <TextLink href={href} className="truncate text-ink">
+      {identity.nickname}
+    </TextLink>
+  ) : (
+    <span className="truncate">{identity.nickname}</span>
+  );
 
   if (density === "XS") {
     return (
@@ -69,7 +94,7 @@ export function PlayerIdentity({
         className={cn("inline-flex items-center gap-1 align-middle whitespace-nowrap", className)}
       >
         {picture}
-        <span>{identity.nickname}</span>
+        {href ? <TextLink href={href}>{identity.nickname}</TextLink> : <span>{identity.nickname}</span>}
         {kindNote && <span className="text-caption text-ink-muted">（{kindNote}）</span>}
       </span>
     );
@@ -81,8 +106,10 @@ export function PlayerIdentity({
       {kindNote}
     </span>
   ) : null;
+  const stacked = layout === "stack";
   const unit = cn(
     "flex items-center rounded-sm px-2 py-1",
+    stacked && "flex-col text-center",
     density === "L" ? "gap-4" : density === "M" ? "gap-3" : "gap-2",
     className,
   );
@@ -94,11 +121,13 @@ export function PlayerIdentity({
       <div
         className={cn(
           "relative z-10 flex min-w-0",
-          density === "S" ? "flex-wrap items-center gap-x-2" : "flex-col justify-center",
+          density === "S"
+            ? "flex-wrap items-center gap-x-2"
+            : cn("max-w-full flex-col justify-center", stacked ? "items-center" : "items-start"),
         )}
       >
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-          <span className="truncate">{identity.nickname}</span>
+        <span className={cn("flex max-w-full min-w-0 flex-wrap items-center gap-x-2", stacked && "justify-center")}>
+          {name}
           {density === "S" && title}
           {note}
         </span>

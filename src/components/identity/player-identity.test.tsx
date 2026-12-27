@@ -156,4 +156,29 @@ describe("FaceThumb", () => {
     const { container } = render(<FaceThumb src={null} size={20} />);
     expect(container.querySelector("[data-face-fallback]")).not.toBeNull();
   });
+
+  it("links the nickname when given a page, the only link in the unit", () => {
+    render(<PlayerIdentity identity={member()} density="M" setting="community" href="/member/friends/x" />);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "阿明" })).toHaveAttribute("href", "/member/friends/x");
+  });
+
+  it("names a party's non-member in the list's own words, once", () => {
+    const guest: PlayerIdentityView = {
+      kind: "nonmember",
+      nickname: "小胖",
+      faceUrl: null,
+      memberTitle: null,
+      frame: null,
+      cardRef: null,
+    };
+    render(<PlayerIdentity identity={guest} density="M" setting="community" kindLabel="非會員" />);
+    expect(screen.getAllByText("非會員")).toHaveLength(1);
+    expect(screen.queryByText("非會員車手")).not.toBeInTheDocument();
+  });
+
+  it("never labels a member, whatever label the list passes", () => {
+    render(<PlayerIdentity identity={member()} density="M" setting="community" kindLabel="非會員" />);
+    expect(screen.queryByText("非會員")).not.toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 import { MetaLabel } from "@/components/brand/meta-label";
 import { OpenFriendsButton } from "@/components/friends/open-friends-button";
-import { FriendName, friendHref } from "@/components/member/friend-name";
+import { FriendIdentity, friendHref } from "@/components/member/friend-name";
 import type { MatchFriends } from "@/types/friends";
 import { InviteFriendButton } from "./match-buttons";
 
@@ -42,22 +42,23 @@ export function MatchInviteFriends({ matchId, friends }: { matchId: string; frie
           return (
             <li
               key={friend.memberId}
-              className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-line py-4"
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line py-2"
             >
-              <div className="flex min-w-0 flex-col gap-1">
-                <FriendName
-                  nickname={friend.nickname}
+              <div className="min-w-0 flex-1">
+                <FriendIdentity
+                  person={friend}
                   note={friend.note}
                   href={friendHref(friend.memberId)}
-                  memberTitle={friend.memberTitle}
+                  below={
+                    state.length > 0 ? (
+                      <span className="flex flex-wrap gap-x-4 gap-y-1">
+                        {state.map((text) => (
+                          <MetaLabel key={text}>{text}</MetaLabel>
+                        ))}
+                      </span>
+                    ) : undefined
+                  }
                 />
-                {state.length > 0 && (
-                  <span className="flex flex-wrap gap-x-4 gap-y-1">
-                    {state.map((text) => (
-                      <MetaLabel key={text}>{text}</MetaLabel>
-                    ))}
-                  </span>
-                )}
               </div>
               {!friend.seated && (
                 <div className="flex flex-wrap items-start gap-3">

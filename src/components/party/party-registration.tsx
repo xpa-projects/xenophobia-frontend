@@ -13,7 +13,8 @@ import type {
 } from "@/types/member";
 import { registrationAction } from "@/app/member/actions";
 import { RegistrationButton } from "./registration-button";
-import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
+import { PlayerIdentity } from "@/components/identity/player-identity";
+import { identityOrLegacy } from "@/utils/player-identity";
 
 const STATUS_TEXT: Record<RegistrationStatus, string> = {
   open: "開放報名中",
@@ -118,7 +119,10 @@ export function ParticipantCount({
   );
 }
 
-/** The participants a signed-in member may see: nickname with a member's equipped title, Discord ID, guests marked 非會員. */
+/**
+ * The participants a signed-in member may see, each an M identity (spec party-registration 參加者名單的稱號):
+ * face, nickname over the equipped title, the whole frame, the Discord ID at the end; guests marked 非會員.
+ */
 export function ParticipantList({ participants, labelledBy }: { participants: Participant[]; labelledBy: string }) {
   if (participants.length === 0) {
     return <p className="text-body text-ink-secondary">目前還沒有人報名。</p>;
@@ -126,16 +130,15 @@ export function ParticipantList({ participants, labelledBy }: { participants: Pa
   return (
     <ol aria-labelledby={labelledBy} className="border-t border-line">
       {participants.map((participant) => (
-        <li
-          key={`${participant.discordId}-${participant.registeredAt}`}
-          className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line py-3"
-        >
-          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-ink">
-            {participant.nickname}
-            <MemberTitleTag look={participant.memberTitle} />
-            {participant.guest && <span className="font-mono text-meta text-ink-muted">非會員</span>}
-          </span>
-          <span className="font-mono text-meta text-ink-secondary">{participant.discordId || "—"}</span>
+        <li key={`${participant.discordId}-${participant.registeredAt}`} className="border-b border-line">
+          <PlayerIdentity
+            identity={identityOrLegacy(participant, participant.guest ? "nonmember" : "member")}
+            density="M"
+            setting="community"
+            kindLabel="非會員"
+            className="text-body text-ink"
+            trailing={<span className="font-mono text-meta text-ink-secondary">{participant.discordId || "—"}</span>}
+          />
         </li>
       ))}
     </ol>

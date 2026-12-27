@@ -1,5 +1,4 @@
 import { Heading } from "@/components/brand/typography";
-import { frameRow } from "@/components/cosmetics/frame";
 import type { MatchDetail, MatchPlayer } from "@/types/match";
 import { PlayerLineItems } from "@/components/match/player-line";
 
@@ -9,7 +8,7 @@ import { PlayerLineItems } from "@/components/match/player-line";
  */
 function PlayerLine({ player, showRating }: { player: MatchPlayer; showRating: boolean }) {
   return (
-    <li {...frameRow(player.frame, "border-b border-line py-3")}>
+    <li className="border-b border-line py-1">
       <PlayerLineItems player={player} rating={showRating ? player.rating : undefined} />
     </li>
   );

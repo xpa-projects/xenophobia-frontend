@@ -308,7 +308,7 @@ describe("/matches/[id]", () => {
       within(teamB)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(["隊長小明1000", "訪客C1000"]);
+    ).toEqual(["小明隊長1000", "訪客C1000"]);
     // DOM order A, stage, B (left to right); on narrow screens the stage moves up first.
     const stage = container.querySelector("[data-stage]")!.parentElement!;
     const columns = [...stage.parentElement!.children].map((el) =>

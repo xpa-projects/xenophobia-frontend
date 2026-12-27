@@ -1,6 +1,5 @@
 import { MapPinned } from "lucide-react";
 import { Heading } from "@/components/brand/typography";
-import { frameRow } from "@/components/cosmetics/frame";
 import { cn } from "@/lib/utils";
 import type {
   ConfirmedTeam,
@@ -98,10 +97,19 @@ function TeamColumn({
           if (!player) return null;
           const stats = statsOf.get(id);
           return (
-            <li key={id} {...frameRow(player.frame, "flex flex-col gap-1 border-b border-line py-3")}>
-              <PlayerLineItems player={player} rating={player.rating} />
-              {stats && <StatsLine stats={stats} />}
-              {player.ratingChange && <RatingChangeLine change={player.ratingChange} />}
+            <li key={id} className="border-b border-line py-1">
+              <PlayerLineItems
+                player={player}
+                rating={player.rating}
+                below={
+                  stats || player.ratingChange ? (
+                    <>
+                      {stats && <StatsLine stats={stats} />}
+                      {player.ratingChange && <RatingChangeLine change={player.ratingChange} />}
+                    </>
+                  ) : undefined
+                }
+              />
             </li>
           );
         })}

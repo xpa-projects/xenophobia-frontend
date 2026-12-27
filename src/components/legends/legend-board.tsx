@@ -23,7 +23,8 @@ import { Heading } from "@/components/brand/typography";
 import { MyBoardStanding } from "./my-legend-standing";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
+import { PlayerIdentity } from "@/components/identity/player-identity";
+import { identityOrLegacy } from "@/utils/player-identity";
 import type { LegendEntry, MemberLegendStanding } from "@/types/legends";
 import { MEDAL_PLACES, MEDALS } from "./medals";
 
@@ -57,7 +58,8 @@ export function EmptyBoard() {
 
 /**
  * Hairline rows of place (mono, with an sr-only 「第 N 名」; places 1 to 3 add a gold, silver or bronze
- * trophy), nickname with the member's equipped title, and value with its unit. Rows are not interactive.
+ * trophy), the member's M identity (face, nickname over title, the whole frame; spec player-identity-display
+ * 社群名單的身分單元), and value with its unit. Rows are not interactive.
  */
 export function LegendRows({ label, unit, entries }: { label: string; unit: string; entries: LegendEntry[] }) {
   return (
@@ -65,7 +67,7 @@ export function LegendRows({ label, unit, entries }: { label: string; unit: stri
       {entries.map((entry) => (
         <li
           key={`${entry.rank}-${entry.nickname}`}
-          className="flex items-baseline gap-5 border-t border-line py-4 md:gap-8"
+          className="flex items-center gap-5 border-t border-line py-1 md:gap-8"
         >
           <span
             className={cn(
@@ -79,10 +81,12 @@ export function LegendRows({ label, unit, entries }: { label: string; unit: stri
               <Trophy aria-hidden="true" className={cn("size-5 shrink-0", MEDALS[entry.rank].text)} />
             )}
           </span>
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="min-w-0 truncate text-lead text-ink">{entry.nickname}</span>
-            <MemberTitleTag look={entry.memberTitle} />
-          </span>
+          <PlayerIdentity
+            identity={identityOrLegacy(entry, "member")}
+            density="M"
+            setting="community"
+            className="min-w-0 flex-1 text-lead text-ink"
+          />
           <span className="shrink-0 font-mono text-body text-ink-secondary tabular-nums">
             {entry.value} {unit}
           </span>
