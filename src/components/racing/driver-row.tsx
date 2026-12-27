@@ -1,9 +1,8 @@
 import { Trophy } from "lucide-react";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { PreviewCard } from "@/components/brand/preview-card";
 import { frameRow } from "@/components/cosmetics/frame";
-import { HelmetIcon } from "@/components/cosmetics/helmet-icon";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
+import { FaceThumb } from "@/components/identity/face-thumb";
 import { MEDALS } from "@/components/legends/medals";
 import { cn } from "@/lib/utils";
 import type { DriverLooks } from "@/types/race-driver";
@@ -11,8 +10,9 @@ import type { DriverLooks } from "@/types/race-driver";
 /**
  * Driver rows (spec race-driver-display): every Assetto Corsa list with one driver a line (sign-ups,
  * session results, 未出賽, lap boards, championship standings). One list item per driver: place (in
- * ranked lists), the helmet place, nickname and title, then the page's own values. A member's frame
- * wraps the whole row (frameRow(), as in the scrim room).
+ * ranked lists), the face thumbnail (spec 車手列的臉部小圖: the `ac` identity's face, wearing the
+ * equipped helmet; the person outline for a non-member or an older backend), nickname and title, then the
+ * page's own values. A member's frame wraps the whole row (frameRow(), as in the scrim room).
  *
  * The layout follows the list's own width (a container query, so results folded into a narrow column
  * lay out right): from 42rem one line under one aria-hidden header row (none for a list without
@@ -37,16 +37,14 @@ export type DriverColumn = {
 };
 
 const PLACE_TRACK = "3.5rem";
-const HELMET_TRACK = "1.5rem";
+const FACE_TRACK = "1.75rem";
 const NAME_TRACK = "minmax(0,1.6fr)";
 
 function listStyle(columns: DriverColumn[], ranked: boolean): CSSProperties {
-  const lead = ranked ? [PLACE_TRACK, HELMET_TRACK, NAME_TRACK] : [HELMET_TRACK, NAME_TRACK];
+  const lead = ranked ? [PLACE_TRACK, FACE_TRACK, NAME_TRACK] : [FACE_TRACK, NAME_TRACK];
   return {
     "--driver-cols": [...lead, ...columns.map((column) => column.width)].join(" "),
-    "--driver-cols-narrow": (ranked ? ["auto", HELMET_TRACK, "minmax(0,1fr)"] : [HELMET_TRACK, "minmax(0,1fr)"]).join(
-      " ",
-    ),
+    "--driver-cols-narrow": (ranked ? ["auto", FACE_TRACK, "minmax(0,1fr)"] : [FACE_TRACK, "minmax(0,1fr)"]).join(" "),
   } as CSSProperties;
 }
 
@@ -134,9 +132,8 @@ export type DriverCell = { column: DriverColumn; value: ReactNode };
 /**
  * One driver. `place` is shown in ranked lists (null = no place, e.g. a timed line with only cut laps;
  * `placeText` replaces it, e.g. DSQ). `name` is the nickname (text or a link); `under` sits below it
- * (penalties). `nickname` is the same name as plain text, for the closer look at the helmet. The helmet
- * place is the member's helmet, a button opening it large (spec race-driver-display 放大看頭盔); the grey
- * default helmet for a member wearing none, and nothing for a non-member driver, hidden from assistive tech.
+ * (penalties). `nickname` is the same name as plain text. The face thumbnail is decorative and opens
+ * nothing: the nickname beside it names the driver.
  */
 export function DriverRow({
   looks,
@@ -171,26 +168,9 @@ export function DriverRow({
           {placeText ?? (place !== null ? place : "—")}
         </span>
       )}
-      {looks.member && looks.helmet ? (
-        // Above the row's frame, like the scrim room's cups.
-        <span data-driver-helmet className="relative z-10 flex size-6 items-center justify-center">
-          <PreviewCard
-            label={`${nickname}的頭盔`}
-            trigger={<HelmetIcon look={looks.helmet} size={24} />}
-            className="size-6 text-ink"
-          >
-            <HelmetIcon look={looks.helmet} size={112} className="text-ink" />
-            <span className="text-center text-lead text-ink [overflow-wrap:anywhere]">{nickname}</span>
-            {looks.helmetName && (
-              <span className="text-center text-caption text-ink-secondary">{looks.helmetName}</span>
-            )}
-          </PreviewCard>
-        </span>
-      ) : (
-        <span aria-hidden="true" data-driver-helmet className="flex size-6 items-center justify-center">
-          {looks.member && <HelmetIcon look={null} size={24} className="text-ink-muted" />}
-        </span>
-      )}
+      <span data-driver-face className="flex size-7 items-center justify-center">
+        <FaceThumb src={looks.identity?.faceUrl ?? null} size={28} className="size-6 md:size-7" />
+      </span>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>

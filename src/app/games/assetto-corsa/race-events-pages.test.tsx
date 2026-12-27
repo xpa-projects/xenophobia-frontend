@@ -574,19 +574,27 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(race[1]).toHaveTextContent("非會員車手");
     const didNotStart = within(screen.getByRole("list", { name: "未出賽" })).getAllByRole("listitem");
     expect(didNotStart.map((row) => row.textContent)).toEqual(["阿明"]);
-    // A member gets the grey default helmet; the non-member's helmet place stays empty.
-    expect(didNotStart[0].querySelector("[data-driver-helmet] [data-helmet-icon]")).not.toBeNull();
-    expect(race[1].querySelector("[data-driver-helmet]")).toBeEmptyDOMElement();
+    // Without an identity the person outline keeps the face's place; no helmet anywhere.
+    expect(didNotStart[0].querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
+    expect(race[1].querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
+    expect(document.querySelector("[data-helmet-icon]")).toBeNull();
   });
 
   it("gives a timed event one list of driver rows: best clean lap, every lap, a dash for only cut laps (spec 計時成績表)", async () => {
-    const helmet = { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null };
+    const identity = {
+      kind: "member" as const,
+      nickname: "小華",
+      faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
+      memberTitle: null,
+      frame: null,
+      cardRef: "c",
+    };
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
         kind: "timed",
         status: "running",
         timedStandings: [
-          { position: 1, name: "小華", carName: "URD Bayro GT3", bestLapMs: 139000, laps: 3, member: true, helmet },
+          { position: 1, name: "小華", carName: "URD Bayro GT3", bestLapMs: 139000, laps: 3, member: true, identity },
           { position: 2, name: "阿明", carName: "URD Bayro GT3", bestLapMs: 139400, laps: 12, member: true },
           { position: null, name: "非會員車手", carName: "URD Bayro GT3", bestLapMs: null, laps: 2, member: false },
         ],
@@ -598,20 +606,16 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(list.tagName).toBe("OL");
     const rows = within(list).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      // The closed card behind the helmet button says the nickname again.
-      "名次 1小華小華車種 URD Bayro GT3・最快圈 2:19.000・圈數 3",
+      "名次 1小華車種 URD Bayro GT3・最快圈 2:19.000・圈數 3",
       "名次 2阿明車種 URD Bayro GT3・最快圈 2:19.400・圈數 12",
       "名次 —非會員車手車種 URD Bayro GT3・最快圈 —沒有不切彎的圈・圈數 2",
     ]);
-    expect(rows[0].querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
-      "data-helmet",
-      "helmet.pattern",
-    );
-    expect(rows[2].querySelector("[data-driver-helmet]")).toBeEmptyDOMElement();
+    expect(rows[0].querySelector("[data-driver-face] [data-face-thumb]")).not.toBeNull();
+    expect(rows[2].querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
     expect(screen.queryByRole("list", { name: "練習成績" })).not.toBeInTheDocument();
   });
 
-  it("frames a member's row and shows their title and helmet in the results and sign-ups (spec race-driver-display)", async () => {
+  it("frames a member's row and shows their title and face in the results and sign-ups (spec race-driver-display)", async () => {
     const looks = {
       member: true,
       memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
@@ -621,6 +625,14 @@ describe("/games/assetto-corsa/events/[id]", () => {
         imageUrl: null,
       },
       helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
+      identity: {
+        kind: "member" as const,
+        nickname: "阿明",
+        faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
+        memberTitle: null,
+        frame: null,
+        cardRef: "c",
+      },
     };
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
@@ -664,11 +676,11 @@ describe("/games/assetto-corsa/events/[id]", () => {
       const [row] = within(screen.getByRole("list", { name })).getAllByRole("listitem");
       expect(row).toHaveAttribute("data-frame", "frame.pulse");
       expect(row).toHaveTextContent("稱號：銀河車神");
-      expect(row.querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
-        "data-helmet",
-        "helmet.pattern",
-      );
+      // The face wears the helmet (composed by the backend); no helmet place or button of its own.
+      expect(row.querySelector("[data-driver-face] [data-face-thumb]")).not.toBeNull();
+      expect(row.querySelector("[data-helmet-icon]")).toBeNull();
     }
+    expect(screen.queryByRole("button", { name: /的頭盔$/ })).not.toBeInTheDocument();
   });
 
   it("shows each penalty with its reason, and DSQ in place of the position", async () => {

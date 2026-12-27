@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import type { MatchServer } from "@/types/match";
+import type { MatchPlayer, MatchServer } from "@/types/match";
 import type { ScoreboardRow } from "@/utils/scoreboard";
 import { MatchScoreboard } from "./match-scoreboard";
 
@@ -121,5 +121,58 @@ describe("MatchScoreboard extras", () => {
     const rowB = screen.getByRole("rowheader", { name: /乙/ });
     expect(within(rowB).getByText("MVP")).toBeInTheDocument();
     expect(within(screen.getByRole("rowheader", { name: /甲/ })).queryByText("MVP")).toBeNull();
+  });
+
+  it("shows the S identity: face and nickname, never a title or frame; 訪客 for a guest, the outline without one", () => {
+    const title = { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null };
+    const frame = { template: "frame.pulse", params: { mainColor: "#00e5ff", speed: "slow" }, imageUrl: null };
+    const player = (playerId: string, identity: MatchPlayer["identity"]): MatchPlayer => ({
+      playerId,
+      name: playerId,
+      team: "A",
+      isCaptain: false,
+      joinedAt: "2026-12-01T00:00:00.000Z",
+      rating: 1000,
+      memberTitle: title,
+      frame,
+      identity,
+    });
+    const players = new Map<string, MatchPlayer>([
+      [
+        "甲",
+        player("甲", {
+          kind: "member",
+          nickname: "甲",
+          faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
+          memberTitle: title,
+          frame,
+          cardRef: "c",
+        }),
+      ],
+      [
+        "乙",
+        player("乙", { kind: "guest", nickname: "乙", faceUrl: null, memberTitle: null, frame: null, cardRef: null }),
+      ],
+    ]);
+    render(
+      <MatchScoreboard
+        matchId="m1"
+        server={server}
+        teamNames={{ A: "A 隊", B: "B 隊" }}
+        rows={[row("甲", "A"), row("乙", "B"), row("丙", "B")]}
+        players={players}
+        detail="full"
+        sorts={sorts}
+      />,
+    );
+    const member = screen.getByRole("rowheader", { name: /甲/ });
+    expect(member.querySelector("[data-face-thumb]")?.getAttribute("src")).toMatch(/0123456789abcdef\.webp$/);
+    expect(member).not.toHaveTextContent("銀河車神");
+    expect(document.querySelector("[data-frame]")).toBeNull();
+    const guest = screen.getByRole("rowheader", { name: /乙/ });
+    expect(guest).toHaveTextContent(/^乙訪客$/);
+    expect(guest.querySelector("[data-face-fallback]")).not.toBeNull();
+    // A seat with no room player (an outsider) gets the outline too.
+    expect(screen.getByRole("rowheader", { name: /丙/ }).querySelector("[data-face-fallback]")).not.toBeNull();
   });
 });

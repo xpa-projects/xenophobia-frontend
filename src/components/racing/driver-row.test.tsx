@@ -24,6 +24,14 @@ function results() {
           frame: look("frame.pulse", { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "slow" }),
           helmet: look("helmet.pattern", { lineColor: "#f4f4f5", pattern: "checker" }),
           helmetName: "終點旗",
+          identity: {
+            kind: "member",
+            nickname: "阿明",
+            faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
+            memberTitle: null,
+            frame: null,
+            cardRef: "card-1",
+          },
         }}
         nickname="阿明"
         cells={[
@@ -65,64 +73,39 @@ describe("DriverList / DriverRow", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("names every value and reads place, the helmet button, name, title and values, never the header or a default helmet", () => {
+  it("names every value and reads place, name, title and values, never the header or the face", () => {
     const { container } = results();
     const [ming, hua] = screen.getAllByRole("listitem");
     expect(hua).toHaveTextContent(/^名次 2小華車種 URD Bayro GT3・總時間 24:33.010$/);
-    // The closed card (with the nickname and the helmet's name again) is not read.
-    ming.querySelector("[popover]")!.remove();
     expect(ming).toHaveTextContent(/^名次 1阿明稱號：銀河車神車種 URD Bayro GT3・總時間 24:31.552$/);
-    expect(within(ming).getByRole("button", { name: "阿明的頭盔" })).toBeInTheDocument();
     expect(container.querySelector("[data-driver-header]")).toHaveAttribute("aria-hidden", "true");
-    expect(hua.querySelector("[data-driver-helmet]")).toHaveAttribute("aria-hidden", "true");
     // The 「・」 between values is for the eye only.
     expect(within(ming).getByText("・")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("frames a member's row and draws their helmet; the default helmet for a member without one", () => {
+  it("frames a member's row and shows their face thumbnail, which opens nothing (spec 車手列的臉部小圖)", () => {
     results();
     const [ming, hua, guest] = screen.getAllByRole("listitem");
     expect(ming).toHaveAttribute("data-frame", "frame.pulse");
-    expect(ming.querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
-      "data-helmet",
-      "helmet.pattern",
-    );
     expect(within(ming).getByText("銀河車神")).toBeInTheDocument();
+    const face = ming.querySelector("[data-driver-face] [data-face-thumb]")!;
+    expect(face.getAttribute("src")).toMatch(/\/api\/avatar-thumbs\/0123456789abcdef0123456789abcdef\.webp$/);
+    expect(face.closest("[aria-hidden]")).not.toBeNull();
+    // No helmet place or closer look any more.
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-helmet-icon], [popover]")).toBeNull();
 
     expect(hua).not.toHaveAttribute("data-frame");
-    const plain = hua.querySelector("[data-driver-helmet] [data-helmet-icon]")!;
-    expect(plain).not.toHaveAttribute("data-helmet");
-    expect(plain).toHaveClass("text-ink-muted");
-
-    // A non-member driver keeps an empty helmet place, so every name lines up.
-    expect(guest.querySelector("[data-driver-helmet]")).toBeEmptyDOMElement();
+    // Without an identity (an older backend, or none sent) the outline keeps the place, so names line up.
+    expect(hua.querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
+    expect(guest.querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
     expect(guest).toHaveTextContent("名次 DSQ");
     expect(guest).toHaveTextContent("+5 秒：切彎");
   });
 
-  it("opens a worn helmet large with the nickname and its name; nothing to open for the others", () => {
-    results();
-    const [ming, hua, guest] = screen.getAllByRole("listitem");
-    const button = within(ming).getByRole("button", { name: "阿明的頭盔" });
-    const card = document.getElementById(button.getAttribute("popovertarget")!)!;
-    expect(card.querySelector("[data-helmet-icon]")).toHaveAttribute("data-helmet", "helmet.pattern");
-    expect(card).toHaveTextContent("阿明終點旗");
-    expect(within(hua).queryByRole("button")).not.toBeInTheDocument();
-    expect(within(guest).queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("leaves the helmet's name out when an older backend sends none, and takes a link as the name", () => {
-    render(
-      <DriverRow
-        looks={{ member: true, helmet: look("helmet.solid", { lineColor: "#f4f4f5" }) }}
-        nickname="阿明"
-        name={<a href="/x">阿明</a>}
-        cells={[]}
-      />,
-    );
+  it("takes a link as the name", () => {
+    render(<DriverRow looks={{ member: true }} nickname="阿明" name={<a href="/x">阿明</a>} cells={[]} />);
     expect(screen.getByRole("link", { name: "阿明" })).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "阿明的頭盔" });
-    expect(document.getElementById(button.getAttribute("popovertarget")!)).toHaveTextContent(/^阿明$/);
   });
 
   it("puts trophies on places 1–3 and an unordered list without places", () => {
@@ -160,7 +143,7 @@ describe("DriverList / DriverRow", () => {
     const { container } = results();
     const wrapper = container.querySelector("[data-driver-list]") as HTMLElement;
     expect(wrapper).toHaveClass("@container");
-    expect(wrapper.style.getPropertyValue("--driver-cols")).toBe("3.5rem 1.5rem minmax(0,1.6fr) minmax(0,1fr) 6rem");
+    expect(wrapper.style.getPropertyValue("--driver-cols")).toBe("3.5rem 1.75rem minmax(0,1.6fr) minmax(0,1fr) 6rem");
   });
 
   it("keeps the frame on the item without actions, and puts a host's buttons outside the frame with them", () => {

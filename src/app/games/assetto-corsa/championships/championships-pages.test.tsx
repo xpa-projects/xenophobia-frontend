@@ -52,6 +52,14 @@ const detail: RaceChampionshipDetail = {
       memberTitle: null,
       frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
       helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
+      identity: {
+        kind: "member",
+        nickname: "阿明",
+        faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
+        memberTitle: null,
+        frame: null,
+        cardRef: "c",
+      },
     },
     { place: 2, nickname: "小華", total: 12, perRound: [12, null] },
   ],
@@ -97,15 +105,14 @@ describe("/games/assetto-corsa/championships/[id]", () => {
     expect(screen.getByRole("link", { name: "R15 開幕戰" })).toHaveAttribute("href", "/games/assetto-corsa/events/e15");
     expect(screen.getByText("每週五晚上。")).toBeInTheDocument();
     const standings = within(screen.getByRole("list", { name: "車手排名" })).getAllByRole("listitem");
-    expect(standings[0]).toHaveTextContent("名次 1阿明阿明總積分 28.5");
+    expect(standings[0]).toHaveTextContent("名次 1阿明總積分 28.5");
     expect(standings[0]).toHaveAttribute("data-frame", "frame.line");
-    expect(standings[0].querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
-      "data-helmet",
-      "helmet.pattern",
-    );
+    expect(standings[0].querySelector("[data-driver-face] [data-face-thumb]")).not.toBeNull();
+    expect(standings[1].querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /的頭盔$/ })).not.toBeInTheDocument();
     expect(standings[0].querySelector("[data-driver-place] svg")).not.toBeNull();
     const region = screen.getByRole("region", { name: "各站積分表" });
-    expect(region.querySelector("[data-helmet], [data-frame]")).toBeNull();
+    expect(region.querySelector("[data-face-thumb], [data-frame]")).toBeNull();
     expect(region).toHaveClass("relative", "overflow-x-auto");
     const rows = within(region).getAllByRole("row");
     expect(within(rows[1]).getByRole("rowheader")).toHaveTextContent("阿明");

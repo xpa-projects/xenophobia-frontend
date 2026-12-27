@@ -1,4 +1,5 @@
 import type { CosmeticLook } from "@/types/cosmetic";
+import type { PlayerIdentityView } from "@/types/identity";
 
 /**
  * What the backend sends with every Assetto Corsa row that stands for a driver (spec race-driver-display
@@ -10,6 +11,11 @@ export type DriverLooks = {
   memberTitle?: CosmeticLook | null;
   frame?: CosmeticLook | null;
   helmet?: CosmeticLook | null;
-  /** The equipped helmet's name, for the closer look at it. */
+  /** No longer shown (the face thumbnail wears the helmet); sent by the backend one more release. */
   helmetName?: string | null;
+  /**
+   * The driver's identity in the `ac` context (spec race-driver-display 車手列的臉部小圖): the face thumbnail
+   * wears the equipped helmet. Older backends send none, and then the row shows the person outline.
+   */
+  identity?: PlayerIdentityView;
 };

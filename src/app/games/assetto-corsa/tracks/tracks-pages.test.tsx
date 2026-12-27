@@ -36,6 +36,14 @@ const board: LapBoard = {
       memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
       frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
       helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
+      identity: {
+        kind: "member",
+        nickname: "小華",
+        faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
+        memberTitle: null,
+        frame: null,
+        cardRef: "c",
+      },
     },
     {
       place: 2,
@@ -87,12 +95,10 @@ describe("/games/assetto-corsa/tracks/[id]", () => {
     expect(list.tagName).toBe("OL");
     // rows[0] stands for the header row of the old table, so the numbering below stays readable.
     const rows = [null, ...within(list).getAllByRole("listitem")] as HTMLElement[];
-    expect(rows[1]).toHaveTextContent("名次 1小華小華稱號：銀河車神圈速 2:18.900");
+    expect(rows[1]).toHaveTextContent("名次 1小華稱號：銀河車神圈速 2:18.900");
     expect(rows[1]).toHaveAttribute("data-frame", "frame.line");
-    expect(rows[1].querySelector("[data-driver-helmet] [data-helmet-icon]")).toHaveAttribute(
-      "data-helmet",
-      "helmet.pattern",
-    );
+    expect(rows[1].querySelector("[data-driver-face] [data-face-thumb]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /的頭盔$/ })).not.toBeInTheDocument();
     expect(rows[2]).not.toHaveAttribute("data-frame");
     expect(rows[1]).toHaveTextContent("2:18.900");
     expect(within(rows[1]).getByRole("link", { name: "R12 週五 GT3" })).toHaveAttribute(

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InfoDialog } from "@/components/brand/info-dialog";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
-import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
+import { FaceThumb } from "@/components/identity/face-thumb";
 import { cn } from "@/lib/utils";
 import type { MatchPlayer, MatchServer, StatsDetail } from "@/types/match";
 import {
@@ -142,8 +142,15 @@ function TeamTable({
               return (
                 <tr key={row.playerId} className="border-b border-line" data-scoreboard-row={row.playerId}>
                   <th scope="row" className="sticky left-0 z-10 bg-background py-3 pr-6 text-left font-normal">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink">
+                    {/* S identity (spec player-identity-display cs2-table): face and nickname, never a title or frame. */}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink" data-identity="S">
+                      <FaceThumb src={player?.identity?.faceUrl ?? null} size={28} className="size-6 md:size-7" />
                       {player?.name ?? row.name}
+                      {player?.identity?.kind === "guest" && (
+                        <span data-identity-kind className="text-meta text-ink-muted">
+                          訪客
+                        </span>
+                      )}
                       {mvpIds.has(row.playerId) && (
                         <span
                           lang="en"
@@ -153,7 +160,6 @@ function TeamTable({
                           MVP
                         </span>
                       )}
-                      {player?.memberTitle && <MemberTitleTag look={player.memberTitle} />}
                     </span>
                   </th>
                   {columns.map((column) => {
