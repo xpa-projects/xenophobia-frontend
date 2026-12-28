@@ -119,10 +119,8 @@ export type Participant = {
   registeredAt: string;
   /** A non-member an admin added by hand. */
   guest: boolean;
-  /** The equipped title (spec member-cosmetics); null or missing when none. */
-  memberTitle?: CosmeticLook | null;
-  /** The person as every list shows them (spec player-identity-display); missing from an older backend. */
-  identity?: PlayerIdentityView;
+  /** The person as every list shows them (spec player-identity-display): a guest is `nonmember`. */
+  identity: PlayerIdentityView;
 };
 
 /** A signed-in member's view of one sub-party: its own count, sign-up and list. */

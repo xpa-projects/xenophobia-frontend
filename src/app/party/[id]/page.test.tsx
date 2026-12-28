@@ -5,6 +5,7 @@ import PartyDetailError from "./error";
 import { fetchMatches, fetchPartyDetail } from "@/lib/public-content-client";
 import { fetchMemberRegistration, fetchRaceEvents } from "@/lib/member-session";
 import type { MemberRegistrationView } from "@/types/member";
+import { identity } from "@/test-fixtures/identity";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -247,9 +248,27 @@ describe("party registration block", () => {
     registered: false,
     blockedBy: null,
     participants: [
-      { nickname: "小明", discordId: "ming#1", registeredAt: "2026-09-01T00:00:00Z", guest: false },
-      { nickname: "小華", discordId: "hua#1", registeredAt: "2026-09-02T00:00:00Z", guest: false },
-      { nickname: "朋友A", discordId: "", registeredAt: "2026-09-03T00:00:00Z", guest: true },
+      {
+        nickname: "小明",
+        discordId: "ming#1",
+        registeredAt: "2026-09-01T00:00:00Z",
+        guest: false,
+        identity: identity("小明"),
+      },
+      {
+        nickname: "小華",
+        discordId: "hua#1",
+        registeredAt: "2026-09-02T00:00:00Z",
+        guest: false,
+        identity: identity("小華"),
+      },
+      {
+        nickname: "朋友A",
+        discordId: "",
+        registeredAt: "2026-09-03T00:00:00Z",
+        guest: true,
+        identity: identity("朋友A", { kind: "nonmember" }),
+      },
     ],
     subParties: [],
     raceEntriesToCancel: 0,
@@ -447,7 +466,15 @@ describe("sub-party registration", () => {
         count: 1,
         registered: false,
         blockedBy: "main-required",
-        participants: [{ nickname: "小華", discordId: "hua#1", registeredAt: "2026-09-02T00:00:00Z", guest: false }],
+        participants: [
+          {
+            nickname: "小華",
+            discordId: "hua#1",
+            registeredAt: "2026-09-02T00:00:00Z",
+            guest: false,
+            identity: identity("小華"),
+          },
+        ],
       },
     ],
     raceEntriesToCancel: 0,

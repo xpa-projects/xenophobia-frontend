@@ -1,10 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import { LegendPodium } from "./legend-podium";
+import { identity } from "@/test-fixtures/identity";
 
 const entries = [
-  { rank: 1, nickname: "阿明", points: 29 },
-  { rank: 2, nickname: "小華", points: 18 },
-  { rank: 3, nickname: "小美", points: 12 },
+  { rank: 1, nickname: "阿明", identity: identity("阿明"), points: 29 },
+  { rank: 2, nickname: "小華", identity: identity("小華"), points: 18 },
+  { rank: 3, nickname: "小美", identity: identity("小美"), points: 12 },
 ];
 
 const stepOf = (name: string) => screen.getByText(name).closest("li") as HTMLElement;
@@ -44,9 +45,9 @@ describe("LegendPodium", () => {
       <LegendPodium
         title="傳奇總榜"
         entries={[
-          { rank: 1, nickname: "阿明", points: 20 },
-          { rank: 1, nickname: "小華", points: 20 },
-          { rank: 3, nickname: "小美", points: 12 },
+          { rank: 1, nickname: "阿明", identity: identity("阿明"), points: 20 },
+          { rank: 1, nickname: "小華", identity: identity("小華"), points: 20 },
+          { rank: 3, nickname: "小美", identity: identity("小美"), points: 12 },
         ]}
       />,
     );
@@ -66,14 +67,16 @@ describe("LegendPodium titles", () => {
           {
             rank: 1,
             nickname: "阿明",
+            identity: identity("阿明", {
+              memberTitle: {
+                template: "title.basic",
+                params: { text: "派對常客", textColor: "#ffd166" },
+                imageUrl: null,
+              },
+            }),
             points: 29,
-            memberTitle: {
-              template: "title.basic",
-              params: { text: "派對常客", textColor: "#ffd166" },
-              imageUrl: null,
-            },
           },
-          { rank: 2, nickname: "小華", points: 18, memberTitle: null },
+          { rank: 2, nickname: "小華", identity: identity("小華"), points: 18 },
         ]}
       />,
     );

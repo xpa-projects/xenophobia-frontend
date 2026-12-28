@@ -4,7 +4,6 @@ import { formatCount } from "@/components/brand/meta-label";
 import { cn } from "@/lib/utils";
 import { PlayerIdentity } from "@/components/identity/player-identity";
 import type { Legends } from "@/types/legends";
-import { identityOrLegacy } from "@/utils/player-identity";
 import { MEDAL_PLACES, MEDALS } from "./medals";
 import { PodiumReveal } from "./podium-reveal";
 
@@ -43,7 +42,7 @@ export function LegendPodium({ title, entries }: { title: string; entries: Legen
                 <span key={i} className="flex min-w-0 flex-col items-center">
                   {i > 0 && <span className="sr-only">、</span>}
                   <PlayerIdentity
-                    identity={identityOrLegacy(member, "member")}
+                    identity={member.identity}
                     density="L"
                     setting="community"
                     avatar={member.avatar ?? null}

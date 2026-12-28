@@ -179,13 +179,13 @@ export function DriverRow({
             <FaceThumb src={looks.identity.faceUrl} size={28} className="size-6 md:size-7" />
           </PlayerCardTrigger>
         ) : (
-          <FaceThumb src={looks.identity?.faceUrl ?? null} size={28} className="size-6 md:size-7" />
+          <FaceThumb src={looks.identity.faceUrl} size={28} className="size-6 md:size-7" />
         )}
       </span>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-          {looks.memberTitle && <MemberTitleTag look={looks.memberTitle} />}
+          {looks.identity.memberTitle && <MemberTitleTag look={looks.identity.memberTitle} />}
         </span>
         {under}
       </span>
@@ -218,7 +218,7 @@ export function DriverRow({
   if (actions === undefined) {
     return (
       <li
-        {...frameRow(looks.frame, cn(ROW_GRID, "border-b border-line-subtle px-2 py-3 text-body"))}
+        {...frameRow(looks.identity.frame, cn(ROW_GRID, "border-b border-line-subtle px-2 py-3 text-body"))}
         data-line-key={lineKey}
       >
         {content}
@@ -234,7 +234,7 @@ export function DriverRow({
         ACTIONS_SUBGRID,
       )}
     >
-      <div {...frameRow(looks.frame, cn(ROW_GRID, "px-2 py-3 text-body"))}>{content}</div>
+      <div {...frameRow(looks.identity.frame, cn(ROW_GRID, "px-2 py-3 text-body"))}>{content}</div>
       <div data-driver-actions className="flex flex-wrap items-start justify-end gap-2">
         {actions}
       </div>

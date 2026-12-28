@@ -16,6 +16,7 @@ import type { Guide } from "@/types/guide";
 import type { ChatAdminView, RaceEventDetail, RaceEventSummary } from "@/types/race-event";
 import { lapTime, toTaipeiLocal } from "@/utils/race-event";
 import { removePlayerCards } from "@/test-fixtures/player-cards";
+import { identity } from "@/test-fixtures/identity";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -140,6 +141,7 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
     {
       id: "n1",
       nickname: "阿明",
+      identity: identity("阿明"),
       carId: "mx5",
       carName: "Mazda MX-5 Cup",
       skin: "xpa_red",
@@ -149,6 +151,7 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
     {
       id: "n2",
       nickname: "小華",
+      identity: identity("小華"),
       carId: "mx5",
       carName: "Mazda MX-5 Cup",
       skin: "xpa_black",
@@ -545,6 +548,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
                 rowId: "r1",
                 position: 1,
                 name: "小華",
+                identity: identity("小華"),
                 carName: "Mazda MX-5 Cup",
                 laps: 12,
                 totalTimeMs: 965432,
@@ -556,6 +560,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
                 rowId: "r2",
                 position: 2,
                 name: "非會員車手",
+                identity: identity("非會員車手", { kind: "nonmember" }),
                 carName: "Mazda MX-5 Cup",
                 laps: 11,
                 totalTimeMs: 0,
@@ -566,7 +571,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
             ],
           },
         ],
-        didNotStart: [{ nickname: "阿明", member: true, memberTitle: null, frame: null, helmet: null }],
+        didNotStart: [{ nickname: "阿明", identity: identity("阿明") }],
       }),
     );
     render(await page());
@@ -575,14 +580,14 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(race[1]).toHaveTextContent("非會員車手");
     const didNotStart = within(screen.getByRole("list", { name: "未出賽" })).getAllByRole("listitem");
     expect(didNotStart.map((row) => row.textContent)).toEqual(["阿明"]);
-    // Without an identity the person outline keeps the face's place; no helmet anywhere.
+    // Without a face the person outline keeps the face's place; no helmet anywhere.
     expect(didNotStart[0].querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
     expect(race[1].querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
     expect(document.querySelector("[data-helmet-icon]")).toBeNull();
   });
 
   it("gives a timed event one list of driver rows: best clean lap, every lap, a dash for only cut laps (spec 計時成績表)", async () => {
-    const identity = {
+    const hua = {
       kind: "member" as const,
       nickname: "小華",
       faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
@@ -595,9 +600,23 @@ describe("/games/assetto-corsa/events/[id]", () => {
         kind: "timed",
         status: "running",
         timedStandings: [
-          { position: 1, name: "小華", carName: "URD Bayro GT3", bestLapMs: 139000, laps: 3, member: true, identity },
-          { position: 2, name: "阿明", carName: "URD Bayro GT3", bestLapMs: 139400, laps: 12, member: true },
-          { position: null, name: "非會員車手", carName: "URD Bayro GT3", bestLapMs: null, laps: 2, member: false },
+          { position: 1, name: "小華", carName: "URD Bayro GT3", bestLapMs: 139000, laps: 3, identity: hua },
+          {
+            position: 2,
+            name: "阿明",
+            carName: "URD Bayro GT3",
+            bestLapMs: 139400,
+            laps: 12,
+            identity: identity("阿明"),
+          },
+          {
+            position: null,
+            name: "非會員車手",
+            carName: "URD Bayro GT3",
+            bestLapMs: null,
+            laps: 2,
+            identity: identity("非會員車手", { kind: "nonmember" }),
+          },
         ],
       }),
     );
@@ -619,20 +638,16 @@ describe("/games/assetto-corsa/events/[id]", () => {
 
   it("frames a member's row and shows their title and face in the results and sign-ups (spec race-driver-display)", async () => {
     const looks = {
-      member: true,
-      memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
-      frame: {
-        template: "frame.pulse",
-        params: { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "slow" },
-        imageUrl: null,
-      },
-      helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
       identity: {
         kind: "member" as const,
         nickname: "阿明",
         faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
-        memberTitle: null,
-        frame: null,
+        memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
+        frame: {
+          template: "frame.pulse",
+          params: { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "slow" },
+          imageUrl: null,
+        },
         cardRef: "c",
       },
     };
@@ -705,6 +720,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
                 rowId: "r1",
                 position: 1,
                 name: "小華",
+                identity: identity("小華"),
                 dsq: false,
                 penalties: [
                   { id: "x1", kind: "time", seconds: 5, points: null, reason: "第 3 圈切彎", label: "+5 秒" },
@@ -715,6 +731,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
                 rowId: "r2",
                 position: 2,
                 name: "阿明",
+                identity: identity("阿明"),
                 dsq: true,
                 penalties: [{ id: "x2", kind: "dsq", seconds: null, points: null, reason: "危險駕駛", label: "DSQ" }],
               },
@@ -1225,6 +1242,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
           rowId: `${sessionType}-1`,
           position: 1,
           name: "小華",
+          identity: identity("小華"),
           carName: "Mazda MX-5 Cup",
           laps: 3,
           totalTimeMs: 240000,

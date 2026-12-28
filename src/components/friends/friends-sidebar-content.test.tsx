@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import type { FriendsOverview } from "@/types/friends";
 import { FriendsSidebarContent } from "./friends-sidebar-content";
+import { identity } from "@/test-fixtures/identity";
 
 // The forms call Server Actions; rendering only needs them to exist.
 jest.mock("@/app/member/actions", () => ({
@@ -22,6 +23,7 @@ const full: FriendsOverview = {
       nickname: "小華",
       memberCode: "XPA-0002",
       hasSteam: true,
+      identity: identity("小華"),
       since: "2026-10-30T10:00:00.000Z",
       note: "大學室友",
     },
@@ -30,6 +32,7 @@ const full: FriendsOverview = {
       nickname: "小美",
       memberCode: "XPA-0003",
       hasSteam: false,
+      identity: identity("小美"),
       since: "2026-10-30T10:00:00.000Z",
       note: null,
     },
@@ -37,14 +40,14 @@ const full: FriendsOverview = {
   incoming: [
     {
       id: "r1",
-      member: { memberId: "m4", nickname: "阿強", memberCode: "XPA-0004", hasSteam: true },
+      member: { memberId: "m4", nickname: "阿強", memberCode: "XPA-0004", hasSteam: true, identity: identity("阿強") },
       createdAt: "2026-10-31T10:00:00.000Z",
     },
   ],
   outgoing: [
     {
       id: "r2",
-      member: { memberId: "m5", nickname: "小志", memberCode: "XPA-0005", hasSteam: true },
+      member: { memberId: "m5", nickname: "小志", memberCode: "XPA-0005", hasSteam: true, identity: identity("小志") },
       createdAt: "2026-10-31T10:00:00.000Z",
     },
   ],
@@ -52,14 +55,14 @@ const full: FriendsOverview = {
     {
       id: "i1",
       kind: "group",
-      from: { nickname: "小華", memberCode: "XPA-0002", note: "大學室友" },
+      from: { nickname: "小華", memberCode: "XPA-0002", note: "大學室友", identity: identity("小華") },
       match: { id: "x1", title: "週五內戰", status: "lobby", playerCount: 7, rosterSize: 10 },
       createdAt: "2026-10-31T11:00:00.000Z",
     },
     {
       id: "i2",
       kind: "signup",
-      from: { nickname: "小美", memberCode: "XPA-0003", note: null },
+      from: { nickname: "小美", memberCode: "XPA-0003", note: null, identity: identity("小美") },
       match: { id: "x2", title: "週六內戰", status: "lobby", playerCount: 2, rosterSize: 10 },
       createdAt: "2026-10-31T09:00:00.000Z",
     },

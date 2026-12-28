@@ -11,10 +11,8 @@ export type FriendPerson = {
   nickname: string;
   memberCode: string | null;
   hasSteam: boolean;
-  /** The equipped title (spec member-cosmetics); null or missing when none. */
-  memberTitle?: CosmeticLook | null;
-  /** The person as every list shows them (spec player-identity-display); missing from an older backend. */
-  identity?: PlayerIdentityView;
+  /** The person as every list shows them (spec player-identity-display): face, title and frame. */
+  identity: PlayerIdentityView;
 };
 
 /** A friend, with the viewer's own private note (null when none). */
@@ -57,8 +55,7 @@ export type MatchInvite = {
     nickname: string;
     memberCode: string | null;
     note: string | null;
-    memberTitle?: CosmeticLook | null;
-    identity?: PlayerIdentityView;
+    identity: PlayerIdentityView;
   };
   match: { id: string; title: string; status: MatchStatus; playerCount: number; rosterSize: number };
   createdAt: string;

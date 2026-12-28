@@ -134,8 +134,6 @@ describe("MatchScoreboard extras", () => {
       isCaptain: false,
       joinedAt: "2026-12-01T00:00:00.000Z",
       rating: 1000,
-      memberTitle: title,
-      frame,
       identity,
     });
     const players = new Map<string, MatchPlayer>([

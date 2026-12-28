@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { PlayerLineItems } from "./player-line";
+import { identity } from "@/test-fixtures/identity";
 
 describe("PlayerLineItems", () => {
   it("draws an M identity: name over title, captain under it, ice creams beside, the rating last", () => {
@@ -8,7 +9,6 @@ describe("PlayerLineItems", () => {
         player={{
           name: "Dragonfly",
           isCaptain: true,
-          memberTitle: { template: "title.basic", params: { text: "手槍俠", textColor: "#ffffff" }, imageUrl: null },
           iceShowcase: [{ id: "i1", serial: 1, cup: null, issuerName: "管理員" }],
           identity: {
             kind: "member",
@@ -44,7 +44,7 @@ describe("PlayerLineItems", () => {
   });
 
   it("leaves the rating out for visitors", () => {
-    render(<PlayerLineItems player={{ name: "訪客甲" }} />);
+    render(<PlayerLineItems player={{ name: "訪客甲", identity: identity("訪客甲") }} />);
     expect(screen.getByText("訪客甲").closest("[data-identity]")).not.toHaveTextContent(/\d/);
   });
 });

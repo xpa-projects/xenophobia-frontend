@@ -1,14 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import type { RaceLiveLine, RaceLiveView } from "@/types/race-event";
+import { identity } from "@/test-fixtures/identity";
 import { LiveRaceSection } from "./live-race";
 
 const line = (over: Partial<RaceLiveLine>): RaceLiveLine => ({
-  member: true,
-  memberTitle: null,
-  frame: null,
-  helmet: null,
-  helmetName: null,
+  identity: identity(over.name ?? "阿明"),
   position: 1,
   name: "阿明",
   carName: "Mazda MX-5 Cup",
@@ -52,7 +49,14 @@ describe("LiveRaceSection (spec race-live-timing)", () => {
           standings: [
             line({ fastest: true, skinName: "XPA 紅" }),
             line({ position: 2, name: "小華", gap: "+1.2", lastLapCut: true }),
-            line({ position: 3, name: "非會員車手", member: false, laps: 6, gap: "+1 圈", status: "finished" }),
+            line({
+              position: 3,
+              name: "非會員車手",
+              identity: identity("非會員車手", { kind: "nonmember" }),
+              laps: 6,
+              gap: "+1 圈",
+              status: "finished",
+            }),
             line({ position: 4, name: "小美", gap: "—", status: "disconnected" }),
           ],
         })}

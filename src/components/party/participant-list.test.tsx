@@ -19,7 +19,6 @@ describe("ParticipantList (spec party-registration 參加者名單的稱號)", (
               discordId: "amin#1",
               registeredAt: "2026-12-01T00:00:00.000Z",
               guest: false,
-              memberTitle: title,
               identity: {
                 kind: "member",
                 nickname: "阿明",
@@ -34,7 +33,6 @@ describe("ParticipantList (spec party-registration 參加者名單的稱號)", (
               discordId: "",
               registeredAt: "2026-12-02T00:00:00.000Z",
               guest: true,
-              memberTitle: null,
               identity: {
                 kind: "nonmember",
                 nickname: "小胖",

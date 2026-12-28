@@ -5,6 +5,7 @@ import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchRaceTrack, fetchRaceTracks } from "@/lib/public-content-client";
 import type { LapBoard } from "@/types/race-leaderboard";
 import { removePlayerCards } from "@/test-fixtures/player-cards";
+import { identity } from "@/test-fixtures/identity";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -33,16 +34,12 @@ const board: LapBoard = {
       lapAt: "2026-12-05T13:10:00.000Z",
       event: { id: "e1", code: "R12", title: "週五 GT3" },
       sessionType: "QUALIFY",
-      member: true,
-      memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
-      frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
-      helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
       identity: {
         kind: "member",
         nickname: "小華",
         faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
-        memberTitle: null,
-        frame: null,
+        memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
+        frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
         cardRef: "c",
       },
     },
@@ -55,10 +52,7 @@ const board: LapBoard = {
       lapAt: null,
       event: null,
       sessionType: "RACE",
-      member: true,
-      memberTitle: null,
-      frame: null,
-      helmet: null,
+      identity: identity("阿明"),
     },
   ],
 };

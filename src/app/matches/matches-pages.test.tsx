@@ -6,6 +6,7 @@ import { fetchManagedMatch, fetchMatchFriends, fetchMatchServers, fetchViewerMat
 import { fetchGuide, fetchMatchDetail, fetchMatches, fetchPartyList } from "@/lib/public-content-client";
 import { fetchMemberProfile } from "@/lib/member-session";
 import type { ManagedMatch, MatchDetail, MatchPlayer, MatchVeto, ViewerMatch } from "@/types/match";
+import { identity } from "@/test-fixtures/identity";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -69,6 +70,7 @@ const player = (id: string, name: string, rating = 1000, extra: object = {}) => 
   isCaptain: false,
   joinedAt: "2026-10-25T10:00:00.000Z",
   rating,
+  identity: identity(name),
   ...extra,
 });
 
@@ -224,6 +226,7 @@ describe("/matches/[id]", () => {
       nickname,
       memberCode: null,
       hasSteam: true,
+      identity: identity(nickname),
       seated: false,
       invited: { group: false, signup: false },
       note: null,
@@ -360,7 +363,12 @@ describe("/matches/[id]", () => {
       playerIds: ids,
       total,
       average: total / ids.length,
-      players: ids.map((id) => ({ playerId: id, name: `玩家${id}`, rating: total / ids.length })),
+      players: ids.map((id) => ({
+        playerId: id,
+        name: `玩家${id}`,
+        rating: total / ids.length,
+        identity: identity(`玩家${id}`),
+      })),
       suggestedCaptain: ids[0],
     });
     const draft: ManagedMatch = {
@@ -488,6 +496,7 @@ describe("/matches/[id] drafting and team names", () => {
     players: ids.map((id) => ({
       playerId: id,
       name: `玩家${id}`,
+      identity: identity(`玩家${id}`),
       ...(withRatings ? { rating: total / ids.length } : {}),
     })),
     suggestedCaptain: ids[0],

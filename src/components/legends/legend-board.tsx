@@ -24,7 +24,6 @@ import { MyBoardStanding } from "./my-legend-standing";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PlayerIdentity } from "@/components/identity/player-identity";
-import { identityOrLegacy } from "@/utils/player-identity";
 import type { LegendEntry, MemberLegendStanding } from "@/types/legends";
 import { MEDAL_PLACES, MEDALS } from "./medals";
 
@@ -82,7 +81,7 @@ export function LegendRows({ label, unit, entries }: { label: string; unit: stri
             )}
           </span>
           <PlayerIdentity
-            identity={identityOrLegacy(entry, "member")}
+            identity={entry.identity}
             density="M"
             setting="community"
             className="min-w-0 flex-1 text-lead text-ink"

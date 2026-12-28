@@ -1,13 +1,10 @@
 import type { RaceLiveLine } from "@/types/race-event";
+import { identity } from "@/test-fixtures/identity";
 import { announceChanges } from "./live-announce";
 
 const line = (name: string, position: number, over: Partial<RaceLiveLine> = {}): RaceLiveLine => ({
   lineKey: `k-${name}`,
-  member: true,
-  memberTitle: null,
-  frame: null,
-  helmet: null,
-  helmetName: null,
+  identity: identity(name),
   position,
   name,
   carName: "MX-5",

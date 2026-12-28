@@ -114,7 +114,7 @@ function OverallTab({ legends, standing }: { legends: Legends; standing: MemberL
   const podium = entries.filter((entry) => entry.rank <= MEDAL_PLACES);
   const rest = entries
     .filter((entry) => entry.rank > MEDAL_PLACES)
-    .map(({ rank, nickname, memberTitle, points }) => ({ rank, nickname, memberTitle, value: points }));
+    .map(({ rank, nickname, identity, points }) => ({ rank, nickname, identity, value: points }));
   return (
     <EditorialGrid className="gap-y-16">
       <section

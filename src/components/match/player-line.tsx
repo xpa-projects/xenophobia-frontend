@@ -2,10 +2,8 @@ import { Crown } from "lucide-react";
 import type { ReactNode } from "react";
 import { PlayerIdentity } from "@/components/identity/player-identity";
 import { IceShowcaseStrip } from "@/components/ice-cream/ice-showcase-strip";
-import type { CosmeticLook } from "@/types/cosmetic";
 import type { IceShowcaseItem } from "@/types/ice-cream";
 import type { PlayerIdentityView } from "@/types/identity";
-import { identityOrLegacy } from "@/utils/player-identity";
 
 /**
  * One player in the scrim room (roster, team columns, candidates) as an M identity (spec
@@ -22,10 +20,8 @@ export function PlayerLineItems({
   player: {
     name: string;
     isCaptain?: boolean;
-    memberTitle?: CosmeticLook | null;
-    frame?: CosmeticLook | null;
     iceShowcase?: IceShowcaseItem[];
-    identity?: PlayerIdentityView;
+    identity: PlayerIdentityView;
   };
   /** Left out for visitors. */
   rating?: number;
@@ -39,7 +35,7 @@ export function PlayerLineItems({
   ) : null;
   return (
     <PlayerIdentity
-      identity={identityOrLegacy(player, "member")}
+      identity={player.identity}
       density="M"
       setting="community"
       className="text-body text-ink"

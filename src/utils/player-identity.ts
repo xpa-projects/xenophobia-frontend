@@ -1,5 +1,3 @@
-import type { CosmeticLook } from "@/types/cosmetic";
-import type { IdentityKind, PlayerIdentityView } from "@/types/identity";
 
 /**
  * How much a player identity shows (spec player-identity-display 身分單元的四級密度). The density is the
@@ -40,33 +38,5 @@ export function identityParts(density: IdentityDensity, setting: IdentitySetting
     title: dressed,
     frame: dressed,
     showcase: density === "L" || (density === "M" && setting === "community"),
-  };
-}
-
-/**
- * The backend's identity for a listed row, or (an older backend during a deploy) one put together from
- * the row's old fields: no face, the title and frame it sent, `member` when it carried looks or the list
- * only holds members. Display only; who someone is stays the backend's decision.
- */
-export function identityOrLegacy(
-  row: {
-    identity?: PlayerIdentityView | null;
-    nickname?: string;
-    name?: string;
-    memberTitle?: CosmeticLook | null;
-    frame?: CosmeticLook | null;
-  },
-  fallbackKind: IdentityKind,
-): PlayerIdentityView {
-  if (row.identity) return row.identity;
-  const memberTitle = row.memberTitle ?? null;
-  const frame = row.frame ?? null;
-  return {
-    kind: memberTitle || frame ? "member" : fallbackKind,
-    nickname: row.nickname ?? row.name ?? "",
-    faceUrl: null,
-    memberTitle,
-    frame,
-    cardRef: null,
   };
 }

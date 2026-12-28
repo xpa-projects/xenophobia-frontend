@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { PlayerIdentity } from "@/components/identity/player-identity";
-import type { CosmeticLook } from "@/types/cosmetic";
 import type { PlayerIdentityView } from "@/types/identity";
-import { identityOrLegacy } from "@/utils/player-identity";
 
 /** A friend's page on the member area. */
 export const friendHref = (memberId: string) => `/member/friends/${encodeURIComponent(memberId)}`;
@@ -19,7 +17,7 @@ export function FriendIdentity({
   below,
   trailing,
 }: {
-  person: { nickname: string; memberTitle?: CosmeticLook | null; identity?: PlayerIdentityView };
+  person: { nickname: string; identity: PlayerIdentityView };
   note?: string | null;
   href?: string;
   below?: ReactNode;
@@ -33,7 +31,7 @@ export function FriendIdentity({
   ) : null;
   return (
     <PlayerIdentity
-      identity={identityOrLegacy(person, "member")}
+      identity={person.identity}
       density="M"
       setting="community"
       href={href}

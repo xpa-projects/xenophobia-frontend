@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { DriverList, DriverRow, type DriverColumn } from "./driver-row";
 import { removePlayerCards } from "@/test-fixtures/player-cards";
+import { identity } from "@/test-fixtures/identity";
 
 const look = (template: string, params: Record<string, string | boolean | null>) => ({
   template,
@@ -20,19 +21,12 @@ function results() {
         ranked
         place={1}
         looks={{
-          member: true,
-          memberTitle: look("title.basic", { text: "銀河車神", textColor: "#ffffff" }),
-          frame: look("frame.pulse", { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "slow" }),
-          helmet: look("helmet.pattern", { lineColor: "#f4f4f5", pattern: "checker" }),
-          helmetName: "終點旗",
-          identity: {
-            kind: "member",
-            nickname: "阿明",
+          identity: identity("阿明", {
             faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
-            memberTitle: null,
-            frame: null,
+            memberTitle: look("title.basic", { text: "銀河車神", textColor: "#ffffff" }),
+            frame: look("frame.pulse", { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "slow" }),
             cardRef: "card-1",
-          },
+          }),
         }}
         nickname="阿明"
         cells={[
@@ -43,7 +37,7 @@ function results() {
       <DriverRow
         ranked
         place={2}
-        looks={{ member: true, memberTitle: null, frame: null, helmet: null }}
+        looks={{ identity: identity("小華") }}
         nickname="小華"
         cells={[
           { column: COLUMNS[0], value: "URD Bayro GT3" },
@@ -54,7 +48,7 @@ function results() {
         ranked
         place={3}
         placeText="DSQ"
-        looks={{ member: false, memberTitle: null, frame: null, helmet: null }}
+        looks={{ identity: identity("非會員車手", { kind: "nonmember" }) }}
         nickname="非會員車手"
         under={<span>+5 秒：切彎</span>}
         cells={[
@@ -100,7 +94,7 @@ describe("DriverList / DriverRow", () => {
     expect(document.querySelector("[data-helmet-icon]")).toBeNull();
 
     expect(hua).not.toHaveAttribute("data-frame");
-    // Without an identity (an older backend, or none sent) the outline keeps the place, so names line up.
+    // Without a face the outline keeps the place, so names line up.
     expect(hua.querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
     expect(guest.querySelector("[data-driver-face] [data-face-fallback]")).not.toBeNull();
     expect(guest).toHaveTextContent("名次 DSQ");
@@ -108,7 +102,9 @@ describe("DriverList / DriverRow", () => {
   });
 
   it("takes a link as the name", () => {
-    render(<DriverRow looks={{ member: true }} nickname="阿明" name={<a href="/x">阿明</a>} cells={[]} />);
+    render(
+      <DriverRow looks={{ identity: identity("阿明") }} nickname="阿明" name={<a href="/x">阿明</a>} cells={[]} />,
+    );
     expect(screen.getByRole("link", { name: "阿明" })).toBeInTheDocument();
   });
 
@@ -118,7 +114,7 @@ describe("DriverList / DriverRow", () => {
     render(
       <DriverList label="報名名單" columns={[{ key: "car", label: "車種", width: "1fr" }]} ranked={false}>
         <DriverRow
-          looks={{}}
+          looks={{ identity: identity("阿明") }}
           nickname="阿明"
           cells={[{ column: { key: "car", label: "車種", width: "1fr" }, value: "GT3" }]}
         />
@@ -137,7 +133,7 @@ describe("DriverList / DriverRow", () => {
     expect(container.querySelectorAll("[data-driver-header]")).toHaveLength(1);
     const plain = render(
       <DriverList label="未出賽" columns={[]} ranked={false}>
-        <DriverRow looks={{ member: true }} nickname="小美" cells={[]} />
+        <DriverRow looks={{ identity: identity("小美") }} nickname="小美" cells={[]} />
       </DriverList>,
     );
     expect(plain.container.querySelector("[data-driver-header]")).toBeNull();
@@ -154,7 +150,7 @@ describe("DriverList / DriverRow", () => {
     const frame = look("frame.orbit", { trailColor: "#00e5ff", count: "2", trailLength: "medium", speed: "slow" });
     const plain = render(
       <DriverList label="成績" columns={COLUMNS} ranked={false}>
-        <DriverRow looks={{ member: true, frame }} nickname="阿明" cells={[]} />
+        <DriverRow looks={{ identity: identity("阿明", { frame }) }} nickname="阿明" cells={[]} />
       </DriverList>,
     );
     expect(plain.container.querySelector("li")).toHaveAttribute("data-frame");
@@ -163,7 +159,7 @@ describe("DriverList / DriverRow", () => {
     const { container } = render(
       <DriverList label="報名名單" columns={COLUMNS} ranked={false} withActions>
         <DriverRow
-          looks={{ member: true, frame }}
+          looks={{ identity: identity("阿明", { frame }) }}
           nickname="阿明"
           cells={[{ column: COLUMNS[0], value: "GT3" }]}
           actions={

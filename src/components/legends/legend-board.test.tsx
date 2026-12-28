@@ -37,11 +37,6 @@ describe("LegendRows (spec player-identity-display 社群名單的身分單元)"
     expect(first).toHaveTextContent("派對常客");
     expect(first).toHaveTextContent("9 次");
   });
-
-  it("still draws a row from an older backend without identities", () => {
-    render(<LegendRows label="派對常客" unit="次" entries={[{ rank: 1, nickname: "舊資料", value: 3 }]} />);
-    expect(screen.getByText("舊資料")).toBeInTheDocument();
-  });
 });
 
 describe("LegendLeaders", () => {

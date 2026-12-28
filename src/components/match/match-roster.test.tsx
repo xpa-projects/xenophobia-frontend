@@ -1,14 +1,22 @@
 import { render, screen } from "@testing-library/react";
 import type { MatchDetail, MatchPlayer } from "@/types/match";
+import type { PlayerIdentityView } from "@/types/identity";
 import { MatchRoster } from "./match-roster";
+import { identity } from "@/test-fixtures/identity";
 
-const player = (playerId: string, name: string, extra: Partial<MatchPlayer> = {}): MatchPlayer => ({
+const player = (
+  playerId: string,
+  name: string,
+  extra: Partial<MatchPlayer> = {},
+  looks: Partial<PlayerIdentityView> = {},
+): MatchPlayer => ({
   playerId,
   name,
   team: null,
   isCaptain: false,
   joinedAt: "2026-11-13T12:00:00Z",
   rating: 1000,
+  identity: identity(name, looks),
   ...extra,
 });
 
@@ -21,25 +29,30 @@ describe("MatchRoster cosmetics", () => {
           isGroup: false,
           ownerPlayerId: "p1",
           players: [
-            player("p1", "阿明", {
-              memberTitle: {
-                template: "title.basic",
-                params: { text: "內戰鐵人", textColor: "#ffffff" },
-                imageUrl: null,
+            player(
+              "p1",
+              "阿明",
+              {},
+              {
+                memberTitle: {
+                  template: "title.basic",
+                  params: { text: "內戰鐵人", textColor: "#ffffff" },
+                  imageUrl: null,
+                },
+                frame: {
+                  template: "frame.pulse",
+                  params: { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "medium" },
+                  imageUrl: null,
+                },
               },
-              frame: {
-                template: "frame.pulse",
-                params: { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "medium" },
-                imageUrl: null,
-              },
-            }),
+            ),
           ],
         },
         {
           id: "e2",
           isGroup: false,
           ownerPlayerId: "p2",
-          players: [player("p2", "訪客甲", { memberTitle: null, frame: null })],
+          players: [player("p2", "訪客甲", {}, { kind: "guest" })],
         },
       ],
     } as unknown as MatchDetail;
@@ -66,21 +79,25 @@ describe("MatchRoster cosmetics", () => {
           isGroup: false,
           ownerPlayerId: "p1",
           players: [
-            player("p1", "阿明", {
-              rating: 1234,
-              frame: {
-                template: "frame.flame",
-                params: {
-                  mainColor: "#ff5a1f",
-                  flameColor: "#ff8c00",
-                  emberColor: "#ffd23f",
-                  intensity: "high",
-                  position: "all",
-                  speed: "medium",
+            player(
+              "p1",
+              "阿明",
+              { rating: 1234 },
+              {
+                frame: {
+                  template: "frame.flame",
+                  params: {
+                    mainColor: "#ff5a1f",
+                    flameColor: "#ff8c00",
+                    emberColor: "#ffd23f",
+                    intensity: "high",
+                    position: "all",
+                    speed: "medium",
+                  },
+                  imageUrl: null,
                 },
-                imageUrl: null,
               },
-            }),
+            ),
           ],
         },
       ],

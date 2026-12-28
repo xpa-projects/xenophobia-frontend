@@ -14,7 +14,6 @@ import type {
 import { registrationAction } from "@/app/member/actions";
 import { RegistrationButton } from "./registration-button";
 import { PlayerIdentity } from "@/components/identity/player-identity";
-import { identityOrLegacy } from "@/utils/player-identity";
 
 const STATUS_TEXT: Record<RegistrationStatus, string> = {
   open: "開放報名中",
@@ -132,7 +131,7 @@ export function ParticipantList({ participants, labelledBy }: { participants: Pa
       {participants.map((participant) => (
         <li key={`${participant.discordId}-${participant.registeredAt}`} className="border-b border-line">
           <PlayerIdentity
-            identity={identityOrLegacy(participant, participant.guest ? "nonmember" : "member")}
+            identity={participant.identity}
             density="M"
             setting="community"
             kindLabel="非會員"

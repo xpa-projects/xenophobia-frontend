@@ -5,7 +5,6 @@ import { PlayerIdentity } from "@/components/identity/player-identity";
 import { Heading } from "@/components/brand/typography";
 import type { LegendBoard } from "@/types/legends";
 import { legendTabHref, tabOf } from "@/utils/legend-tabs";
-import { identityOrLegacy } from "@/utils/player-identity";
 import { BOARD_ICONS } from "./legend-board";
 
 /**
@@ -44,7 +43,7 @@ export function LegendLeaders({ boards }: { boards: LegendBoard[] }) {
                       {leaders.map((entry) => (
                         <PlayerIdentity
                           key={entry.nickname}
-                          identity={identityOrLegacy(entry, "member")}
+                          identity={entry.identity}
                           density="M"
                           setting="community"
                           className="max-w-full"

@@ -10,6 +10,7 @@ import type { AboutContent } from "@/types/about";
 import type { Legends } from "@/types/legends";
 import type { UpcomingPartyResponse } from "@/types/party";
 import HomePage from "./page";
+import { identity } from "@/test-fixtures/identity";
 
 /** Matches a link by its text: jsdom spaces the name around the `<wbr>` contact values carry, browsers do not. */
 const textIs = (text: string) => (_: string, element: Element) => element.textContent === text;
@@ -81,10 +82,10 @@ const legends: Legends = {
   overall: {
     title: "傳奇總榜",
     entries: [
-      { rank: 1, nickname: "阿明", points: 29 },
-      { rank: 2, nickname: "小華", points: 18 },
-      { rank: 2, nickname: "小美", points: 18 },
-      { rank: 4, nickname: "阿強", points: 9 },
+      { rank: 1, nickname: "阿明", identity: identity("阿明"), points: 29 },
+      { rank: 2, nickname: "小華", identity: identity("小華"), points: 18 },
+      { rank: 2, nickname: "小美", identity: identity("小美"), points: 18 },
+      { rank: 4, nickname: "阿強", identity: identity("阿強"), points: 9 },
     ],
   },
   boards: [],

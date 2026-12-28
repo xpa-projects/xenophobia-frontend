@@ -5,6 +5,7 @@ import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchRaceChampionship, fetchRaceChampionships } from "@/lib/public-content-client";
 import type { RaceChampionshipDetail } from "@/types/race-championship";
 import { removePlayerCards } from "@/test-fixtures/player-cards";
+import { identity } from "@/test-fixtures/identity";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -49,20 +50,16 @@ const detail: RaceChampionshipDetail = {
       nickname: "阿明",
       total: 28.5,
       perRound: [28.5, null],
-      member: true,
-      memberTitle: null,
-      frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
-      helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
       identity: {
         kind: "member",
         nickname: "阿明",
         faceUrl: "/api/avatar-thumbs/0123456789abcdef0123456789abcdef.webp",
         memberTitle: null,
-        frame: null,
+        frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
         cardRef: "c",
       },
     },
-    { place: 2, nickname: "小華", total: 12, perRound: [12, null] },
+    { place: 2, nickname: "小華", identity: identity("小華"), total: 12, perRound: [12, null] },
   ],
 };
 

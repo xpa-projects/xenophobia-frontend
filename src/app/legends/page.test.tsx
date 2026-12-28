@@ -3,6 +3,7 @@ import { fetchMemberLegends } from "@/lib/member-session";
 import { fetchLegends } from "@/lib/public-content-client";
 import type { Legends, MemberLegendStanding } from "@/types/legends";
 import LegendsPage from "./page";
+import { identity } from "@/test-fixtures/identity";
 
 jest.mock("@/lib/public-content-client", () => ({ fetchLegends: jest.fn() }));
 // Visitors by default (null); the member's own places are set per test.
@@ -12,10 +13,10 @@ const legends: Legends = {
   overall: {
     title: "傳奇總榜",
     entries: [
-      { rank: 1, nickname: "阿明", points: 29 },
-      { rank: 2, nickname: "小華", points: 18 },
-      { rank: 2, nickname: "小美", points: 18 },
-      { rank: 4, nickname: "阿強", points: 9 },
+      { rank: 1, nickname: "阿明", identity: identity("阿明"), points: 29 },
+      { rank: 2, nickname: "小華", identity: identity("小華"), points: 18 },
+      { rank: 2, nickname: "小美", identity: identity("小美"), points: 18 },
+      { rank: 4, nickname: "阿強", identity: identity("阿強"), points: 9 },
     ],
   },
   boards: [
@@ -26,10 +27,10 @@ const legends: Legends = {
       unit: "場",
       countsTowardOverall: true,
       entries: [
-        { rank: 1, nickname: "阿明", value: 12 },
-        { rank: 2, nickname: "小華", value: 9 },
-        { rank: 2, nickname: "小美", value: 9 },
-        { rank: 4, nickname: "阿強", value: 3 },
+        { rank: 1, nickname: "阿明", identity: identity("阿明"), value: 12 },
+        { rank: 2, nickname: "小華", identity: identity("小華"), value: 9 },
+        { rank: 2, nickname: "小美", identity: identity("小美"), value: 9 },
+        { rank: 4, nickname: "阿強", identity: identity("阿強"), value: 3 },
       ],
     },
     {
@@ -39,8 +40,8 @@ const legends: Legends = {
       unit: "次",
       countsTowardOverall: true,
       entries: [
-        { rank: 1, nickname: "小華", value: 5 },
-        { rank: 1, nickname: "阿強", value: 5 },
+        { rank: 1, nickname: "小華", identity: identity("小華"), value: 5 },
+        { rank: 1, nickname: "阿強", identity: identity("阿強"), value: 5 },
       ],
     },
     {
@@ -57,7 +58,7 @@ const legends: Legends = {
       metric: "每日簽到",
       unit: "天",
       countsTowardOverall: true,
-      entries: [{ rank: 1, nickname: "小美", value: 30 }],
+      entries: [{ rank: 1, nickname: "小美", identity: identity("小美"), value: 30 }],
     },
   ],
 };
@@ -121,7 +122,7 @@ describe("LegendsPage", () => {
 
   it("lists every tied leader on a line of its own under the value", async () => {
     const names = ["Dragonfly", "YunYing", "Sullyoon", "A5", "allen", "SexyAim", "dongixx"];
-    const tied = names.map((nickname) => ({ rank: 1, nickname, value: 2 }));
+    const tied = names.map((nickname) => ({ rank: 1, nickname, identity: identity(nickname), value: 2 }));
     await renderPage({ ...legends, boards: [{ ...legends.boards[0], entries: tied }] });
 
     const [row] = within(screen.getByRole("list", { name: "各榜榜首" })).getAllByRole("link");
@@ -219,7 +220,7 @@ describe("LegendsPage", () => {
             metric: "參加子派對次數",
             unit: "次",
             countsTowardOverall: true,
-            entries: [{ rank: 1, nickname: "阿明", value: 3 }],
+            entries: [{ rank: 1, nickname: "阿明", identity: identity("阿明"), value: 3 }],
           },
         ],
       },
@@ -246,7 +247,7 @@ describe("LegendsPage", () => {
             metric: "參加活動次數",
             unit: "次",
             countsTowardOverall: true,
-            entries: [{ rank: 1, nickname: "阿明", value: 3 }],
+            entries: [{ rank: 1, nickname: "阿明", identity: identity("阿明"), value: 3 }],
           },
         ],
       },
@@ -274,7 +275,7 @@ describe("LegendsPage", () => {
       metric,
       unit,
       countsTowardOverall: false,
-      entries: [{ rank: 1, nickname: "阿明", value }],
+      entries: [{ rank: 1, nickname: "阿明", identity: identity("阿明"), value }],
     });
     const data: Legends = {
       ...legends,
@@ -307,7 +308,7 @@ describe("LegendsPage", () => {
       metric: title,
       unit: "次",
       countsTowardOverall,
-      entries: [{ rank: 1, nickname: "阿明", value: 2 }],
+      entries: [{ rank: 1, nickname: "阿明", identity: identity("阿明"), value: 2 }],
     });
     await renderPage(
       {
@@ -355,7 +356,7 @@ describe("LegendsPage", () => {
             metric: "累積獲得點數",
             unit: "點",
             countsTowardOverall: false,
-            entries: [{ rank: 1, nickname: "阿明", value: 40 }],
+            entries: [{ rank: 1, nickname: "阿明", identity: identity("阿明"), value: 40 }],
           },
           {
             code: "checkin-streak",
@@ -363,7 +364,7 @@ describe("LegendsPage", () => {
             metric: "最長連續簽到",
             unit: "天",
             countsTowardOverall: true,
-            entries: [{ rank: 1, nickname: "小美", value: 21 }],
+            entries: [{ rank: 1, nickname: "小美", identity: identity("小美"), value: 21 }],
           },
         ],
       },
