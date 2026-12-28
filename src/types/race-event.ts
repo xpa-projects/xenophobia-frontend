@@ -273,6 +273,8 @@ export type MemberRaceEntry = {
 
 /** A line of the live standings (spec race-live-timing), a driver row; the backend orders and words it. */
 export interface RaceLiveLine extends DriverLooks {
+  /** The same for one driver's car all event long; missing from an older backend. */
+  lineKey?: string;
   position: number;
   name: string;
   carName: string;
@@ -293,6 +295,8 @@ export interface RaceLiveLine extends DriverLooks {
 export interface RaceLiveView {
   stale: boolean;
   waiting: boolean;
+  /** When the backend took the last snapshot; null while waiting, missing from an older backend. */
+  updatedAt?: string | null;
   session: { type: "PRACTICE" | "QUALIFY" | "RACE"; label: string } | null;
   /** Null for timed events: their table is the timed standings. */
   standings: RaceLiveLine[] | null;

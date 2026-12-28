@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import type { RaceLiveLine, RaceLiveView } from "@/types/race-event";
 import { LiveRaceSection } from "./live-race";
 
@@ -109,6 +110,93 @@ describe("LiveRaceSection (spec race-live-timing)", () => {
     );
     expect(screen.getByText("等待伺服器的即時資料")).toBeInTheDocument();
     rerender(<LiveRaceSection live={view({ stale: true })} />);
-    expect(screen.getByRole("status")).toHaveTextContent("即時資料中斷");
+    expect(screen.getByText(/即時資料中斷/)).toHaveAttribute("role", "status");
+  });
+});
+
+describe("LiveRaceSection updates (spec race-live-timing 即時排行的穩定身分與朗讀)", () => {
+  const driver = (name: string, position: number, over: Partial<RaceLiveLine> = {}) =>
+    line({
+      name,
+      position,
+      lineKey: `k-${name}`,
+      identity: {
+        kind: "member",
+        nickname: name,
+        faceUrl: `/api/avatar-thumbs/${name}.webp`,
+        memberTitle: null,
+        frame: null,
+        cardRef: `card-${name}`,
+      },
+      ...over,
+    });
+  const race = (names: string[], over: Partial<RaceLiveView> = {}) =>
+    view({ updatedAt: "2026-12-28T12:15:42.000Z", standings: names.map((name, i) => driver(name, i + 1)), ...over });
+  const names = () =>
+    within(screen.getByRole("list", { name: "即時排行" }))
+      .getAllByRole("listitem")
+      .map((row) => row.getAttribute("data-line-key"));
+  const announced = () => document.querySelector("[data-live-announce]")!.textContent!.replace(/\u200b/g, "");
+
+  it("shows when the last snapshot came; the server HTML has no pause button", () => {
+    const html = renderToString(<LiveRaceSection live={race(["AKIRA"])} />);
+    expect(html).toContain("最後更新 20:15:42");
+    expect(html).not.toContain("暫停更新");
+    render(<LiveRaceSection live={race(["AKIRA"])} />);
+    expect(screen.getByRole("button", { name: "暫停更新" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("keeps a driver's row (and face) when the order changes, and says the new leader", () => {
+    const { rerender } = render(<LiveRaceSection live={race(["AKIRA", "Rei", "Nova"])} />);
+    expect(announced()).toBe("");
+    const face = document.querySelector('[data-line-key="k-Rei"] img');
+    rerender(<LiveRaceSection live={race(["Rei", "AKIRA", "Nova"])} />);
+    expect(names()).toEqual(["k-Rei", "k-AKIRA", "k-Nova"]);
+    expect(document.querySelector('[data-line-key="k-Rei"] img')).toBe(face);
+    expect(announced()).toBe("Rei 取得領先");
+  });
+
+  it("gives focus back to the same driver after a move", () => {
+    const { rerender } = render(<LiveRaceSection live={race(["AKIRA", "Rei", "Nova", "Kai"])} />);
+    const trigger = screen.getByRole("button", { name: "查看 Kai 的玩家名片" });
+    trigger.focus();
+    // A moved row loses focus in a browser; jsdom does not move it, so blur it as the browser would.
+    trigger.blur();
+    rerender(<LiveRaceSection live={race(["AKIRA", "Rei", "Kai", "Nova"])} />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "查看 Kai 的玩家名片" }));
+  });
+
+  it("holds while paused and shows the latest at once on resume, without announcing it", () => {
+    const { rerender } = render(<LiveRaceSection live={race(["AKIRA", "Rei"])} />);
+    fireEvent.click(screen.getByRole("button", { name: "暫停更新" }));
+    expect(screen.getByRole("button", { name: "恢復更新" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("已暫停更新")).toBeInTheDocument();
+    rerender(<LiveRaceSection live={race(["Rei", "AKIRA"], { updatedAt: "2026-12-28T12:16:30.000Z" })} />);
+    expect(names()).toEqual(["k-AKIRA", "k-Rei"]);
+    expect(screen.getByText("最後更新 20:15:42")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "恢復更新" }));
+    expect(names()).toEqual(["k-Rei", "k-AKIRA"]);
+    expect(screen.getByText("最後更新 20:16:30")).toBeInTheDocument();
+    expect(announced()).toBe("");
+    expect(screen.queryByText("已暫停更新")).toBeNull();
+  });
+
+  it("holds while a player card in the standings is open", () => {
+    const { rerender } = render(<LiveRaceSection live={race(["AKIRA", "Rei"])} />);
+    const card = document.querySelector('[data-line-key="k-Rei"] [data-player-card]')!;
+    const toggle = (newState: string) => {
+      const event = new Event("toggle");
+      Object.defineProperty(event, "newState", { value: newState });
+      act(() => {
+        card.dispatchEvent(event);
+      });
+    };
+    toggle("open");
+    expect(screen.getByText("名片開著，暫停更新")).toBeInTheDocument();
+    rerender(<LiveRaceSection live={race(["Rei", "AKIRA"])} />);
+    expect(names()).toEqual(["k-AKIRA", "k-Rei"]);
+    toggle("closed");
+    expect(names()).toEqual(["k-Rei", "k-AKIRA"]);
+    expect(announced()).toBe("");
   });
 });

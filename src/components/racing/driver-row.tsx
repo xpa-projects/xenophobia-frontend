@@ -147,6 +147,7 @@ export function DriverRow({
   placeText,
   under,
   actions,
+  lineKey,
 }: {
   looks: DriverLooks;
   nickname: string;
@@ -159,6 +160,8 @@ export function DriverRow({
   under?: ReactNode;
   /** The host's buttons, outside the frame; the list needs `withActions`. */
   actions?: ReactNode;
+  /** A live line's stable handle (spec race-live-timing), marked on the row so focus can find the driver again. */
+  lineKey?: string;
 }) {
   const medal = place !== null ? MEDALS[place] : undefined;
   const content = (
@@ -214,12 +217,18 @@ export function DriverRow({
   );
   if (actions === undefined) {
     return (
-      <li {...frameRow(looks.frame, cn(ROW_GRID, "border-b border-line-subtle px-2 py-3 text-body"))}>{content}</li>
+      <li
+        {...frameRow(looks.frame, cn(ROW_GRID, "border-b border-line-subtle px-2 py-3 text-body"))}
+        data-line-key={lineKey}
+      >
+        {content}
+      </li>
     );
   }
   return (
     <li
       data-driver-row-actions
+      data-line-key={lineKey}
       className={cn(
         "flex flex-col gap-4 border-b border-line-subtle pb-3 @2xl:items-center @2xl:pb-0",
         ACTIONS_SUBGRID,
