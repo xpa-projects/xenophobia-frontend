@@ -11,4 +11,8 @@ describe("cn", () => {
     expect(cn("text-ink-muted", "text-signal")).toBe("text-signal");
     expect(cn("text-sm", "text-caption")).toBe("text-caption");
   });
+
+  it("lets a wider container replace the page width (the match room)", () => {
+    expect(cn("mx-auto max-w-page px-gutter", "max-w-[112rem]")).toBe("mx-auto px-gutter max-w-[112rem]");
+  });
 });
