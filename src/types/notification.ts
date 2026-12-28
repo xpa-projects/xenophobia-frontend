@@ -16,6 +16,11 @@ export type NotificationItem = {
   unread: boolean;
   /** News ticked for reminding. */
   important: boolean;
+  /**
+   * The member whose action caused it, as a face only: null or missing (an older backend) = no face
+   * place; `faceUrl` null = the member left, shown as the outline.
+   */
+  actor?: { faceUrl: string | null } | null;
 };
 
 export type UnreadCounts = { total: number; match: number; social: number; news: number };

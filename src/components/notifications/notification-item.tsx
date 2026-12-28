@@ -1,5 +1,6 @@
 import { Megaphone, Swords, UsersRound, type LucideIcon } from "lucide-react";
 import { OpenFriendsButton } from "@/components/friends/open-friends-button";
+import { InlineMention } from "@/components/identity/inline-mention";
 import { Badge } from "@/components/ui/badge";
 import { markNotificationReadAction, openNotificationAction } from "@/app/member/notifications/actions";
 import type { NotificationItem as Item } from "@/types/notification";
@@ -42,7 +43,11 @@ function ItemMeta({ item }: { item: Item }) {
  * the friends sidebar. Every form works without JavaScript.
  */
 export function NotificationItem({ item }: { item: Item }) {
-  const text = <span className={item.unread ? "text-body text-ink" : "text-body text-ink-secondary"}>{item.text}</span>;
+  const text = (
+    <span className={item.unread ? "text-body text-ink" : "text-body text-ink-secondary"}>
+      {item.actor ? <InlineMention faceUrl={item.actor.faceUrl} text={item.text} /> : item.text}
+    </span>
+  );
   if (item.href) {
     return (
       <li data-notification={item.id} data-unread={item.unread || undefined}>

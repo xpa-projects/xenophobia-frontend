@@ -2,8 +2,11 @@ import type { AvatarCanvas, AvatarView, ShopAvatarPart } from "./avatar";
 import type { CupStock, CupView, ShopCosmetic, ShopCosmeticCategory } from "./cosmetic";
 import type { ShopQuest } from "./quest";
 
-/** A person on a token: the site only ever gets a nickname (「管理員」「已離開的會員」 included). */
-export type IcePerson = { nickname: string };
+/**
+ * A person on a token: the site only ever gets a nickname (「管理員」「已離開的會員」 included). On an
+ * event a member also carries `faceUrl` (null = no longer active); the admins carry none.
+ */
+export type IcePerson = { nickname: string; faceUrl?: string | null };
 
 export type IceStatus = "held" | "gifting" | "redeeming" | "confirming" | "retired" | "deleted";
 

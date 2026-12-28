@@ -79,3 +79,51 @@ describe("ice cream cups", () => {
     expect(coverOf(history.iceCream).cup).toEqual(sakura);
   });
 });
+
+describe("ice cream history faces", () => {
+  const event = (
+    id: string,
+    type: string,
+    actor: IceCreamHistory["events"][number]["actor"],
+    target = null as IceCreamHistory["events"][number]["target"],
+  ) => ({
+    id,
+    serial: 20,
+    iceCreamId: "i20",
+    type,
+    actor,
+    target,
+    note: "",
+    cup: null,
+    createdAt: "2026-11-01T00:00:00Z",
+  });
+
+  it("leads a member's lines with their face, the outline for one who left, nothing for the admins", () => {
+    render(
+      <IceCreamDetailDialog
+        id="d"
+        history={{
+          ...history,
+          events: [
+            event("e1", "created", { nickname: "阿 明", faceUrl: "/api/avatar-thumbs/m.webp" }),
+            event(
+              "e2",
+              "gifted",
+              { nickname: "已離開的會員", faceUrl: null },
+              { nickname: "小華", faceUrl: "/api/avatar-thumbs/h.webp" },
+            ),
+            event("e3", "issued", { nickname: "管理員" }, { nickname: "小華", faceUrl: "/api/avatar-thumbs/h.webp" }),
+          ],
+        }}
+      />,
+    );
+    const rows = within(screen.getByRole("list", { name: "冰炫風 #20的一生" })).getAllByRole("listitem");
+    const first = rows[0].querySelector("[data-inline-mention]")!;
+    expect(first).toHaveTextContent("阿 明");
+    expect(first.querySelector("[data-face-thumb]")).toHaveAttribute("src", expect.stringContaining("m.webp"));
+    expect(rows[0]).toHaveTextContent("阿 明 建立了這支冰炫風");
+    expect(rows[1].querySelector("[data-face-fallback]")).toBeInTheDocument();
+    expect(rows[1].querySelectorAll("[data-inline-mention]")).toHaveLength(1);
+    expect(rows[2].querySelector("[data-inline-mention]")).toBeNull();
+  });
+});

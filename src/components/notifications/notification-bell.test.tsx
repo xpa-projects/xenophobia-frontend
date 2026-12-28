@@ -90,4 +90,34 @@ describe("NotificationBell", () => {
     expect(within(panel).getByRole("button", { name: "打開好友側欄" })).toHaveAttribute("popovertarget");
     expect(within(panel).getByRole("button", { name: "標記已讀" })).toHaveAttribute("type", "submit");
   });
+
+  it("leads a member-caused notification with the member's face, the outline for one who left, none otherwise", () => {
+    render(
+      <NotificationBell
+        summary={summary(3, [
+          item({
+            id: "a",
+            kind: "friend.request",
+            text: "阿明 想加你為好友",
+            href: null,
+            actor: { faceUrl: "/api/avatar-thumbs/a.webp" },
+          }),
+          item({ id: "b", kind: "friend.request", text: "小美 想加你為好友", href: null, actor: { faceUrl: null } }),
+          item({ id: "c", kind: "queue.pop", text: "找到對戰了", href: "/games/cs2/queue", actor: null }),
+        ])}
+      />,
+    );
+    const row = (id: string) => document.querySelector(`[data-notification="${id}"]`)!;
+    const mention = row("a").querySelector("[data-inline-mention]")!;
+    expect(mention).toHaveTextContent("阿明");
+    expect(mention).toHaveClass("whitespace-nowrap");
+    expect(mention.querySelector("[data-face-thumb]")).toHaveAttribute(
+      "src",
+      expect.stringContaining("/api/avatar-thumbs/a.webp"),
+    );
+    expect(mention.querySelector("[aria-hidden='true']")).toBeInTheDocument();
+    expect(row("a")).toHaveTextContent("阿明 想加你為好友");
+    expect(row("b").querySelector("[data-face-fallback]")).toBeInTheDocument();
+    expect(row("c").querySelector("[data-inline-mention]")).toBeNull();
+  });
 });

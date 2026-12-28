@@ -1,11 +1,25 @@
 import { IceCreamIcon } from "@/components/brand/ice-cream-icon";
 import { MetaLabel } from "@/components/brand/meta-label";
+import { InlineMention } from "@/components/identity/inline-mention";
 import type { IceEvent } from "@/types/ice-cream";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { describeIceEvent } from "@/utils/ice-cream-events";
 
 /** Events that end a physical redemption carry the quip picked then. */
 const QUIP_EVENTS = new Set(["redeemed_physical", "physical_confirmed", "physical_auto_confirmed"]);
+
+/**
+ * The line, led by the actor's face (XS) when the actor is a member (`faceUrl` present, null = left)
+ * and the sentence starts with their name; the admins and lines led by someone else get none.
+ */
+function EventText({ event }: { event: IceEvent }) {
+  const text = describeIceEvent(event);
+  const actor = event.actor;
+  if (actor && actor.faceUrl !== undefined && actor.nickname && text.startsWith(`${actor.nickname} `)) {
+    return <InlineMention faceUrl={actor.faceUrl} text={text} name={actor.nickname} />;
+  }
+  return <>{text}</>;
+}
 
 /**
  * One token's events as hairline rows: the cup it had then (a small decorative icon, so a token that
@@ -25,7 +39,7 @@ export function IceEventList({ events, label }: { events: IceEvent[]; label: str
             <MetaLabel>{formatTaipeiDateTime(event.createdAt)}</MetaLabel>
           </span>
           <span className="text-body text-ink">
-            {describeIceEvent(event)}
+            <EventText event={event} />
             {event.note && QUIP_EVENTS.has(event.type) && (
               <span className="text-ink-secondary">：「{event.note}」</span>
             )}
