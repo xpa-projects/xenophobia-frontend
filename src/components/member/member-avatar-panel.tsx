@@ -3,8 +3,9 @@ import { TextLink } from "@/components/brand/text-link";
 import type { MemberAvatarEditor } from "@/types/avatar";
 import { AvatarDressForm } from "./avatar-dress-form";
 import { MemberTabWide } from "./member-tabs";
+import { WaitingParts } from "./waiting-parts";
 
-/** The member page's 頭像 tab (spec member-avatar 換裝頁): the parts the member may use, a link to the shop's shelf. */
+/** The member page's 頭像 tab (spec member-avatar 換裝頁): the parts the member may use, a link to the shop's shelf, and owned parts still waiting for their character. */
 export function MemberAvatarPanel({ editor }: { editor: MemberAvatarEditor | null }) {
   const ready = editor !== null && editor.slots.some((slot) => slot.parts.length > 0);
   return (
@@ -23,6 +24,7 @@ export function MemberAvatarPanel({ editor }: { editor: MemberAvatarEditor | nul
           {editor === null ? "目前無法讀取頭像，請稍後再試。" : "頭像還在準備中，部件上架後就能在這裡換裝。"}
         </p>
       )}
+      {editor && <WaitingParts parts={editor.waiting ?? []} canvas={editor.canvas} />}
     </MemberTabWide>
   );
 }

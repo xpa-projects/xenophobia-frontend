@@ -570,6 +570,12 @@
   --xpa-gold: oklch(0.84 0.15 85);
   --xpa-silver: oklch(0.85 0.012 250);
   --xpa-bronze: oklch(0.7 0.12 55);
+  /* Avatar draw rarities; the name is always written too. All at least 4.5:1 on the surfaces */
+  --xpa-rarity-common: oklch(0.78 0.006 70);
+  --xpa-rarity-fine: oklch(0.78 0.13 155);
+  --xpa-rarity-rare: oklch(0.74 0.12 245);
+  --xpa-rarity-epic: oklch(0.74 0.15 310);
+  --xpa-rarity-legendary: oklch(0.84 0.15 85);
 
   /* shadcn semantic tokens, mapped onto the brand palette */
   --background: var(--xpa-background);
@@ -623,6 +629,11 @@
   --color-gold: var(--xpa-gold);
   --color-silver: var(--xpa-silver);
   --color-bronze: var(--xpa-bronze);
+  --color-rarity-common: var(--xpa-rarity-common);
+  --color-rarity-fine: var(--xpa-rarity-fine);
+  --color-rarity-rare: var(--xpa-rarity-rare);
+  --color-rarity-epic: var(--xpa-rarity-epic);
+  --color-rarity-legendary: var(--xpa-rarity-legendary);
 
   /* shadcn semantic colors */
   --color-ring: var(--ring);
@@ -3595,6 +3606,32 @@
   *:not(.frame-flame)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/*
+ * A draw's reveal (spec avatar-draws 抽獎結果): one halo in the rarity's colour behind the part, spreading
+ * and fading. Decoration only: the picture and every word are there from the start. Without motion there
+ * is no halo at all.
+ */
+.draw-halo {
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklch, currentColor 55%, transparent), transparent);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draw-halo {
+    animation: xpa-draw-halo 900ms ease-out;
+  }
+}
+@keyframes xpa-draw-halo {
+  from {
+    opacity: 1;
+    scale: 0.4;
+  }
+  to {
+    opacity: 0;
+    scale: 1.5;
   }
 }
 

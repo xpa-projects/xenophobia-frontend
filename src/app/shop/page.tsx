@@ -34,6 +34,7 @@ import { UpgradeProductCard } from "@/components/shop/upgrade-product-card";
 import { ShopBalance } from "@/components/shop/shop-balance";
 import { AvatarBaseLinks } from "@/components/shop/avatar-base-links";
 import { ShopCosmeticTabs } from "@/components/shop/shop-cosmetic-tabs";
+import { DrawsEntry } from "@/components/shop/draws-entry";
 import { ShopJumpNav } from "@/components/shop/shop-jump-nav";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchShop } from "@/lib/public-content-client";
@@ -406,6 +407,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
           actions={<TextLink href="/ice-creams">冰炫風成長史冊</TextLink>}
         />
         <ShopJumpNav />
+        <DrawsEntry openPools={shop.avatarDraws?.openPools ?? 0} />
       </Section>
 
       <Section spacing="tight">

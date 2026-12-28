@@ -102,10 +102,28 @@ export type AvatarHelmetEditor = {
   look: { template: string; params: CosmeticParams } | null;
 };
 
+/** A part the member owns whose character they cannot use yet (spec member-avatar 等待角色的部件). */
+export type WaitingPart = {
+  id: string;
+  name: string;
+  slot: string;
+  slotLabel: string;
+  imageUrl: string;
+  base: {
+    id: string;
+    name: string;
+    imageUrl: string;
+    /** How the character can be had now; `pools` only for `draw`. */
+    source: { way: "shop" | "draw" | "reward" | "none"; pools: { id: string; title: string }[] };
+  };
+};
+
 /** GET /api/member/avatar: the dress-up tab. */
 export type MemberAvatarEditor = {
   canvas: AvatarCanvas;
   slots: AvatarSlotOptions[];
+  /** An older backend leaves it out. */
+  waiting?: WaitingPart[];
   /** The member's wardrobe per base worn before; an older backend leaves it out. */
   looks?: AvatarLookView[];
   avatar: AvatarView;

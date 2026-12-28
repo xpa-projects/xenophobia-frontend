@@ -20,6 +20,7 @@ const POINT_KIND_LABELS: Record<string, string> = {
   video_report_reward: "檢舉影片成立",
   point_campaign: "限時領點",
   avatar_part: "購買頭像部件",
+  avatar_draw: "頭像抽獎",
 };
 
 export function pointKindLabel(kind: string): string {

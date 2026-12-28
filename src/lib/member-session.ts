@@ -3,6 +3,7 @@ import { cache } from "react";
 import { forwardedForHeader } from "@/lib/forwarded-for";
 import { backendBaseUrl } from "@/lib/public-content-client";
 import type { PlayerCard } from "@/types/player-card";
+import type { DrawHistory } from "@/types/avatar-draw";
 import type { MemberAvatarEditor, MemberBadge } from "@/types/avatar";
 import type { ClipList } from "@/types/clip";
 import type { CosmeticCollection } from "@/types/cosmetic";
@@ -179,6 +180,11 @@ export function fetchMemberCosmetics(): Promise<CosmeticCollection | null> {
 /** The 頭像 tab's parts and current choice; null when signed out or refused. */
 export function fetchMemberAvatar(): Promise<MemberAvatarEditor | null> {
   return memberGetJson<MemberAvatarEditor>("/api/member/avatar");
+}
+
+/** One page of the member's own draws (spec avatar-draws 抽獎紀錄); null when signed out. */
+export function fetchDrawHistory(page: number): Promise<DrawHistory | null> {
+  return memberGetJson<DrawHistory>(`/api/member/avatar-draws?page=${page}&pageSize=20`);
 }
 
 /** Clips per page: four full rows of three (each one an embedded player, loaded lazily). */

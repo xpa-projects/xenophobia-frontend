@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchShop } from "@/lib/public-content-client";
 import type { Shop } from "@/types/ice-cream";
@@ -81,6 +81,19 @@ async function renderPage(data: Shop, member: boolean, query: Record<string, str
 }
 
 describe("/shop", () => {
+  it("leads to the draw pools only while one is open", async () => {
+    await renderPage(shop({ avatarDraws: { openPools: 2 } }), false);
+    const entry = screen.getByRole("link", { name: /^頭像抽獎/ });
+    expect(entry).toHaveAttribute("href", "/shop/draws");
+    expect(entry).toHaveTextContent("2 個獎池開放中");
+    cleanup();
+    await renderPage(shop({ avatarDraws: { openPools: 0 } }), true);
+    expect(screen.queryByRole("link", { name: /^頭像抽獎/ })).not.toBeInTheDocument();
+    cleanup();
+    await renderPage(shop(), true);
+    expect(screen.queryByRole("link", { name: /^頭像抽獎/ })).not.toBeInTheDocument();
+  });
+
   const shelf = (name: string) => Array.from(screen.getByRole("list", { name }).children) as HTMLElement[];
   const ids = (cards: HTMLElement[]) => cards.map((card) => card.getAttribute("aria-labelledby"));
   /** Every card on the 外觀 shelf in order, across its sections. */

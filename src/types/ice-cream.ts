@@ -132,6 +132,8 @@ export type Shop = {
   avatarWearer?: AvatarView | null;
   /** Every enabled base, for the 頭像 tab's 適用角色 links (spec point-shop 頭像分頁依適用角色篩選); missing from an older backend. */
   avatarBases?: { id: string; name: string; imageUrl: string }[];
+  /** How many draw pools are open (spec point-shop 商店的抽獎入口); missing from an older backend. */
+  avatarDraws?: { openPools: number };
 };
 
 /** A running 限時領點 campaign on the shop's 點數任務 shelf (spec point-shop). */
