@@ -576,6 +576,10 @@
   --xpa-rarity-rare: oklch(0.74 0.12 245);
   --xpa-rarity-epic: oklch(0.74 0.15 310);
   --xpa-rarity-legendary: oklch(0.84 0.15 85);
+  /* The draw pools' themes (spec avatar-draws 獎池主題): art only, never behind or in text. */
+  --xpa-theme-tactical: oklch(0.7 0.08 80);
+  --xpa-theme-racing: oklch(0.68 0.02 250);
+  --xpa-theme-festive: oklch(0.6 0.13 150);
 
   /* shadcn semantic tokens, mapped onto the brand palette */
   --background: var(--xpa-background);
@@ -3636,12 +3640,180 @@
 }
 
 /*
+ * Draw pool art (spec avatar-draws 獎池主題): a pattern per theme behind the character and the parts, and the
+ * hand-drawn container (SupplyCrate). --theme is the accent; the rest of a page looks the same for all.
+ */
+.pool-art,
+[data-crate],
+.supply-reveal {
+  --theme: var(--xpa-signal);
+}
+[data-pool-art="tactical"],
+[data-crate="tactical"],
+[data-supply-reveal="tactical"] {
+  --theme: var(--xpa-theme-tactical);
+}
+[data-pool-art="racing"],
+[data-crate="racing"],
+[data-supply-reveal="racing"] {
+  --theme: var(--xpa-theme-racing);
+}
+[data-pool-art="festive"],
+[data-crate="festive"],
+[data-supply-reveal="festive"] {
+  --theme: var(--xpa-theme-festive);
+}
+.pool-art {
+  --wash: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--theme) 26%, var(--xpa-surface-elevated)),
+    var(--xpa-surface-elevated) 75%
+  );
+  --mark: color-mix(in oklab, var(--theme) 22%, transparent);
+  background: var(--wash);
+}
+.pool-art[data-pool-art="tactical"] {
+  background:
+    linear-gradient(to top, var(--mark), transparent 45%),
+    repeating-linear-gradient(0deg, var(--mark) 0 1px, transparent 1px 3.5rem),
+    repeating-linear-gradient(90deg, var(--mark) 0 1px, transparent 1px 3.5rem), var(--wash);
+}
+.pool-art[data-pool-art="racing"] {
+  background:
+    repeating-linear-gradient(45deg, var(--mark) 0 2px, transparent 2px 8px),
+    repeating-linear-gradient(-45deg, var(--mark) 0 2px, transparent 2px 8px), var(--wash);
+}
+.pool-art[data-pool-art="festive"] {
+  background:
+    radial-gradient(circle, var(--mark) 0 3px, transparent 4px) 0 0 / 3rem 3rem,
+    radial-gradient(circle, var(--mark) 0 2px, transparent 3px) 1.5rem 1.5rem / 3rem 3rem,
+    var(--wash);
+}
+.crate-fill {
+  fill: color-mix(in oklab, var(--theme) 14%, var(--xpa-surface-elevated));
+}
+.crate-line {
+  fill: none;
+  stroke: color-mix(in oklab, var(--theme) 70%, var(--xpa-line-strong));
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.crate-accent {
+  fill: var(--theme);
+}
+.crate-bow {
+  fill: none;
+  stroke: var(--theme);
+  stroke-width: 4;
+}
+[data-crate="festive"] .crate-accent {
+  fill: var(--xpa-signal);
+}
+[data-crate="festive"] .crate-bow {
+  stroke: var(--xpa-signal);
+}
+
+/*
+ * The reveal (SupplyReveal; spec avatar-draws 抽取演出): the container shakes once, its lid lifts, one light in
+ * the best rarity's colour comes up and stays (it never flashes), then the parts rise in the order drawn.
+ * Transform and opacity only. Without motion it is not mounted at all; the rules below only keep the end state.
+ */
+.supply-light {
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklch, currentColor 45%, transparent), transparent);
+}
+.supply-reveal [data-crate-lid],
+.supply-reveal [data-crate] {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .supply-reveal {
+    animation: xpa-supply-in 160ms ease-out;
+  }
+  .supply-reveal [data-crate] {
+    animation:
+      xpa-supply-shake 420ms ease-in-out 120ms,
+      xpa-supply-away 360ms ease-in 950ms forwards;
+  }
+  .supply-reveal [data-crate-lid] {
+    animation: xpa-supply-lid 420ms cubic-bezier(0.2, 0.8, 0.3, 1) 560ms forwards;
+  }
+  .supply-light {
+    animation: xpa-supply-light 700ms ease-out 600ms both;
+  }
+  .supply-part {
+    animation: xpa-supply-part 380ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    animation-delay: calc(1000ms + var(--reveal-order) * 170ms);
+  }
+}
+@keyframes xpa-supply-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes xpa-supply-shake {
+  25% {
+    transform: rotate(-2deg);
+  }
+  60% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes xpa-supply-lid {
+  to {
+    transform: translateY(-34px) rotate(-10deg);
+  }
+}
+@keyframes xpa-supply-away {
+  to {
+    opacity: 0.15;
+  }
+}
+@keyframes xpa-supply-light {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes xpa-supply-part {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.7);
+  }
+}
+
+/*
+ * A pool page's draw buttons (DrawPanel; spec avatar-draws 手機版的抽獎頁): below 1024px a bar fixed above the
+ * bottom navigation. --draw-bar-space makes room for it: the body, BackToTop and the queue notice add it.
+ */
+@media (width < 64rem) {
+  .draw-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--tab-bar-space);
+    z-index: 30;
+    padding: 0.75rem var(--container-gutter);
+    border-top: 1px solid var(--xpa-line);
+    background-color: var(--xpa-background);
+  }
+  :root:has([data-draw-bar]) {
+    --draw-bar-space: 5rem;
+  }
+  :root:has([data-draw-bar="note"]) {
+    --draw-bar-space: 7rem;
+  }
+}
+
+/*
  * Phone bottom navigation (MobileTabBar; spec visual-design-system 手機底部導覽列). Below 768px the bar takes
  * --tab-bar-space at the bottom of the screen: the body leaves that much room so the footer's last line stays
  * visible, and BackToTop and the queue notice sit above it. From 768px it is 0 and the bar is hidden.
  */
 :root {
   --tab-bar-space: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
+  /* The room a pool page's draw buttons take above the bar; see .draw-bar. */
+  --draw-bar-space: 0px;
 }
 @media (width >= 48rem) {
   :root {
@@ -3649,7 +3821,7 @@
   }
 }
 body {
-  padding-bottom: var(--tab-bar-space);
+  padding-bottom: calc(var(--tab-bar-space) + var(--draw-bar-space));
 }
 .tab-bar {
   border-top: 1px solid var(--xpa-line);

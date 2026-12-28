@@ -1,4 +1,4 @@
-import type { DrawPart, DrawPool } from "@/types/avatar-draw";
+import type { DrawPart, DrawPool, DrawPreview } from "@/types/avatar-draw";
 
 export const DRAW_CANVAS = { size: 1024, face: { x: 256, y: 192, size: 448 } };
 
@@ -28,7 +28,11 @@ export function drawPool(over: Partial<DrawPool> = {}, member: Partial<DrawPool[
     title: "耶誕抽獎",
     kind: "event",
     scopeName: null,
+    status: "open",
+    theme: "festive",
+    keyVisualUrl: null,
     price: 2,
+    startsAt: null,
     endsAt: "2026-12-31T15:59:00.000Z",
     smallPity: 10,
     bigPity: 30,
@@ -37,15 +41,20 @@ export function drawPool(over: Partial<DrawPool> = {}, member: Partial<DrawPool[
     highlights: [WINGS, CAP, SHADES],
     canvas: DRAW_CANVAS,
     topRarity: "legendary",
+    looks: [
+      { name: "聖誕小美", baseName: "小美" },
+      { name: "雪地小明", baseName: "小明" },
+    ],
+    actions: [{ count: 1, price: 2, balanceAfter: 10, missing: 0 }],
     tiers: [
-      { rarity: "legendary", partCount: 1, chance: 11.765 },
-      { rarity: "rare", partCount: 1, chance: 88.235 },
-      { rarity: "common", partCount: 1, chance: 0 },
+      { rarity: "legendary", partCount: 1, chance: 11.765, baseChance: 2 },
+      { rarity: "rare", partCount: 1, chance: 88.235, baseChance: 15 },
+      { rarity: "common", partCount: 1, chance: 0, baseChance: 83 },
     ],
     parts: [
-      { ...WINGS, owned: false, chance: 11.765 },
-      { ...CAP, owned: false, chance: 88.235 },
-      { ...SHADES, owned: true, chance: null },
+      { ...WINGS, owned: false, chance: 11.765, baseChance: 2 },
+      { ...CAP, owned: false, chance: 88.235, baseChance: 15 },
+      { ...SHADES, owned: true, chance: null, baseChance: 83 },
     ],
     member: { balance: 12, number: 5, method: "normal", smallLeft: 6, bigLeft: 26, complete: false, ...member },
     ...over,
@@ -55,12 +64,34 @@ export function drawPool(over: Partial<DrawPool> = {}, member: Partial<DrawPool[
 /** The same pool as a visitor sees it. */
 export const visitorPool = (): DrawPool => {
   const pool = drawPool();
-  const chances = [2, 15, 50];
+  const chances = [2, 15, 83];
   return {
     ...pool,
     ownedCount: null,
+    actions: [],
     member: null,
     tiers: pool.tiers.map((tier, i) => ({ ...tier, chance: chances[i] })),
     parts: pool.parts.map((part, i) => ({ ...part, owned: false, chance: chances[i] })),
   };
 };
+
+/** The first outfit of the pool above, on a one-layer character. */
+export function drawPreview(over: Partial<DrawPreview> = {}): DrawPreview {
+  return {
+    wearer: "look",
+    look: 0,
+    name: "聖誕小美",
+    baseName: "小美",
+    tried: null,
+    avatar: {
+      canvas: DRAW_CANVAS,
+      layers: [
+        { slot: "base", imageUrl: "/media/images/face.png" },
+        { slot: "headwear", imageUrl: "/media/images/cap.png" },
+      ],
+      helmet: null,
+    },
+    outside: [],
+    ...over,
+  };
+}

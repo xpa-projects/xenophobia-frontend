@@ -83,15 +83,15 @@ async function renderPage(data: Shop, member: boolean, query: Record<string, str
 describe("/shop", () => {
   it("leads to the draw pools only while one is open", async () => {
     await renderPage(shop({ avatarDraws: { openPools: 2 } }), false);
-    const entry = screen.getByRole("link", { name: /^頭像抽獎/ });
+    const entry = screen.getByRole("link", { name: /^外觀補給/ });
     expect(entry).toHaveAttribute("href", "/shop/draws");
     expect(entry).toHaveTextContent("2 個獎池開放中");
     cleanup();
     await renderPage(shop({ avatarDraws: { openPools: 0 } }), true);
-    expect(screen.queryByRole("link", { name: /^頭像抽獎/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^外觀補給/ })).not.toBeInTheDocument();
     cleanup();
     await renderPage(shop(), true);
-    expect(screen.queryByRole("link", { name: /^頭像抽獎/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^外觀補給/ })).not.toBeInTheDocument();
   });
 
   const shelf = (name: string) => Array.from(screen.getByRole("list", { name }).children) as HTMLElement[];

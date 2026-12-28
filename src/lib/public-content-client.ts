@@ -10,8 +10,7 @@ import type { Legends } from "@/types/legends";
 import type { RaceChampionshipDetail, RaceChampionshipSummary } from "@/types/race-championship";
 import type { LapBoard, TrackSummary } from "@/types/race-leaderboard";
 import type { CompletedMatch, LadderEntry, MatchDetail, MatchList, MatchSummary, PublicCsMap } from "@/types/match";
-import type { AvatarCanvas } from "@/types/avatar";
-import type { DrawPool, DrawPoolSummary } from "@/types/avatar-draw";
+import type { DrawPool, DrawPools, DrawPreview } from "@/types/avatar-draw";
 import type { Shop } from "@/types/ice-cream";
 import type { NewsCategory, NewsItem, NewsPage } from "@/types/news";
 import type { Guide, GuideSummary } from "@/types/guide";
@@ -192,12 +191,29 @@ export const fetchLegalDocument = cache((key: LegalKey): Promise<LegalDocument |
 /** The point shop; with the member's token it also says which limited periods they claimed. */
 export const fetchShop = cache((): Promise<Shop> => getRequiredJson<Shop>("/api/shop", { asMember: true }));
 
-/** The open draw pools (spec avatar-draws), with the member's token also how much of each they own. */
-export const fetchDrawPools = cache((): Promise<{ pools: DrawPoolSummary[]; canvas: AvatarCanvas }> =>
-  getRequiredJson<{ pools: DrawPoolSummary[]; canvas: AvatarCanvas }>("/api/avatar-draws", { asMember: true }),
+/** The draw pools (spec avatar-draws), with the member's token also how much of each they own. */
+export const fetchDrawPools = cache((): Promise<DrawPools> =>
+  getRequiredJson<DrawPools>("/api/avatar-draws", { asMember: true }),
 );
 
-/** One open pool with the viewer's own chances; `null` when it does not exist or is not open. */
+/**
+ * The character on a pool's page, dressed by the backend (spec avatar-draws 試穿); `null` for a pool
+ * without parts, or when the part tried on is not in it.
+ */
+export const fetchDrawPreview = cache(
+  async (id: string, look: number, own: boolean, partId: string | null): Promise<DrawPreview | null> => {
+    const params = new URLSearchParams({ look: String(look) });
+    if (own) params.set("wearer", "me");
+    if (partId) params.set("try", partId);
+    const answer = await getJson<{ preview: DrawPreview | null }>(
+      `/api/avatar-draws/${encodeURIComponent(id)}/preview?${params.toString()}`,
+      { asMember: true },
+    );
+    return answer?.preview ?? null;
+  },
+);
+
+/** One pool with the viewer's own chances; `null` when it does not exist or is not shown. */
 export const fetchDrawPool = cache((id: string): Promise<DrawPool | null> =>
   getJson<DrawPool>(`/api/avatar-draws/${encodeURIComponent(id)}`, { asMember: true }),
 );

@@ -8,9 +8,9 @@ import type { DrawActionState, DrawResult } from "@/types/avatar-draw";
 type BackendError = { message?: string | string[]; fields?: Record<string, string> };
 
 /**
- * One draw from a pool (spec avatar-draws 抽獎與扣點); the pool's id is bound in the page. The form
- * sends back the price and the draw number the member saw, plus the part picked with the 大保底; the
- * backend refuses any that is out of date without taking points.
+ * One draw from a pool, or several at once (spec avatar-draws 抽獎與扣點, 連抽); the pool's id is bound in
+ * the page. The form sends back the price, the draw number and the count the member saw, plus the part
+ * picked with the 大保底; the backend refuses any that is out of date without taking points.
  */
 export async function drawAvatarPartAction(
   poolId: string,
@@ -18,6 +18,7 @@ export async function drawAvatarPartAction(
   form: FormData,
 ): Promise<DrawActionState> {
   const partId = String(form.get("partId") ?? "");
+  const count = Number(form.get("count") ?? 1);
   let response: Response;
   try {
     response = await memberFetch(`/api/member/avatar-draws/${encodeURIComponent(poolId)}`, {
@@ -25,6 +26,7 @@ export async function drawAvatarPartAction(
       body: JSON.stringify({
         price: Number(form.get("price")),
         number: Number(form.get("number")),
+        ...(count > 1 ? { count } : {}),
         ...(partId ? { partId } : {}),
       }),
     });
@@ -44,8 +46,8 @@ export async function drawAvatarPartAction(
     if (response.status === 409) revalidatePath("/shop/draws", "layout");
     return { ok: false, message: message || "抽獎失敗，請稍後再試", fields: body.fields };
   }
-  const { result } = (await response.json()) as { result: DrawResult };
+  const { results, stopped } = (await response.json()) as { results: DrawResult[]; stopped: string | null };
   // The whole layout: the header badge shows the points.
   revalidatePath("/", "layout");
-  return { ok: true, result };
+  return { ok: true, results, stopped };
 }

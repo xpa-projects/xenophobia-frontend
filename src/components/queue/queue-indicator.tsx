@@ -76,7 +76,7 @@ export function QueueIndicator({ initial }: { initial: QueueStatus }) {
   return (
     <aside
       aria-label="排隊狀態"
-      className="fixed bottom-[calc(var(--tab-bar-space)+1rem)] left-gutter z-40 max-w-[calc(100vw-2*var(--container-gutter)-3.5rem)] md:bottom-6"
+      className="fixed bottom-[calc(var(--tab-bar-space)+var(--draw-bar-space)+1rem)] left-gutter z-40 max-w-[calc(100vw-2*var(--container-gutter)-3.5rem)] md:bottom-[calc(var(--draw-bar-space)+1.5rem)]"
     >
       <Link
         href={status.state === "match" ? `/matches/${status.match.id}` : QUEUE_PATH}

@@ -30,11 +30,30 @@ describe("drawAvatarPartAction", () => {
 
   it("sends what the member saw, and hands back the part", async () => {
     const result = { method: "normal", part: drawPart("cap"), needsBase: null };
-    (memberFetch as jest.Mock).mockResolvedValue(answer(200, { result, pool: {} }));
-    await expect(drawAvatarPartAction("a/b", {}, form())).resolves.toEqual({ ok: true, result });
+    (memberFetch as jest.Mock).mockResolvedValue(answer(200, { result, results: [result], stopped: null, pool: {} }));
+    await expect(drawAvatarPartAction("a/b", {}, form({ count: "1" }))).resolves.toEqual({
+      ok: true,
+      results: [result],
+      stopped: null,
+    });
     expect((memberFetch as jest.Mock).mock.calls[0][0]).toBe("/api/member/avatar-draws/a%2Fb");
     expect(sent()).toEqual({ price: 2, number: 5 });
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("sends the count of a multi-draw, and hands back what was drawn when it stopped early", async () => {
+    const results = ["a", "b", "c", "d", "e", "f"].map((id) => ({
+      method: "normal",
+      part: drawPart(id),
+      needsBase: null,
+    }));
+    (memberFetch as jest.Mock).mockResolvedValue(answer(200, { results, requested: 10, stopped: "抽獎失敗" }));
+    await expect(drawAvatarPartAction("xmas", {}, form({ count: "10" }))).resolves.toEqual({
+      ok: true,
+      results,
+      stopped: "抽獎失敗",
+    });
+    expect(sent()).toEqual({ price: 2, number: 5, count: 10 });
   });
 
   it("sends the picked part, and shows the backend's error at it", async () => {
