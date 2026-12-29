@@ -1011,7 +1011,7 @@ describe("/member", () => {
       expect(within(requests).getByRole("button", { name: "給 3 點" })).toBeInTheDocument();
       expect(within(requests).getByRole("button", { name: "請吃一支" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "冰炫風成長史冊" })).toHaveAttribute("href", "/ice-creams");
-      expect(screen.getByRole("link", { name: "點數商店" })).toHaveAttribute("href", "/shop");
+      expect(screen.getByRole("link", { name: "點數商店" })).toHaveAttribute("href", "/shop?view=ice-creams");
       // Nothing new, so nothing is marked as seen.
       expect(screen.queryByText("新")).not.toBeInTheDocument();
       expect(markIceCreamsSeenAction).not.toHaveBeenCalled();
@@ -1557,7 +1557,10 @@ describe("/member 收藏 tab", () => {
     render(await MemberPage(collectionProps()));
 
     expect(screen.getByText(/還沒有任何外觀/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "點數商店" })[0]).toHaveAttribute("href", "/shop#shelf-cosmetics");
+    expect(screen.getAllByRole("link", { name: "點數商店" })[0]).toHaveAttribute(
+      "href",
+      "/shop?view=looks#shelf-cosmetics",
+    );
     expect(screen.queryByRole("region", { name: "目前裝備" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "收藏分類" })).not.toBeInTheDocument();
   });

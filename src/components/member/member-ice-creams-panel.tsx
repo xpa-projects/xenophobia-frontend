@@ -524,7 +524,7 @@ export function MemberIceCreamsPanel({
             </CardSection>
             <nav aria-label="冰炫風相關頁面" className="flex flex-col gap-2 text-body">
               <TextLink href="/ice-creams">冰炫風成長史冊</TextLink>
-              <TextLink href="/shop">點數商店</TextLink>
+              <TextLink href="/shop?view=ice-creams">點數商店</TextLink>
             </nav>
           </>
         }

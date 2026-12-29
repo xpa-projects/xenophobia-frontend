@@ -1,4 +1,5 @@
 import { BASE_BOUND_SLOTS } from "@/types/avatar";
+import type { ShopHome } from "@/types/ice-cream";
 import { COSMETIC_KIND_LABELS } from "@/utils/cosmetics";
 
 /**
@@ -275,10 +276,33 @@ export function defaultLevel(levels: ReadonlyArray<Ownable>): number {
  * tab's 適用角色) is only kept by the 頭像 tab's own links; tab links leave it out.
  */
 export function shopCosmeticsHref(category: ShopCategoryTab, hideOwned: boolean, base: string | null = null): string {
-  const query = new URLSearchParams();
-  if (category !== "all") query.set("category", category);
+  const query = new URLSearchParams(category === "all" ? { view: "looks" } : { category });
   if (base && category === AVATAR_KIND) query.set("base", base);
   if (hideOwned) query.set("owned", "hide");
-  const search = query.toString();
-  return `/shop${search ? `?${search}` : ""}#${COSMETICS_SHELF_ID}`;
+  return `/shop?${query}#${COSMETICS_SHELF_ID}`;
+}
+
+/** Cards a kind shows on the home page while an older backend sends no `home`. */
+const FALLBACK_ROW_SIZE = 4;
+
+/**
+ * The home page's goods (spec point-shop 首頁的限時與限量, 首頁的各類外觀): the backend's references
+ * turned into the shelf's cards, unknown ones left out. A row's `total` is its kind's tab count, so
+ * 「看全部 N 件」 says what the tab says.
+ */
+export function homeShelves<T extends Groupable & { key: string }>(home: ShopHome | undefined, cards: readonly T[]) {
+  const kinds = kindSections(cards);
+  const byKey = new Map(cards.map((card) => [card.key, card]));
+  const cardsOf = (refs: ShopHome["focus"]): T[] =>
+    refs.flatMap(({ type, id }) => byKey.get(type === "avatar-part" ? `avatar-${id}` : id) ?? []);
+  const shownIn = (kind: CosmeticGroup<T>): T[] =>
+    home
+      ? cardsOf(home.rows.find((row) => row.kind === kind.key)?.cards ?? [])
+      : kind.items.slice(0, FALLBACK_ROW_SIZE);
+  return {
+    focus: home ? cardsOf(home.focus) : [],
+    rows: kinds
+      .map((kind) => ({ kind: kind.key, label: kind.label, total: kind.items.length, cards: shownIn(kind) }))
+      .filter((row) => row.cards.length > 0),
+  };
 }

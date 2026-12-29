@@ -186,10 +186,10 @@ describe("shownGroups", () => {
 
 describe("shopCosmeticsHref", () => {
   it("keeps the tab and the toggle and lands on the shelf", () => {
-    expect(shopCosmeticsHref("all", false)).toBe("/shop#shelf-cosmetics");
+    expect(shopCosmeticsHref("all", false)).toBe("/shop?view=looks#shelf-cosmetics");
     expect(shopCosmeticsHref("cup", false)).toBe("/shop?category=cup#shelf-cosmetics");
     expect(shopCosmeticsHref("limited", true)).toBe("/shop?category=limited&owned=hide#shelf-cosmetics");
-    expect(shopCosmeticsHref("all", true)).toBe("/shop?owned=hide#shelf-cosmetics");
+    expect(shopCosmeticsHref("all", true)).toBe("/shop?view=looks&owned=hide#shelf-cosmetics");
   });
 });
 

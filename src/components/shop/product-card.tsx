@@ -37,6 +37,8 @@ export type ProductCardProps = {
    * action, with the price on the right. Put it in a `dense` ProductGrid. From `sm` up nothing changes.
    */
   dense?: boolean;
+  /** Claimed: marks the card so the 賺點數 view can fold it away (`.task-shelf`). */
+  done?: boolean;
   /** An upgrade level's name (RESTRICTED…), written above the name on phones, where the tabs say I, II, III. */
   levelLabel?: string;
 };
@@ -76,6 +78,7 @@ export function ProductCard(props: ProductCardProps) {
     <li
       aria-labelledby={props.id}
       data-sold-out={props.soldOut || undefined}
+      data-done={props.done || undefined}
       className={cn(PRODUCT_CARD_CLASSES, props.dense && DENSE_CARD_CLASSES)}
     >
       <ProductCardBody {...props} />

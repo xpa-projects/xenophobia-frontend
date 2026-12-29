@@ -7,6 +7,7 @@ import { Heading } from "@/components/brand/typography";
 import { DrawHistory } from "@/components/draws/draw-history";
 import { DrawPoolCard } from "@/components/draws/draw-pool-card";
 import { DrawSpotlight } from "@/components/draws/draw-spotlight";
+import { ShopTabs } from "@/components/shop/shop-tabs";
 import { fetchDrawHistory } from "@/lib/member-session";
 import { pageMetadata } from "@/lib/page-metadata";
 import { fetchDrawPools } from "@/lib/public-content-client";
@@ -34,35 +35,31 @@ export default async function DrawPoolsPage({ searchParams }: PageProps<"/shop/d
   const rest = [...pools.filter((pool) => pool !== first), ...others];
   return (
     <main id="main">
-      <Section spacing="tight" labelledBy="page-title">
-        <TextLink href="/shop" className="text-body text-ink-secondary hover:text-ink">
-          <span aria-hidden="true">←</span> 點數商店
-        </TextLink>
-        <div className="mt-10">
-          <PageHeader
-            eyebrow="SHOP / SUPPLY"
-            title="外觀補給"
-            description="用點數抽頭像部件。機率全部公開，不會抽到你已經有的部件。"
-            actions={
-              <>
-                {balance !== null && (
-                  <p className="text-body text-ink-secondary">
-                    我的點數 <span className="font-mono text-lead text-ink tabular-nums">{balance}</span> 點
-                  </p>
-                )}
-                <TextLink href={DRAW_COLLECTION_HREF}>收藏圖鑑</TextLink>
-                {history && <TextLink href={`#${DRAW_HISTORY_ID}`}>抽取紀錄</TextLink>}
-              </>
-            }
-          />
-        </div>
-        <div className="mt-12">
-          {first ? (
-            <DrawSpotlight pool={first} look={spotlight?.look ?? null} />
-          ) : (
-            <p className="text-lead text-ink-secondary">目前沒有開放的獎池</p>
-          )}
-        </div>
+      <Section spacing="tight" labelledBy="page-title" className="pb-8">
+        <PageHeader
+          eyebrow="SHOP / SUPPLY"
+          title="外觀補給"
+          description="用點數抽頭像部件。機率全部公開，不會抽到你已經有的部件。"
+          actions={
+            <>
+              {balance !== null && (
+                <p className="text-body text-ink-secondary">
+                  我的點數 <span className="font-mono text-lead text-ink tabular-nums">{balance}</span> 點
+                </p>
+              )}
+              <TextLink href={DRAW_COLLECTION_HREF}>收藏圖鑑</TextLink>
+              {history && <TextLink href={`#${DRAW_HISTORY_ID}`}>抽取紀錄</TextLink>}
+            </>
+          }
+        />
+      </Section>
+      <ShopTabs current="draws" />
+      <Section spacing="tight" className="pt-10">
+        {first ? (
+          <DrawSpotlight pool={first} look={spotlight?.look ?? null} />
+        ) : (
+          <p className="text-lead text-ink-secondary">目前沒有開放的獎池</p>
+        )}
       </Section>
       {rest.length > 0 && (
         <Section spacing="tight" labelledBy="other-pools">

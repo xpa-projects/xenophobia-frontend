@@ -4054,3 +4054,28 @@ html[data-cosmetic-motion="paused"] .frame-defuse {
 html[data-cosmetic-motion="paused"] .frame-defuse[data-frame-cancel="off"] {
   animation-delay: calc(var(--skin-speed, 10s) * -0.51);
 }
+
+/*
+ * The point shop (spec point-shop 商店分頁, 收起已領取的項目). The tabs stay at the top of the screen, so
+ * anchors and elements that get the focus scroll clear of them: --shop-tabs-space is their height (h-12 and
+ * the rule) and some air. On the 賺點數 view claimed cards are hidden until the checkbox is ticked, except
+ * one whose answer (role="status") is showing; without :has() everything shows and the checkbox does not.
+ */
+html:has(.shop-tabs) {
+  --shop-tabs-space: calc(3rem + 1px + 1rem);
+  scroll-padding-top: var(--shop-tabs-space);
+}
+
+.task-shelf-toggle {
+  display: none;
+}
+
+@supports selector(:has(*)) {
+  .task-shelf-toggle {
+    display: flex;
+  }
+
+  .task-shelf:not(:has([data-show-claimed]:checked)) [data-done]:not(:has([role="status"])) {
+    display: none;
+  }
+}

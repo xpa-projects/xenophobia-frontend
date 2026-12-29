@@ -117,7 +117,7 @@ export function ChangeCupForm({
         <FormMessage state={state} />
         <p className="text-caption text-ink-secondary">
           想換杯子？先到
-          <Link href="/shop#shelf-cosmetics" className="underline underline-offset-4">
+          <Link href="/shop?category=cup#shelf-cosmetics" className="underline underline-offset-4">
             點數商店
           </Link>
           買一個冰炫風杯，換一次用掉一個。

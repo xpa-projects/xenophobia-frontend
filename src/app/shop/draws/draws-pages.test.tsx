@@ -111,7 +111,7 @@ describe("/shop/draws", () => {
     const art = cards.map((card) => card.querySelector("[data-pool-art]")?.getAttribute("data-pool-art"));
     // An unknown theme looks like the standard one.
     expect(art).toEqual(["festive", "racing", "standard"]);
-    expect(screen.getByRole("link", { name: "點數商店" })).toHaveAttribute("href", "/shop");
+    expect(screen.getByRole("link", { name: "首頁" })).toHaveAttribute("href", "/shop");
     expect(screen.getByRole("link", { name: "收藏圖鑑" })).toHaveAttribute("href", "/shop/draws/collection");
     expect(screen.queryByText("我的抽獎紀錄")).not.toBeInTheDocument();
     expect(screen.queryByText(/我的點數/)).not.toBeInTheDocument();

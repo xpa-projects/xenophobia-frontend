@@ -49,6 +49,9 @@ describe("ChangeCupForm", () => {
     render(<ChangeCupForm id="ice-20" serial={20} stock={[]} change={jest.fn()} />);
 
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "點數商店" })).toHaveAttribute("href", "/shop#shelf-cosmetics");
+    expect(screen.getByRole("link", { name: "點數商店" })).toHaveAttribute(
+      "href",
+      "/shop?category=cup#shelf-cosmetics",
+    );
   });
 });

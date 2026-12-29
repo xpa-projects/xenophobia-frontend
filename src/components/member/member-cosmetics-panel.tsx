@@ -341,7 +341,7 @@ export function MemberCosmeticsPanel({
       {empty ? (
         <p className="text-body text-ink-secondary">
           還沒有任何外觀。到
-          <TextLink href="/shop#shelf-cosmetics" icon={Store}>
+          <TextLink href="/shop?view=looks#shelf-cosmetics" icon={Store}>
             點數商店
           </TextLink>
           挑一個吧。

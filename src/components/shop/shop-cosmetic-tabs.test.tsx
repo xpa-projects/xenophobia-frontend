@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { ShopCosmeticTabs } from "./shop-cosmetic-tabs";
-import { ShopJumpNav } from "./shop-jump-nav";
+import { ShopTabs } from "./shop-tabs";
 
 // Item 2 is in the 聖誕 zone and is also a cup: 全部 counts it once.
 const groups = [
@@ -27,19 +27,24 @@ describe("ShopCosmeticTabs", () => {
       "href",
       "/shop?category=xmas#shelf-cosmetics",
     );
-    expect(screen.getByRole("link", { name: "全部 3" })).toHaveAttribute("href", "/shop?owned=hide#shelf-cosmetics");
+    expect(screen.getByRole("link", { name: "全部 3" })).toHaveAttribute(
+      "href",
+      "/shop?view=looks&owned=hide#shelf-cosmetics",
+    );
   });
 });
 
-describe("ShopJumpNav", () => {
-  it("links to the three shelves with decorative separators", () => {
-    render(<ShopJumpNav />);
-    const nav = screen.getByRole("navigation", { name: "商店分類" });
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((link) => link.getAttribute("href")),
-    ).toEqual(["#shelf-ice-creams", "#shelf-tasks", "#shelf-cosmetics"]);
-    expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
+describe("ShopTabs", () => {
+  it("links to every view and to the draw pools, marking the current one", () => {
+    render(<ShopTabs current="draws" />);
+    const links = within(screen.getByRole("navigation", { name: "商店分頁" })).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["首頁", "/shop"],
+      ["外觀補給", "/shop/draws"],
+      ["外觀", "/shop?view=looks"],
+      ["冰炫風", "/shop?view=ice-creams"],
+      ["賺點數", "/shop?view=earn"],
+    ]);
+    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null, null, null]);
   });
 });

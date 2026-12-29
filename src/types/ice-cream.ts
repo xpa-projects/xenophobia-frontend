@@ -134,6 +134,22 @@ export type Shop = {
   avatarBases?: { id: string; name: string; imageUrl: string }[];
   /** How many draw pools are open (spec point-shop 商店的抽獎入口); missing from an older backend. */
   avatarDraws?: { openPools: number };
+  /** What the shop's home page shows; missing from an older backend. */
+  home?: ShopHome;
+};
+
+/** A card on the shop's home page: a cosmetic (a chain by its base) or an avatar part, by id. */
+export type ShopCardRef = { type: "cosmetic" | "avatar-part"; id: string };
+
+/** The home page's 賺點數 strip; both null for visitors. */
+export type ShopEarn = { checkedInToday: boolean | null; claimable: number | null };
+
+/** The goods on the shop's home page, picked and ordered by the backend (spec point-shop 商店首頁的區塊). */
+export type ShopHome = {
+  /** 限時與限量. */
+  focus: ShopCardRef[];
+  rows: { kind: string; cards: ShopCardRef[] }[];
+  earn: ShopEarn;
 };
 
 /** A running 限時領點 campaign on the shop's 點數任務 shelf (spec point-shop). */

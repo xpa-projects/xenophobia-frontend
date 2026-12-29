@@ -1,11 +1,13 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { fetchMemberProfile } from "@/lib/member-session";
-import { fetchShop } from "@/lib/public-content-client";
+import { fetchDrawPools, fetchShop } from "@/lib/public-content-client";
+import { DRAW_CANVAS, drawPreview, visitorPool } from "@/test-fixtures/avatar-draw";
+import type { DrawPools } from "@/types/avatar-draw";
 import type { Shop } from "@/types/ice-cream";
 import ShopPage from "./page";
 
 jest.mock("@/lib/member-session", () => ({ fetchMemberProfile: jest.fn() }));
-jest.mock("@/lib/public-content-client", () => ({ fetchShop: jest.fn() }));
+jest.mock("@/lib/public-content-client", () => ({ fetchDrawPools: jest.fn(), fetchShop: jest.fn() }));
 jest.mock("@/app/member/actions", () => ({
   claimIceCampaignAction: jest.fn(),
   claimQuestAction: jest.fn(),
@@ -54,7 +56,8 @@ const shop = (overrides: Partial<Shop> = {}): Shop => ({
   ...overrides,
 });
 
-async function renderPage(data: Shop, member: boolean, query: Record<string, string> = {}) {
+/** Renders the 外觀 view unless the query says otherwise. */
+async function renderPage(data: Shop, member: boolean, query: Record<string, string> = { view: "looks" }) {
   // The backend sends a balance, quest states and what the member owns only with a member's token.
   (fetchShop as jest.Mock).mockResolvedValue(
     member
@@ -81,19 +84,6 @@ async function renderPage(data: Shop, member: boolean, query: Record<string, str
 }
 
 describe("/shop", () => {
-  it("leads to the draw pools only while one is open", async () => {
-    await renderPage(shop({ avatarDraws: { openPools: 2 } }), false);
-    const entry = screen.getByRole("link", { name: /^外觀補給/ });
-    expect(entry).toHaveAttribute("href", "/shop/draws");
-    expect(entry).toHaveTextContent("2 個獎池開放中");
-    cleanup();
-    await renderPage(shop({ avatarDraws: { openPools: 0 } }), true);
-    expect(screen.queryByRole("link", { name: /^外觀補給/ })).not.toBeInTheDocument();
-    cleanup();
-    await renderPage(shop(), true);
-    expect(screen.queryByRole("link", { name: /^外觀補給/ })).not.toBeInTheDocument();
-  });
-
   const shelf = (name: string) => Array.from(screen.getByRole("list", { name }).children) as HTMLElement[];
   const ids = (cards: HTMLElement[]) => cards.map((card) => card.getAttribute("aria-labelledby"));
   /** Every card on the 外觀 shelf in order, across its sections. */
@@ -103,43 +93,25 @@ describe("/shop", () => {
         [],
     ) as HTMLElement[];
 
-  it("puts ice creams on one shelf and the ways to earn points on another", async () => {
-    await renderPage(shop(), true);
+  it("puts ice creams on one view and the ways to earn points on another", async () => {
+    await renderPage(shop(), true, { view: "ice-creams" });
 
     // The member's points float at the top right, under the header, clear of the corner.
     const balance = screen.getByRole("link", { name: "我的點數 12" });
     expect(balance).toHaveAttribute("href", "/member?tab=points");
     expect(balance).toHaveClass("fixed", "top-24");
 
-    // Two shelves, each named by its heading; square cards named by their product.
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "冰炫風",
-      "點數任務",
-      "外觀",
-    ]);
+    // One shelf a view, named by its heading; square cards named by their product.
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["冰炫風"]);
+    expect(fetchDrawPools).not.toHaveBeenCalled();
     const iceCreams = shelf("冰炫風");
-    const tasks = shelf("點數任務");
     expect(ids(iceCreams)).toEqual(["product-c1", "product-c2", "product-create"]);
-    expect(ids(tasks)).toEqual([
-      "product-checkin",
-      "product-streak",
-      "product-quest-steam",
-      "product-quest-friend",
-      "product-quest-checkin",
-    ]);
-    [...iceCreams, ...tasks].forEach((card) => expect(card).toHaveClass("grid-rows-subgrid", "row-span-4"));
-    // On phones the tasks are compact rows, one per line; ice creams stay cards, two per line.
-    expect(screen.getByRole("list", { name: "點數任務" })).toHaveClass("grid-cols-1");
+    // On phones ice creams stay cards, two per line.
     expect(screen.getByRole("list", { name: "冰炫風" })).toHaveClass("grid-cols-2");
-    tasks.forEach((card) => expect(card).toHaveClass("max-sm:row-span-1"));
+    iceCreams.forEach((card) => expect(card).toHaveClass("grid-rows-subgrid", "row-span-4"));
     iceCreams.forEach((card) => expect(card).not.toHaveClass("max-sm:row-span-1"));
-    // One markup for both layouts: nothing is rendered twice.
-    const allIds = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
-    expect(new Set(allIds).size).toBe(allIds.length);
-    expect(tasks[2].querySelectorAll("form")).toHaveLength(1);
 
     const [christmas, anniversary, create] = iceCreams;
-    const [checkin, streak, steam, friend, firstCheckin] = tasks;
     expect(christmas).toHaveAccessibleName("聖誕限定・冰炫風");
     expect(christmas).toHaveTextContent("期間限定");
     expect(christmas).toHaveTextContent("免費");
@@ -155,12 +127,37 @@ describe("/shop", () => {
       "href",
       "/member?tab=ice-creams",
     );
+    expect(screen.getByRole("link", { name: "冰炫風成長史冊" })).toHaveAttribute("href", "/ice-creams");
+  });
+
+  it("lists the ways to earn points, folding what is claimed", async () => {
+    await renderPage(shop(), true, { view: "earn" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["點數任務"]);
+    const tasks = shelf("點數任務");
+    expect(ids(tasks)).toEqual([
+      "product-checkin",
+      "product-streak",
+      "product-quest-steam",
+      "product-quest-friend",
+      "product-quest-checkin",
+    ]);
+    // On phones the tasks are compact rows, one per line.
+    expect(screen.getByRole("list", { name: "點數任務" })).toHaveClass("grid-cols-1");
+    tasks.forEach((card) => expect(card).toHaveClass("max-sm:row-span-1"));
+    // One markup for both layouts: nothing is rendered twice.
+    const allIds = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
+    expect(tasks[2].querySelectorAll("form")).toHaveLength(1);
+    // Claimed ones keep their place, marked for the CSS that hides them until the box is ticked.
+    expect(tasks.map((card) => card.hasAttribute("data-done"))).toEqual([false, false, false, false, true]);
+    expect(screen.getByRole("checkbox", { name: "顯示已領取的 1 項" })).not.toBeChecked();
+
+    const [checkin, streak, steam, friend, firstCheckin] = tasks;
     expect(checkin).toHaveAccessibleName("每日簽到");
     expect(checkin).toHaveTextContent("+1 點");
     expect(within(checkin).getByRole("link", { name: "前往簽到" })).toHaveAttribute("href", "/member?tab=points");
     expect(streak).toHaveAccessibleName("十一月全勤");
     expect(streak).toHaveTextContent("連續簽到滿 10 天・2026/11/30 結束");
-    expect(screen.getByRole("link", { name: "冰炫風成長史冊" })).toHaveAttribute("href", "/ice-creams");
 
     expect(steam).toHaveAccessibleName("綁定 Steam");
     expect(steam).toHaveTextContent("新手任務");
@@ -173,19 +170,25 @@ describe("/shop", () => {
   });
 
   it("asks visitors to sign in, and leaves out what is not running", async () => {
-    await renderPage(shop(), false);
+    await renderPage(shop(), false, { view: "ice-creams" });
     expect(screen.getAllByRole("link", { name: "登入會員後即可兌換" })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "登入會員後即可建立" })).toHaveAttribute("href", "/member/login");
-    expect(screen.getAllByRole("link", { name: "登入會員後即可簽到" })).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /我的點數/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "兌換" })).not.toBeInTheDocument();
+
+    cleanup();
+    await renderPage(shop(), false, { view: "earn" });
+    expect(screen.getAllByRole("link", { name: "登入會員後即可簽到" })).toHaveLength(2);
     expect(screen.getAllByRole("link", { name: "登入會員後即可領取" })).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "領取" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 
-    document.body.innerHTML = "";
-    // An older backend sends no quests at all.
-    await renderPage(shop({ iceCampaigns: [], streakCampaign: null, quests: undefined }), false);
+    cleanup();
+    await renderPage(shop({ iceCampaigns: [] }), false, { view: "ice-creams" });
     expect(ids(shelf("冰炫風"))).toEqual(["product-create"]);
+    cleanup();
+    // An older backend sends no quests at all.
+    await renderPage(shop({ streakCampaign: null, quests: undefined }), false, { view: "earn" });
     expect(ids(shelf("點數任務"))).toEqual(["product-checkin"]);
   });
 
@@ -196,7 +199,7 @@ describe("/shop", () => {
     ];
 
     it("leads the 點數任務 shelf with running campaigns a member can claim once", async () => {
-      await renderPage(shop({ pointCampaigns: campaigns }), true);
+      await renderPage(shop({ pointCampaigns: campaigns }), true, { view: "earn" });
       const tasks = shelf("點數任務");
       expect(ids(tasks).slice(0, 3)).toEqual([
         "product-point-campaign-xmas",
@@ -220,6 +223,7 @@ describe("/shop", () => {
           quests: undefined,
         }),
         false,
+        { view: "earn" },
       );
       const [xmas] = shelf("點數任務");
       expect(within(xmas).getByRole("link", { name: "登入會員後即可領取" })).toHaveAttribute("href", "/member/login");
@@ -515,8 +519,8 @@ describe("/shop", () => {
         expect(screen.getByRole("link", { name: "限定 2" })).toHaveAttribute("aria-current", "page");
         expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
         expect(ids(shelf("外觀"))).toEqual(["product-cosmetic-t1", "product-cosmetic-c1"]);
-        // The other shelves stay.
-        expect(ids(shelf("冰炫風"))).toContain("product-create");
+        // The ice creams are on a view of their own.
+        expect(screen.queryByRole("list", { name: "冰炫風" })).not.toBeInTheDocument();
       });
 
       it("sections one kind under its tab by zone, 其他 first", async () => {
@@ -591,7 +595,7 @@ describe("/shop", () => {
         // Tabs keep the toggle.
         expect(screen.getByRole("link", { name: "全部 5" })).toHaveAttribute(
           "href",
-          "/shop?owned=hide#shelf-cosmetics",
+          "/shop?view=looks&owned=hide#shelf-cosmetics",
         );
       });
 
@@ -832,19 +836,131 @@ describe("/shop", () => {
     });
   });
 
-  it("links to each shelf from the page header", async () => {
-    await renderPage(shop(), false);
-    const nav = screen.getByRole("navigation", { name: "商店分類" });
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((link) => [link.textContent, link.getAttribute("href")]),
-    ).toEqual([
-      ["冰炫風", "#shelf-ice-creams"],
-      ["點數任務", "#shelf-tasks"],
-      ["外觀", "#shelf-cosmetics"],
-    ]);
-    expect(document.getElementById("shelf-tasks")).toHaveTextContent("點數任務");
+  describe("home page (spec point-shop 商店首頁的區塊)", () => {
+    const item = (id: string, kind: string, over: object = {}) => ({
+      id,
+      kind,
+      name: id,
+      price: 10,
+      look: { template: "title.basic", params: { text: id, textColor: "#ffd166" }, imageUrl: null },
+      owned: false,
+      stock: null,
+      ...over,
+    });
+    const goods = [
+      item("雪花框", "frame", { saleEndsOn: "2026-12-24" }),
+      ...["f1", "f2", "f3", "f4", "f5"].map((id) => item(id, "frame")),
+      item("稱號一", "title"),
+    ] as NonNullable<Shop["cosmetics"]>;
+    const ref = (id: string) => ({ type: "cosmetic" as const, id });
+    const homeShop = (over: Partial<Shop> = {}) =>
+      shop({
+        cosmetics: goods,
+        home: {
+          focus: [ref("雪花框"), ref("gone")],
+          rows: [
+            { kind: "title", cards: [ref("稱號一")] },
+            { kind: "frame", cards: ["f5", "f4", "f3", "f2"].map(ref) },
+          ],
+          earn: { checkedInToday: false, claimable: 2 },
+        },
+        ...over,
+      });
+    const pool = (id: string, over: object = {}) => ({ ...visitorPool(), id, title: id, ...over });
+    const renderHome = async (data: Shop, member: boolean, draws: Partial<DrawPools> | null) => {
+      const answer = {
+        pools: [],
+        others: [],
+        spotlight: null,
+        collection: { partCount: 0, ownedCount: null },
+        balance: null,
+        canvas: DRAW_CANVAS,
+        ...draws,
+      };
+      if (draws) (fetchDrawPools as jest.Mock).mockResolvedValue(answer);
+      else (fetchDrawPools as jest.Mock).mockRejectedValue(new Error("down"));
+      await renderPage(data, member, {});
+    };
+    /** The blocks' headings (the closed purchase dialogs have their own). */
+    const headings = () =>
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .filter((h) => !h.closest("[popover]"))
+        .map((h) => h.textContent);
+
+    it("leads with the pool that goes first and three more, then the rest in order", async () => {
+      await renderHome(homeShop(), true, {
+        pools: [...["p1", "p2", "p3", "p4"].map((id) => pool(id)), visitorPool()],
+        spotlight: { poolId: "xmas", look: drawPreview() },
+      });
+      expect(headings()).toEqual(["耶誕抽獎", "賺點數", "限時與限量", "外觀", "冰炫風"]);
+      const first = screen.getByRole("region", { name: "耶誕抽獎" });
+      expect(within(first).getByRole("link", { name: "查看獎池" })).toHaveAttribute("href", "/shop/draws/xmas");
+      const others = within(screen.getByRole("list", { name: "其他獎池" })).getAllByRole("link");
+      expect(others.map((link) => link.getAttribute("href"))).toEqual(
+        ["p1", "p2", "p3"].map((id) => `/shop/draws/${id}`),
+      );
+      expect(screen.getByRole("link", { name: "看全部獎池" })).toHaveAttribute("href", "/shop/draws");
+    });
+
+    it("shows announced pools while none is open, never ended ones", async () => {
+      await renderHome(homeShop(), false, {
+        others: [
+          pool("新年池", { status: "upcoming", startsAt: "2027-01-01T04:00:00.000Z" }),
+          pool("萬聖池", { status: "ended" }),
+        ],
+      });
+      expect(headings()[0]).toBe("即將開放的外觀補給");
+      const cards = within(screen.getByRole("list", { name: "即將開放的獎池" })).getAllByRole("link");
+      expect(cards).toHaveLength(1);
+      expect(cards[0]).toHaveTextContent("1/1 12:00 開放");
+    });
+
+    it("leads with 限時與限量 without a pool to show, or when the pools cannot be read", async () => {
+      await renderHome(homeShop(), false, { others: [pool("萬聖池", { status: "ended" })] });
+      expect(headings()).toEqual(["限時與限量", "賺點數", "外觀", "冰炫風"]);
+      expect(document.querySelector("[data-home-draws]")).toBeNull();
+      cleanup();
+      await renderHome(homeShop(), false, null);
+      expect(headings()).toEqual(["限時與限量", "賺點數", "外觀", "冰炫風"]);
+    });
+
+    it("shows the backend's cards in its order, each once and to buy, with every kind's count", async () => {
+      await renderHome(homeShop(), true, {});
+      expect(shelf("限時與限量").map((card) => card.textContent)).toEqual([expect.stringContaining("雪花框")]);
+      expect(ids(shelf("玩家框"))).toEqual(["f5", "f4", "f3", "f2"].map((id) => `product-cosmetic-${id}`));
+      expect(within(shelf("玩家框")[0]).getByRole("button", { name: "購買" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /^看全部\s?玩家框 6 件$/ })).toHaveAttribute(
+        "href",
+        "/shop?category=frame#shelf-cosmetics",
+      );
+      expect(screen.getByRole("link", { name: "看全部外觀" })).toHaveAttribute(
+        "href",
+        "/shop?view=looks#shelf-cosmetics",
+      );
+      const allIds = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
+      expect(new Set(allIds).size).toBe(allIds.length);
+      // Old links (published messages) still land on a block of the home page.
+      for (const id of ["shelf-tasks", "shelf-cosmetics", "shelf-ice-creams"]) {
+        expect(allIds.filter((each) => each === id)).toHaveLength(1);
+      }
+    });
+
+    it("lets a member claim a limited ice cream, and only links without one", async () => {
+      await renderHome(homeShop(), true, {});
+      expect(ids(shelf("冰炫風"))).toEqual(["product-c1", "product-c2"]);
+      expect(screen.getByRole("link", { name: "看冰炫風" })).toHaveAttribute("href", "/shop?view=ice-creams");
+      cleanup();
+      await renderHome(homeShop({ iceCampaigns: [] }), true, {});
+      expect(screen.queryByRole("list", { name: "冰炫風" })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "看冰炫風" })).toBeInTheDocument();
+    });
+
+    it("still shows four of each kind when an older backend sends no picks", async () => {
+      await renderHome(homeShop({ home: undefined }), true, {});
+      expect(headings()).toEqual(["賺點數", "外觀", "冰炫風"]);
+      expect(shelf("玩家框")).toHaveLength(4);
+    });
   });
 
   describe("avatar parts on the 外觀 shelf (spec point-shop 外觀貨架的頭像部件卡片)", () => {
@@ -861,12 +977,12 @@ describe("/shop", () => {
     };
     const cardOf = (id: string) => document.getElementById(`product-avatar-part-${id}`)!.closest("li") as HTMLElement;
 
-    it("adds no 頭像 tab when nothing is on sale, and the jump nav has no shelf of its own", async () => {
+    it("adds no 頭像 tab when nothing is on sale, and no shop tab of its own", async () => {
       await renderPage(shop({ avatarParts: [], avatarCanvas: CANVAS }), false);
       expect(document.getElementById("shelf-avatar-parts")).toBeNull();
       const tabs = screen.queryByRole("navigation", { name: "外觀分類" });
       if (tabs) expect(within(tabs).queryByRole("link", { name: /頭像/ })).toBeNull();
-      const nav = screen.getByRole("navigation", { name: "商店分類" });
+      const nav = screen.getByRole("navigation", { name: "商店分頁" });
       expect(within(nav).queryByRole("link", { name: "頭像部件" })).toBeNull();
     });
 
