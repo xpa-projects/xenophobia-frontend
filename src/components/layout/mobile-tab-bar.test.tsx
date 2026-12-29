@@ -68,6 +68,7 @@ describe("MobileTabBar", () => {
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Legends", "/legends"],
       ["Clips", "/clips"],
+      ["Wall", "/wall"],
       ["News", "/news"],
       ["Guide", "/guide"],
       ["About", "/about"],

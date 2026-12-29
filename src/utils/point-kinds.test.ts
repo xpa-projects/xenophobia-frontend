@@ -17,6 +17,7 @@ describe("pointKindLabel", () => {
     expect(pointKindLabel("cosmetic_purchase")).toBe("購買外觀");
     expect(pointKindLabel("point_campaign")).toBe("限時領點");
     expect(pointKindLabel("ice_delete_refund")).toBe("刪除冰炫風退回");
+    expect(pointKindLabel("wall_adopted")).toBe("塗鴉牆採納");
     expect(pointKindLabel("video_report_reward")).toBe("檢舉影片成立");
   });
 

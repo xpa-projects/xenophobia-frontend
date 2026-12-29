@@ -33,7 +33,7 @@ const about = (
 });
 
 describe("SiteFooter", () => {
-  it("lists Home, Counter-Strike 2, Assetto Corsa, Party, Legends, Clips, News, Guide, About, Shop and Member in English, marked as English", () => {
+  it("lists Home, Counter-Strike 2, Assetto Corsa, Party, Legends, Clips, Wall, News, Guide, About, Shop and Member in English, marked as English", () => {
     render(<SiteFooter brandName="XenoPhobiA" version="0.1.0" about={about([])} />);
 
     const links = within(screen.getByRole("navigation", { name: "Index" })).getAllByRole("link");
@@ -44,6 +44,7 @@ describe("SiteFooter", () => {
       ["Party", "/party", "en"],
       ["Legends", "/legends", "en"],
       ["Clips", "/clips", "en"],
+      ["Wall", "/wall", "en"],
       ["News", "/news", "en"],
       ["Guide", "/guide", "en"],
       ["About", "/about", "en"],

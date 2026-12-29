@@ -181,4 +181,11 @@ describe("PlayerCardTrigger (spec player-card)", () => {
     expect(within(panel as HTMLElement).queryByRole("link")).toBeNull();
     expect(panel.querySelector("noscript")).toBeNull();
   });
+
+  it("says how many wishes were adopted, only when the backend does", () => {
+    const { rerender } = render(<PlayerCardPanel card={{ ...fullCard(null), wallAdoptions: 2 }} />);
+    expect(screen.getByText("許願被採納 2 次")).toBeInTheDocument();
+    rerender(<PlayerCardPanel card={{ ...fullCard(null), wallAdoptions: null }} />);
+    expect(screen.queryByText("塗鴉牆")).toBeNull();
+  });
 });

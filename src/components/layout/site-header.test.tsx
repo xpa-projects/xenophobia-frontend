@@ -56,6 +56,7 @@ describe("SiteHeader", () => {
       ["Party", "/party"],
       ["Legends", "/legends"],
       ["Clips", "/clips"],
+      ["Wall", "/wall"],
       ["News", "/news"],
       ["Guide", "/guide"],
       ["About", "/about"],
@@ -101,7 +102,7 @@ describe("SiteHeader", () => {
     expect(within(nav).getByRole("link", { name: "Counter-Strike 2" })).not.toHaveAttribute("aria-current");
   });
 
-  it("puts Legends, Clips, News, Guide and About behind a Community button that opens a popover", () => {
+  it("puts Legends, Clips, Wall, News, Guide and About behind a Community button that opens a popover", () => {
     render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
 
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
@@ -115,6 +116,7 @@ describe("SiteHeader", () => {
     ).toEqual([
       ["Legends", "/legends"],
       ["Clips", "/clips"],
+      ["Wall", "/wall"],
       ["News", "/news"],
       ["Guide", "/guide"],
       ["About", "/about"],

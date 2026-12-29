@@ -21,6 +21,7 @@ const POINT_KIND_LABELS: Record<string, string> = {
   point_campaign: "限時領點",
   avatar_part: "購買頭像部件",
   avatar_draw: "頭像抽獎",
+  wall_adopted: "塗鴉牆採納",
 };
 
 export function pointKindLabel(kind: string): string {

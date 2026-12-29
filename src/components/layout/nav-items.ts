@@ -6,6 +6,7 @@ import {
   Crown,
   Gamepad2,
   Info,
+  MessagesSquare,
   Newspaper,
   PartyPopper,
   Store,
@@ -82,6 +83,7 @@ export const NAV_ITEMS: readonly (NavLink | NavGroup)[] = [
     items: [
       { kind: "link", href: "/legends", label: "Legends", lang: "en", icon: Crown },
       { kind: "link", href: "/clips", label: "Clips", lang: "en", icon: Clapperboard },
+      { kind: "link", href: "/wall", label: "Wall", lang: "en", icon: MessagesSquare },
       { kind: "link", href: "/news", label: "News", lang: "en", icon: Newspaper, count: "news" },
       { kind: "link", href: "/guide", label: "Guide", lang: "en", icon: BookOpen },
       { kind: "link", href: "/about", label: "About", lang: "en", icon: Info },

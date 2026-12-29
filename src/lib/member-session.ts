@@ -23,6 +23,7 @@ import type {
   RaceEventSummary,
 } from "@/types/race-event";
 import type { MemberRaceLaps } from "@/types/race-leaderboard";
+import type { WallContributions, WallList, WallThread } from "@/types/wall";
 import type { NotificationCategory, NotificationPage, NotificationSummary } from "@/types/notification";
 import type {
   LegalConsentChanges,
@@ -195,6 +196,33 @@ export function fetchClips(query: { gameId: string | null; sort: string; page: n
   const params = new URLSearchParams({ sort: query.sort, page: String(query.page), pageSize: String(CLIPS_PAGE_SIZE) });
   if (query.gameId) params.set("gameId", query.gameId);
   return memberGetJson<ClipList>(`/api/clips?${params.toString()}`);
+}
+
+/** Messages per page of /wall and of its contributions. */
+const WALL_PAGE_SIZE = 20;
+
+/** One page of the members wall; null when signed out or refused (the page then asks to sign in). */
+export function fetchWall(query: { kind: string | null; sort: string; page: number }): Promise<WallList | null> {
+  const params = new URLSearchParams({ sort: query.sort, page: String(query.page), pageSize: String(WALL_PAGE_SIZE) });
+  if (query.kind) params.set("kind", query.kind);
+  return memberGetJson<WallList>(`/api/wall?${params.toString()}`);
+}
+
+/** Adopted wishes, latest first; null when signed out or refused. */
+export function fetchWallContributions(page: number): Promise<WallContributions | null> {
+  return memberGetJson<WallContributions>(`/api/wall/contributions?page=${page}&pageSize=${WALL_PAGE_SIZE}`);
+}
+
+/** One message with its replies. Signed out and not found stay apart: one asks to sign in, the other is a 404. */
+export async function fetchWallThread(id: string): Promise<WallThread | "signed-out" | "not-found"> {
+  const token = await memberToken();
+  if (!token) return "signed-out";
+  const path = `/api/wall/${encodeURIComponent(id)}`;
+  const response = await memberFetch(path, {}, token);
+  if (response.status === 401) return "signed-out";
+  if (response.status === 404) return "not-found";
+  if (!response.ok) throw new Error(`Backend request failed: GET ${path} -> HTTP ${response.status}`);
+  return (await response.json()) as WallThread;
 }
 
 /** Tokens per album page: three or four full rows of cards. */

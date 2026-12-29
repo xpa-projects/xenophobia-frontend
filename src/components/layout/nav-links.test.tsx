@@ -15,6 +15,7 @@ describe("NavLinks as headings (the full-screen menu)", () => {
       "Party",
       "Legends",
       "Clips",
+      "Wall",
       "News",
       "Guide",
       "About",
@@ -46,7 +47,7 @@ describe("NavLinks icons in the full-screen menu", () => {
       expect(label.parentElement?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     }
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(10);
+    expect(links).toHaveLength(11);
     for (const link of links) {
       expect(link.firstElementChild?.tagName.toLowerCase()).toBe("svg");
       expect(link.firstElementChild).toHaveAttribute("aria-hidden", "true");
@@ -62,6 +63,7 @@ describe("flatNavLinks", () => {
       "/party",
       "/legends",
       "/clips",
+      "/wall",
       "/news",
       "/guide",
       "/about",

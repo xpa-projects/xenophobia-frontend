@@ -15,6 +15,8 @@ export type PlayerCard = {
     ac: { starts: number; wins: number } | null;
     legends: { place: number; points: number } | null;
   };
+  /** Wishes on the members wall adopted under their name; only for members, null when none. */
+  wallAdoptions?: number | null;
   /** null for visitors and Steam guests. */
   viewer: { relation: CardRelation; friendHref: string | null } | null;
 };

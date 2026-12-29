@@ -164,7 +164,7 @@ export function PlayerCardBody({
 
       {card && (
         <>
-          <CardStats stats={card.stats} />
+          <CardStats card={card} />
           {card.iceShowcase.length > 0 && (
             <section aria-label="冰炫風展示" className="flex flex-col gap-2" data-player-card-ice>
               <h3 className="text-caption text-ink-muted">冰炫風展示</h3>
@@ -186,7 +186,7 @@ export function PlayerCardBody({
   );
 }
 
-function CardStats({ stats }: { stats: PlayerCard["stats"] }) {
+function CardStats({ card: { stats, wallAdoptions } }: { card: PlayerCard }) {
   const rows: { label: string; value: string }[] = [];
   if (stats.cs2) {
     rows.push({ label: "CS2 評分", value: String(stats.cs2.rating) });
@@ -194,6 +194,7 @@ function CardStats({ stats }: { stats: PlayerCard["stats"] }) {
   }
   if (stats.ac) rows.push({ label: "賽車出賽", value: `${stats.ac.starts} 次・分站冠軍 ${stats.ac.wins}` });
   if (stats.legends) rows.push({ label: "傳奇榜", value: `第 ${stats.legends.place} 名・${stats.legends.points} 分` });
+  if (wallAdoptions) rows.push({ label: "塗鴉牆", value: `許願被採納 ${wallAdoptions} 次` });
   if (rows.length === 0) return null;
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-line-subtle py-3" data-player-card-stats>
