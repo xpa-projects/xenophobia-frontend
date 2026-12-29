@@ -74,7 +74,7 @@ npm run dev                  # http://localhost:3000
 | `/news`、`/news/[id]` | 最新消息與網站更新：分類（`?category=`）、分頁、未讀標示與「全部標記已讀」；單則全文（會員開啟時記為已讀，有行動按鈕時顯示在內文後）。有「登入時提醒」的消息時，任何一頁都會先跳出提醒視窗（不開 JavaScript 也能按「知道了」） |
 | `/guide`、`/guide/[ref]` | 使用手冊：已發布的篇目，單篇顯示圖片、影片與內文。固定篇目也以彈窗出現在對應功能旁（「怎麼玩？」「安全嗎？」「怎麼管理？」） |
 | `/clips` | 精彩片段（只給會員）：所有上架中的遊戲影片，依遊戲篩選、依最新或熱門排序；每部可按讚、按爛（再按一次收回）與檢舉。見[精彩片段](#精彩片段) |
-| `/wall`、`/wall/[id]`、`/wall/contributions` | 塗鴉牆（只給會員）：留言與許願、單則與回覆、被採納的貢獻牆。見[塗鴉牆](#塗鴉牆) |
+| `/wall`、`/wall/[id]`、`/wall/contributions` | 塗鴉牆（只給會員）：漂浮泡泡或清單的留言與許願、單則與回覆、被採納的貢獻牆。見[塗鴉牆](#塗鴉牆) |
 | `/shop` | 點數商店，以連結分頁切換：首頁（外觀補給為主的精選）、外觀補給（`/shop/draws`）、外觀、冰炫風、賺點數（`?view=`）；會員一直看得到右上角懸浮的「我的點數」。見[點數商店與外觀](#點數商店與外觀) |
 | `/ice-creams` | 冰炫風成長史冊（只給會員）：一支冰炫風一張卡片，點了以彈窗顯示它的一生 |
 | `/matches` | CS2 內戰場次列表；能建立場次的會員看到「建立場次」 |
@@ -216,6 +216,13 @@ public/brand/             # 網站 logo
 - 分類、排序、頁數與要引用的回覆（`?quote=`）都在網址，表單是 Server Action（`app/wall/actions.ts`），不開 JavaScript 也能用。被拒絕時保留輸入的文字。
 - 作者一律由 `components/wall/wall-labels.tsx` 的 `WallAuthorLine` 顯示：具名用 `PlayerIdentity`，匿名只有後端給的稱呼。熱度、原 PO、能不能公開暱稱都由後端決定。
 - 檢舉彈窗 `components/report/report-dialog.tsx` 與精彩片段共用。
+- **泡泡檢視**（`components/wall/bubbles/`）是 `/wall` 與貢獻牆的預設，`?view=list` 是清單，兩者同一頁 30 則：
+  - 伺服器以 `flex-wrap` 排出全部泡泡（尺寸由 `bubble-layout.ts` 算成容器單位，任何舞台大小都放得下），停用 JavaScript 時就是這個樣子。水合後 `BubbleController` 從原位開始只改 `transform`；模擬（`bubble-physics.ts`）與拖曳判斷（`bubble-drag.ts`）是純函式。
+  - 舞台畫成浴室（`bathtub.tsx`：磁磚牆、堆滿泡沫的浴缸、水龍頭與小鴨，靜止、`aria-hidden`、不接收點擊），泡泡是肥皂泡泡的樣子。顏色都是 `globals.css` 的 `--xpa-bath-*` 與 `--xpa-soap-*`；改亮時要重新量泡泡裡文字的對比。
+  - 分頁在背景、舞台離開畫面、開著留言、暫停漂浮（`lib/wall-drift-setting.ts`，存在 `localStorage`）、減少動態效果或裝置跟不上時都不漂浮。
+  - `?post=` 打開留言面板，內容與 `/wall/[id]` 共用 `components/wall/wall-thread.tsx`；寬度 1024px 以上蓋在舞台右側，較窄時接在舞台下方。
+  - 手機一次 10 顆：「換一批」先輪完同一頁的三組，再到下一頁。
+  - `.bubble-link` 要明寫 `text-decoration: none`：基底樣式的 `inherit` 會讓瀏覽器每格重算整顆泡泡，越跑越慢。
 
 ## 會員投稿影片
 

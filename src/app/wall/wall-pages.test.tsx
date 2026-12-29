@@ -82,7 +82,7 @@ const reply = (overrides: Partial<WallReply> = {}): WallReply => ({
   ...overrides,
 });
 
-async function wall(items: WallListItem[] | null, query: Record<string, string> = {}, rest: object = {}) {
+async function wall(items: WallListItem[] | null, query: Record<string, string> = { view: "list" }, rest: object = {}) {
   (fetchWall as jest.Mock).mockResolvedValue(
     items && { items, total: items.length, page: 1, pageSize: 20, access: access(), ...rest },
   );
@@ -101,11 +101,15 @@ async function thread(data: Partial<WallThread> | "signed-out" | "not-found", qu
   );
 }
 
-async function contributions(items: WallContribution[] | null, rest: object = {}) {
+async function contributions(
+  items: WallContribution[] | null,
+  query: Record<string, string> = { view: "list" },
+  rest: object = {},
+) {
   (fetchWallContributions as jest.Mock).mockResolvedValue(
     items && { items, total: items.length, page: 1, pageSize: 20, ...rest },
   );
-  render(await WallContributionsPage({ searchParams: Promise.resolve({}) } as PageProps<"/wall/contributions">));
+  render(await WallContributionsPage({ searchParams: Promise.resolve(query) } as PageProps<"/wall/contributions">));
 }
 
 describe("/wall", () => {
@@ -142,15 +146,15 @@ describe("/wall", () => {
   });
 
   it("keeps kind, order and page in the URL", async () => {
-    await wall([post()], { sort: "newest", page: "2" }, { total: 50, page: 2 });
+    await wall([post()], { sort: "newest", page: "2", view: "list" }, { total: 50, page: 2 });
     expect(fetchWall).toHaveBeenCalledWith({ kind: null, sort: "newest", page: 2 });
     const kinds = within(screen.getByRole("navigation", { name: "留言分類" }));
     expect(kinds.getByRole("link", { name: "全部" })).toHaveAttribute("aria-current", "page");
-    expect(kinds.getByRole("link", { name: "許願" })).toHaveAttribute("href", "/wall?kind=wish&sort=newest");
-    expect(screen.getByRole("link", { name: "熱門" })).toHaveAttribute("href", "/wall");
+    expect(kinds.getByRole("link", { name: "許願" })).toHaveAttribute("href", "/wall?kind=wish&sort=newest&view=list");
+    expect(screen.getByRole("link", { name: "熱門" })).toHaveAttribute("href", "/wall?view=list");
     const pager = within(screen.getByRole("navigation", { name: "留言分頁" }));
-    expect(pager.getByRole("link", { name: "上一頁" })).toHaveAttribute("href", "/wall?sort=newest");
-    expect(pager.getByRole("link", { name: "下一頁" })).toHaveAttribute("href", "/wall?sort=newest&page=3");
+    expect(pager.getByRole("link", { name: "上一頁" })).toHaveAttribute("href", "/wall?sort=newest&view=list");
+    expect(pager.getByRole("link", { name: "下一頁" })).toHaveAttribute("href", "/wall?sort=newest&page=3&view=list");
   });
 
   it("tells the writer what cannot be undone, who sees them and how many are left", async () => {
@@ -171,16 +175,125 @@ describe("/wall", () => {
     [{ posting: "denied" as const }, "目前的角色不能在塗鴉牆留言"],
     [{ postsLeftToday: 0 }, "今天的留言次數已用完，明天可以再發。"],
   ])("disables writing and says why (%o)", async (overrides, reason) => {
-    await wall([post()], {}, { access: access(overrides) });
+    await wall([post()], undefined, { access: access(overrides) });
     expect(screen.getByRole("note")).toHaveTextContent(reason);
     expect(screen.getByRole("button", { name: "留言" })).toBeDisabled();
     expect(screen.getByRole("button", { name: /讚/ })).toBeEnabled();
   });
 
   it("disables voting and says why", async () => {
-    await wall([post()], {}, { access: access({ voting: "paused" }) });
+    await wall([post()], undefined, { access: access({ voting: "paused" }) });
     expect(screen.getByRole("note")).toHaveTextContent("塗鴉牆按讚目前暫停");
     expect(screen.getByRole("button", { name: /讚/ })).toBeDisabled();
+  });
+});
+
+describe("/wall as bubbles", () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, i) => post({ id: `p${i + 1}`, text: `第 ${i + 1} 則` }));
+  const bubbles = () => within(screen.getByRole("list", { name: "留言" })).getAllByRole("link");
+
+  it("is the default: one link each in the backend's order, named with everything it stands for", async () => {
+    await wall(
+      [
+        post({ size: "large", freshness: "older", status: "adopted", contested: true }),
+        post({ id: "p2", kind: "chat", text: "嗨", author: anonymous("匿名"), freshness: "new", likes: 0 }),
+      ],
+      {},
+    );
+    const [first, second] = bubbles();
+    expect(first).toHaveAttribute("href", "/wall?post=p1#wall-focus");
+    for (const words of ["希望辦一次 Spa 耐久賽", "阿明", "許願", "已採納", "有爭議", "讚 3", "爛 1", "2 則回覆"]) {
+      expect(first).toHaveTextContent(words);
+    }
+    expect(first).toHaveTextContent("很熱門，較早的留言");
+    expect(second).toHaveTextContent(/新留言.*嗨.*匿名/);
+    expect(second).not.toHaveTextContent("許願");
+    const [large, small] = [...document.querySelectorAll("[data-bubble]")];
+    expect([large.getAttribute("data-size"), large.getAttribute("data-tone")]).toEqual(["large", "older"]);
+    expect([small.getAttribute("data-size"), small.getAttribute("data-tone")]).toEqual(["small", "new"]);
+    expect(screen.getByRole("form", { name: "發表留言" })).toBeInTheDocument();
+  });
+
+  it("switches to the rows and back with the filters kept", async () => {
+    await wall([post()], { kind: "wish", sort: "newest" });
+    const views = within(screen.getByRole("navigation", { name: "檢視方式" }));
+    expect(views.getByRole("link", { name: "泡泡" })).toHaveAttribute("aria-current", "page");
+    expect(views.getByRole("link", { name: "清單" })).toHaveAttribute("href", "/wall?kind=wish&sort=newest&view=list");
+    expect(fetchWall).toHaveBeenCalledWith({ kind: "wish", sort: "newest", page: 1 });
+    cleanup();
+    await wall([post()], { kind: "wish", view: "list" });
+    expect(screen.getByRole("link", { name: "泡泡" })).toHaveAttribute("href", "/wall?kind=wish");
+    expect(document.querySelector("[data-bubble]")).toBeNull();
+  });
+
+  it("says the same as the rows when nobody wrote yet", async () => {
+    await wall([], {});
+    expect(screen.getByText("還沒有人留言，來寫第一則吧。")).toBeInTheDocument();
+    expect(document.querySelector(".bubble-stage")).toBeNull();
+  });
+
+  it("goes on to the next page, and back to the first after the last", async () => {
+    await wall(many(30), { sort: "newest" }, { total: 45, pageSize: 30 });
+    expect(screen.getByRole("link", { name: "換一批" })).toHaveAttribute("href", "/wall?sort=newest&page=2");
+    expect(bubbles()).toHaveLength(30);
+    cleanup();
+    await wall(many(15), { sort: "newest", page: "2" }, { total: 45, pageSize: 30 });
+    expect(screen.getByRole("link", { name: "換一批" })).toHaveAttribute("href", "/wall?sort=newest");
+    cleanup();
+    await wall(many(10), {}, { pageSize: 30 });
+    expect(screen.queryByRole("link", { name: "換一批" })).toBeNull();
+  });
+
+  describe("with a message open", () => {
+    const open = async (data: Partial<WallThread> | "not-found", items: WallListItem[], query = {}) => {
+      (fetchWallThread as jest.Mock).mockResolvedValue(
+        typeof data === "string" ? data : { post: post(), replies: [], access: access(), ...data },
+      );
+      await wall(items, { post: "p1", sort: "newest", ...query });
+      removePlayerCards();
+      return screen.getByRole("region", {
+        name: typeof data === "string" ? "找不到這則留言" : "希望辦一次 Spa 耐久賽",
+      });
+    };
+
+    it("shows it whole beside the wall, with the votes, reports, replies and the form", async () => {
+      const panel = within(await open({ replies: [reply({ id: "r2", text: "加一" })] }, [post(), post({ id: "p2" })]));
+      expect(fetchWallThread).toHaveBeenLastCalledWith("p1");
+      expect(panel.getByRole("button", { name: /讚\s*3/ })).toBeEnabled();
+      expect(panel.getByRole("button", { name: /檢舉.*這則留言/ })).toBeEnabled();
+      expect(panel.getByText("加一")).toBeInTheDocument();
+      expect(panel.getByRole("form", { name: "回覆留言" })).toBeInTheDocument();
+      expect(panel.getByRole("link", { name: "關閉" })).toHaveAttribute("href", "/wall?sort=newest");
+      expect(panel.getByRole("link", { name: /引用/ })).toHaveAttribute(
+        "href",
+        "/wall?sort=newest&post=p1&quote=r2#reply",
+      );
+      const [first, second] = bubbles();
+      expect(first).toHaveAttribute("aria-current", "true");
+      expect(second).not.toHaveAttribute("aria-current");
+      expect(second).toHaveAttribute("href", "/wall?sort=newest&post=p2#wall-focus");
+    });
+
+    it("quotes in the panel", async () => {
+      const panel = await open({ replies: [reply({ id: "r2", text: "加一" })] }, [post()], { quote: "r2" });
+      expect(panel.querySelector('input[name="quoteReplyId"]')).toHaveValue("r2");
+      expect(within(panel).getByRole("link", { name: "不引用" })).toHaveAttribute(
+        "href",
+        "/wall?sort=newest&post=p1#reply",
+      );
+    });
+
+    it("shows one that is not in this batch", async () => {
+      expect(await open({}, [post({ id: "p7" })])).toHaveTextContent("希望辦一次 Spa 耐久賽");
+      expect(document.querySelector("[data-open]")).toBeNull();
+    });
+
+    it("says when it is gone, with the others still there", async () => {
+      const panel = await open("not-found", [post({ id: "p2" })]);
+      expect(within(panel).getByRole("link", { name: "關閉" })).toBeInTheDocument();
+      expect(bubbles()).toHaveLength(1);
+    });
   });
 });
 
@@ -291,6 +404,69 @@ describe("/wall/contributions", () => {
   it("says when nothing was adopted yet", async () => {
     await contributions([]);
     expect(screen.getByText("還沒有許願被採納。")).toBeInTheDocument();
+  });
+});
+
+describe("/wall/contributions as bubbles", () => {
+  const wish = (overrides: Partial<WallContribution> = {}): WallContribution => ({
+    ...post({ status: "adopted", adoptedAt: "2026-12-29T16:30:00.000Z" }),
+    contributors: [],
+    ...overrides,
+  });
+
+  it("is the default: lit by what became of each wish, in words too", async () => {
+    await contributions([wish(), wish({ id: "p2", status: "done" })], {});
+    const [adopted, done] = [...document.querySelectorAll("[data-bubble]")];
+    expect(adopted).toHaveAttribute("data-tone", "adopted");
+    expect(adopted).toHaveTextContent("已採納");
+    expect(done).toHaveAttribute("data-tone", "done");
+    expect(done).toHaveTextContent("已實現");
+    expect(within(done as HTMLElement).getByRole("link")).toHaveAttribute(
+      "href",
+      "/wall/contributions?post=p2#wall-focus",
+    );
+    expect(screen.getByRole("link", { name: "清單" })).toHaveAttribute("href", "/wall/contributions?view=list");
+  });
+
+  it("opens a wish with its date, helpers and news, never the points", async () => {
+    await contributions(
+      [wish({ status: "done", news: { id: "n1", title: "v2.5.0" }, contributors: [named("小華")] })],
+      { post: "p1" },
+    );
+    removePlayerCards();
+    const panel = within(screen.getByRole("region", { name: "希望辦一次 Spa 耐久賽" }));
+    for (const text of ["2026-12-30", "已實現", "阿明", "小華"]) expect(panel.getByText(text)).toBeInTheDocument();
+    expect(panel.getByRole("link", { name: "v2.5.0" })).toHaveAttribute("href", "/news/n1");
+    expect(panel.getByRole("link", { name: "關閉" })).toHaveAttribute("href", "/wall/contributions");
+    expect(screen.getByRole("main").textContent).not.toContain("點");
+  });
+
+  it("opens one from another batch with who was rewarded, and not a wish still waiting", async () => {
+    const replies = [
+      reply({ rewarded: true }),
+      reply({ id: "r2", rewarded: true }),
+      reply({ id: "r3", author: anonymous("匿名 1"), rewarded: true }),
+      reply({ id: "r4", author: anonymous("匿名 2") }),
+    ];
+    const thread = { post: post({ status: "adopted" }), replies, access: access() };
+    (fetchWallThread as jest.Mock).mockResolvedValue(thread);
+    await contributions([wish({ id: "p9" })], { post: "p1" });
+    removePlayerCards();
+    const helpers = within(screen.getByRole("list", { name: "有貢獻的回覆者" })).getAllByRole("listitem");
+    expect(helpers.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("小華"),
+      expect.stringContaining("匿名 1"),
+    ]);
+    cleanup();
+    (fetchWallThread as jest.Mock).mockResolvedValue({ ...thread, post: post() });
+    await contributions([wish({ id: "p9" })], { post: "p1" });
+    expect(screen.getByRole("region", { name: "找不到這則留言" })).toBeInTheDocument();
+  });
+
+  it("says when nothing was adopted yet, without a bubble", async () => {
+    await contributions([], {});
+    expect(screen.getByText("還沒有許願被採納。")).toBeInTheDocument();
+    expect(document.querySelector(".bubble-stage")).toBeNull();
   });
 });
 

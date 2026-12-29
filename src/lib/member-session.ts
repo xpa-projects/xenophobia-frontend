@@ -199,7 +199,8 @@ export function fetchClips(query: { gameId: string | null; sort: string; page: n
 }
 
 /** Messages per page of /wall and of its contributions. */
-const WALL_PAGE_SIZE = 20;
+/** One batch of bubbles on a wide screen; the list uses the same pages, so switching keeps the place. */
+const WALL_PAGE_SIZE = 30;
 
 /** One page of the members wall; null when signed out or refused (the page then asks to sign in). */
 export function fetchWall(query: { kind: string | null; sort: string; page: number }): Promise<WallList | null> {

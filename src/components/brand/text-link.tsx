@@ -20,13 +20,15 @@ type TextLinkProps = {
   icon?: LucideIcon;
   /** Inside the link after the text, outside its underline (e.g. a PendingCount badge). */
   after?: ReactNode;
+  /** Replaces the address instead of adding a step to the browser's history. */
+  replace?: boolean;
 };
 
 /**
  * Inline link with the animated underline (design §7). External links open in a
  * new tab, get rel="noopener noreferrer" and an announced "opens in a new window" hint.
  */
-export function TextLink({ href, children, className, current, lang, icon: Icon, after }: TextLinkProps) {
+export function TextLink({ href, children, className, current, lang, icon: Icon, after, replace }: TextLinkProps) {
   const classes = Icon
     ? cn("link-with-icon inline-flex items-center gap-2", className)
     : cn("link-underline", className);
@@ -62,7 +64,7 @@ export function TextLink({ href, children, className, current, lang, icon: Icon,
     );
   }
   return (
-    <Link href={href} className={classes} lang={lang} aria-current={current ? "page" : undefined}>
+    <Link href={href} className={classes} lang={lang} aria-current={current ? "page" : undefined} replace={replace}>
       {content}
     </Link>
   );

@@ -580,6 +580,21 @@
   --xpa-theme-tactical: oklch(0.7 0.08 80);
   --xpa-theme-racing: oklch(0.68 0.02 250);
   --xpa-theme-festive: oklch(0.6 0.13 150);
+  /* The wall's soap bubbles (spec member-wall-bubbles): the film's colours, its shine and the water. */
+  --xpa-soap-pink: oklch(0.8 0.14 350);
+  --xpa-soap-violet: oklch(0.74 0.14 300);
+  --xpa-soap-blue: oklch(0.8 0.11 225);
+  --xpa-soap-mint: oklch(0.87 0.11 170);
+  --xpa-soap-gold: oklch(0.88 0.12 90);
+  --xpa-soap-shine: oklch(0.98 0.01 220);
+  /* The bath they rise from: decoration, always darker than the text over it needs. */
+  --xpa-bath-wall: oklch(0.27 0.035 225);
+  --xpa-bath-floor: oklch(0.18 0.02 235);
+  --xpa-bath-enamel: oklch(0.56 0.012 230);
+  --xpa-bath-foam: oklch(0.66 0.02 225);
+  --xpa-bath-metal: oklch(0.5 0.02 240);
+  --xpa-bath-duck: oklch(0.62 0.12 90);
+  --xpa-bath-beak: oklch(0.56 0.14 50);
 
   /* shadcn semantic tokens, mapped onto the brand palette */
   --background: var(--xpa-background);
@@ -4077,5 +4092,430 @@ html:has(.shop-tabs) {
 
   .task-shelf:not(:has([data-show-claimed]:checked)) [data-done]:not(:has([role="status"])) {
     display: none;
+  }
+}
+
+/*
+ * The wall's bubbles (spec member-wall-bubbles). The server lays them out in rows (--bubble-wide and
+ * --bubble-narrow-<group> from bubble-layout.ts keep them inside the stage, whatever its size) and
+ * BubbleController moves them from there with `transform`. The panel lies over the right of the stage on wide
+ * screens, so opening it moves no bubble; narrower it follows the stage. The weights must equal BUBBLE_WEIGHT.
+ */
+.bubble-area {
+  isolation: isolate;
+}
+
+.bubble-stage {
+  container-type: size;
+  height: min(max(30rem, 60vw), 100svh - 6rem);
+  overflow: clip;
+  position: relative;
+  border: 1px solid var(--xpa-line-subtle);
+  background: linear-gradient(var(--xpa-bath-wall), var(--xpa-bath-floor));
+}
+
+.bath,
+.bath > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+.bath {
+  inset: 0;
+  overflow: clip;
+}
+
+/* Tiles: only their joints, fading out towards the tub. */
+.bath-tiles {
+  inset: 0;
+  background:
+    linear-gradient(color-mix(in oklch, var(--xpa-soap-blue) 11%, transparent) 1px, transparent 1px) 0 0 / 5rem 5rem,
+    linear-gradient(90deg, color-mix(in oklch, var(--xpa-soap-blue) 11%, transparent) 1px, transparent 1px) 0 0 / 5rem
+      5rem;
+  mask-image: linear-gradient(black 40%, transparent);
+}
+
+/* As wide as the stage lets it be; on a phone it runs past both sides instead of shrinking to a toy. */
+.bath-tub {
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 36rem);
+  max-width: none;
+  max-height: 34%;
+  transform: translateX(-50%);
+}
+
+.bath-side {
+  fill: var(--xpa-bath-enamel);
+}
+
+.bath-shade {
+  fill: color-mix(in oklch, var(--xpa-background) 18%, transparent);
+}
+
+.bath-rim {
+  fill: color-mix(in oklab, var(--xpa-bath-enamel) 82%, var(--xpa-soap-shine));
+}
+
+.bath-foam {
+  fill: var(--xpa-bath-foam);
+  stroke: color-mix(in oklch, var(--xpa-soap-shine) 35%, transparent);
+  stroke-width: 1.5;
+}
+
+.bath-metal {
+  fill: var(--xpa-bath-metal);
+}
+
+.bath-duck {
+  fill: var(--xpa-bath-duck);
+}
+
+.bath-duck-beak {
+  fill: var(--xpa-bath-beak);
+}
+
+.bath-duck-eye {
+  fill: var(--xpa-background);
+}
+
+.bubble-stage-low {
+  height: min(30rem, 100svh - 6rem);
+}
+
+.bubble-list {
+  --bubble-unit: min(var(--bubble-wide), 9rem);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--bubble-unit) * 0.1);
+  height: 100%;
+}
+
+.bubble {
+  position: relative;
+  flex: none;
+  width: var(--bubble-unit);
+  height: var(--bubble-unit);
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.bubble[data-size="medium"] {
+  width: calc(var(--bubble-unit) * 1.3);
+  height: calc(var(--bubble-unit) * 1.3);
+}
+
+.bubble[data-size="large"] {
+  width: calc(var(--bubble-unit) * 1.7);
+  height: calc(var(--bubble-unit) * 1.7);
+}
+
+/*
+ * Soap film: a clear middle where the words are, colours that gather towards the rim (::before) and light
+ * caught at the top left and bottom right (::after). How new a message is shows in how bright the film is and
+ * the light around it, never by fading the text.
+ */
+.bubble[data-tone="recent"] .bubble-link {
+  --bubble-film: 0.6;
+}
+
+.bubble[data-tone="new"] .bubble-link {
+  --bubble-film: 0.95;
+  --bubble-light:
+    0 0 1.5rem color-mix(in oklch, var(--xpa-soap-pink) 28%, transparent),
+    0 0 0.5rem color-mix(in oklch, var(--xpa-soap-blue) 30%, transparent);
+}
+
+/* Adopted wishes: the same film in gold. */
+.bubble:is([data-tone="adopted"], [data-tone="done"]) .bubble-link {
+  --bubble-film: 0.7;
+  --bubble-colours:
+    var(--xpa-soap-gold), var(--xpa-gold), var(--xpa-soap-pink), var(--xpa-soap-gold), var(--xpa-soap-mint),
+    var(--xpa-gold), var(--xpa-soap-gold);
+  --bubble-light: 0 0 1rem color-mix(in oklch, var(--xpa-gold) 20%, transparent);
+}
+
+.bubble[data-tone="done"] .bubble-link {
+  --bubble-film: 1;
+  --bubble-light: 0 0 2rem color-mix(in oklch, var(--xpa-gold) 45%, transparent);
+}
+
+.bubble-link {
+  --bubble-film: 0.35;
+  --bubble-colours:
+    var(--xpa-soap-pink), var(--xpa-soap-violet), var(--xpa-soap-blue), var(--xpa-soap-mint), var(--xpa-soap-gold),
+    var(--xpa-soap-pink), var(--xpa-soap-blue), var(--xpa-soap-pink);
+  /*
+   * Said out loud because the base style is `inherit`: a link inheriting from an element that moves every frame
+   * is worked out again every frame with all it holds (measured 0.2 -> 17 ms a frame).
+   */
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  width: 100%;
+  height: 100%;
+  padding: 8%;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in oklch, var(--xpa-soap-shine) 30%, transparent);
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--xpa-background) 62%, transparent);
+  box-shadow: var(--bubble-light, none);
+  color: var(--xpa-ink);
+  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+
+.bubble-link::before,
+.bubble-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.bubble-link::before {
+  opacity: var(--bubble-film);
+  background: conic-gradient(from 200deg, var(--bubble-colours));
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 60%,
+    rgb(0 0 0 / 10%) 76%,
+    rgb(0 0 0 / 38%) 90%,
+    rgb(0 0 0 / 85%) 100%
+  );
+}
+
+.bubble-link::after {
+  background:
+    radial-gradient(
+      ellipse 16% 7% at 28% 10%,
+      color-mix(in oklch, var(--xpa-soap-shine) 85%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      circle var(--bubble-glint, 3px) at 13% 23%,
+      color-mix(in oklch, var(--xpa-soap-shine) 70%, transparent),
+      transparent
+    ),
+    radial-gradient(ellipse 14% 5% at 74% 90%, color-mix(in oklch, var(--xpa-soap-shine) 22%, transparent), transparent);
+}
+
+.bubble-link:hover {
+  border-color: var(--xpa-signal);
+}
+
+.bubble-link:focus-visible {
+  outline: 3px solid var(--xpa-signal);
+  outline-offset: 3px;
+}
+
+.bubble-link > * {
+  flex: none;
+}
+
+.bubble-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--xpa-ink-secondary);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
+
+.bubble-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  /* Keeps the words readable where a small bubble's reflection reaches them. */
+  padding-inline: 0.1875rem;
+  border-radius: 0.125rem;
+  background: color-mix(in oklch, var(--xpa-background) 78%, transparent);
+  white-space: nowrap;
+}
+
+.bubble-mark > svg {
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+
+.bubble-text {
+  /* A long message in a small bubble reaches its bright rim. */
+  text-shadow:
+    0 0 2px var(--xpa-background),
+    0 0 4px var(--xpa-background);
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.bubble[data-size="medium"] .bubble-text {
+  font-size: 0.875rem;
+  -webkit-line-clamp: 3;
+}
+
+.bubble[data-size="large"] .bubble-text {
+  font-size: 1rem;
+  -webkit-line-clamp: 4;
+}
+
+.bubble-author {
+  overflow: hidden;
+  max-width: 72%;
+  color: var(--xpa-ink-secondary);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bubble:focus-within {
+  z-index: 1;
+}
+
+.bubble[data-open] {
+  z-index: 2;
+}
+
+.bubble[data-held] {
+  z-index: 3;
+}
+
+.bubble[data-held] .bubble-link {
+  cursor: grabbing;
+}
+
+/* A bubble the keyboard is on is never left under the panel. */
+.bubble-stage:has(.bubble-link:focus-visible) {
+  z-index: 2;
+  position: relative;
+}
+
+/* One message open: it is outlined, the others step back but stay readable. */
+.bubble-area[data-focused] .bubble:not([data-open]) .bubble-link {
+  --bubble-film: 0.15;
+  box-shadow: none;
+  color: var(--xpa-ink-muted);
+}
+
+.bubble-area[data-focused] .bubble:not([data-open]) .bubble-link::after {
+  opacity: 0.35;
+}
+
+.bubble-area[data-focused] .bubble:not([data-open]) :is(.bubble-marks, .bubble-author) {
+  color: var(--xpa-ink-muted);
+}
+
+.bubble[data-open] .bubble-link {
+  border: 2px solid var(--xpa-signal);
+  /* It lies over others. */
+  background: var(--xpa-surface);
+}
+
+.bubble-moving {
+  transition: transform 320ms ease-out;
+}
+
+.bubble-panel {
+  margin-top: 1rem;
+  padding: 1rem;
+  scroll-margin-top: 1rem;
+  border: 1px solid var(--xpa-line-strong);
+  background: var(--xpa-surface);
+  outline: none;
+}
+
+@media (max-width: 767.98px) {
+  .bubble-stage {
+    height: min(32rem, 100svh - 9rem);
+  }
+
+  .bubble-link {
+    --bubble-glint: 0px;
+  }
+
+  .bubble-list {
+    --bubble-unit: min(var(--bubble-narrow-0), 7.5rem);
+  }
+
+  .bubble-list[data-group="1"] {
+    --bubble-unit: min(var(--bubble-narrow-1), 7.5rem);
+  }
+
+  .bubble-list[data-group="2"] {
+    --bubble-unit: min(var(--bubble-narrow-2), 7.5rem);
+  }
+
+  /* Ten at a time: only the group the list names. */
+  .bubble-list[data-group="0"] > .bubble:not([data-in-group="0"]),
+  .bubble-list[data-group="1"] > .bubble:not([data-in-group="1"]),
+  .bubble-list[data-group="2"] > .bubble:not([data-in-group="2"]) {
+    display: none;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  /* Too small for every line: the text keeps the room, the writer is in the panel. */
+  .bubble-text,
+  .bubble[data-size="medium"] .bubble-text {
+    font-size: 0.75rem;
+    -webkit-line-clamp: 2;
+  }
+
+  .bubble[data-size="large"] .bubble-text {
+    font-size: 0.875rem;
+    -webkit-line-clamp: 3;
+  }
+
+  .bubble:not([data-size="large"]) .bubble-author {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .bubble-stage:not(.bubble-stage-low) {
+    height: min(110vw, 100svh - 6rem);
+  }
+}
+
+@media (min-width: 768px) {
+  /* The whole page is there already. */
+  .bubble-next-group {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bubble-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 1;
+    width: 26rem;
+    margin-top: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
