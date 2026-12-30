@@ -102,7 +102,7 @@ export default async function WallPage({ searchParams }: PageProps<"/wall">) {
 
 function WriteBlock({ list }: { list: WallListData }) {
   return (
-    <section aria-labelledby="wall-write" className="flex flex-col gap-4">
+    <section aria-labelledby="wall-write" className="sticky-note flex flex-col gap-4">
       <Heading level={2} size={3} id="wall-write" className="scroll-mt-8">
         寫一則
       </Heading>

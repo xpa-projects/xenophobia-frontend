@@ -587,14 +587,13 @@
   --xpa-soap-mint: oklch(0.87 0.11 170);
   --xpa-soap-gold: oklch(0.88 0.12 90);
   --xpa-soap-shine: oklch(0.98 0.01 220);
-  /* The bath they rise from: decoration, always darker than the text over it needs. */
-  --xpa-bath-wall: oklch(0.27 0.035 225);
-  --xpa-bath-floor: oklch(0.18 0.02 235);
-  --xpa-bath-enamel: oklch(0.56 0.012 230);
-  --xpa-bath-foam: oklch(0.66 0.02 225);
-  --xpa-bath-metal: oklch(0.5 0.02 240);
-  --xpa-bath-duck: oklch(0.62 0.12 90);
-  --xpa-bath-beak: oklch(0.56 0.14 50);
+  /* The bath they rise from, a gaming rig in red light: decoration, always darker than the text over it needs. */
+  --xpa-bath-wall: oklch(0.13 0.008 20);
+  --xpa-bath-shell: oklch(0.2 0.008 285);
+  --xpa-bath-panel: oklch(0.26 0.01 285);
+  --xpa-bath-metal: oklch(0.36 0.012 285);
+  --xpa-bath-duck: oklch(0.68 0.14 90);
+  --xpa-bath-beak: oklch(0.6 0.16 50);
 
   /* shadcn semantic tokens, mapped onto the brand palette */
   --background: var(--xpa-background);
@@ -4111,7 +4110,9 @@ html:has(.shop-tabs) {
   overflow: clip;
   position: relative;
   border: 1px solid var(--xpa-line-subtle);
-  background: linear-gradient(var(--xpa-bath-wall), var(--xpa-bath-floor));
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 100%, color-mix(in oklab, var(--xpa-signal) 34%, transparent), transparent),
+    var(--xpa-bath-wall);
 }
 
 .bath,
@@ -4125,14 +4126,15 @@ html:has(.shop-tabs) {
   overflow: clip;
 }
 
-/* Tiles: only their joints, fading out towards the tub. */
+/* Hexagon tiles: only their joints, lit towards the tub. */
 .bath-tiles {
   inset: 0;
-  background:
-    linear-gradient(color-mix(in oklch, var(--xpa-soap-blue) 11%, transparent) 1px, transparent 1px) 0 0 / 5rem 5rem,
-    linear-gradient(90deg, color-mix(in oklch, var(--xpa-soap-blue) 11%, transparent) 1px, transparent 1px) 0 0 / 5rem
-      5rem;
-  mask-image: linear-gradient(black 40%, transparent);
+  background: linear-gradient(
+    color-mix(in oklab, var(--xpa-signal) 16%, transparent),
+    color-mix(in oklab, var(--xpa-signal) 42%, transparent)
+  );
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='146' viewBox='0 0 84 146'%3E%3Cpath d='M42 0V25L0 49V97L42 121V146M42 121L84 97V49L42 25' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
+    50% 100% / 5.25rem 9.125rem;
 }
 
 /* As wide as the stage lets it be; on a phone it runs past both sides instead of shrinking to a toy. */
@@ -4146,25 +4148,48 @@ html:has(.shop-tabs) {
 }
 
 .bath-side {
-  fill: var(--xpa-bath-enamel);
+  fill: var(--xpa-bath-shell);
+  stroke: var(--xpa-bath-metal);
+  stroke-width: 2;
 }
 
-.bath-shade {
-  fill: color-mix(in oklch, var(--xpa-background) 18%, transparent);
+.bath-panel {
+  fill: var(--xpa-bath-panel);
 }
 
-.bath-rim {
-  fill: color-mix(in oklab, var(--xpa-bath-enamel) 82%, var(--xpa-soap-shine));
+.bath-rim,
+.bath-metal {
+  fill: var(--xpa-bath-metal);
+}
+
+.bath-stripes {
+  fill: color-mix(in oklab, var(--xpa-signal) 70%, var(--xpa-bath-shell));
+}
+
+/* A light strip. */
+.bath-led {
+  fill: none;
+  stroke: var(--xpa-signal);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px var(--xpa-signal));
 }
 
 .bath-foam {
-  fill: var(--xpa-bath-foam);
-  stroke: color-mix(in oklch, var(--xpa-soap-shine) 35%, transparent);
-  stroke-width: 1.5;
+  stroke-width: 2;
 }
 
-.bath-metal {
-  fill: var(--xpa-bath-metal);
+.bath-foam > circle {
+  --light: var(--xpa-signal);
+  fill: color-mix(in oklab, var(--light) 38%, var(--xpa-bath-shell));
+  stroke: color-mix(in oklab, var(--light) 80%, transparent);
+}
+
+.bath-foam > [data-light="violet"] {
+  --light: var(--xpa-soap-violet);
+}
+
+.bath-foam > [data-light="blue"] {
+  --light: var(--xpa-soap-blue);
 }
 
 .bath-duck {
@@ -4177,6 +4202,22 @@ html:has(.shop-tabs) {
 
 .bath-duck-eye {
   fill: var(--xpa-background);
+}
+
+.bath-headset {
+  fill: none;
+  stroke: var(--xpa-bath-shell);
+  stroke-width: 5;
+}
+
+.bath-headset-mic {
+  stroke-width: 2.5;
+}
+
+.bath-headset-cup {
+  fill: var(--xpa-signal);
+  stroke: var(--xpa-bath-shell);
+  stroke-width: 2;
 }
 
 .bubble-stage-low {
@@ -4518,4 +4559,197 @@ html:has(.shop-tabs) {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+}
+
+/*
+ * The wall's post form: a note in the look of a game HUD (spec member-wall). A dark panel with cut corners, a strip
+ * of hazard tape and ruled lines to write on; red for 閒聊, gold for 許願, which the choice itself also says.
+ */
+.sticky-note {
+  --note-accent: var(--xpa-signal);
+  --note-cut: 1.5rem;
+  /* The faintest ink is too faint over the lit corner and the grid. */
+  --xpa-ink-muted: var(--xpa-ink-secondary);
+  --note-shape: polygon(
+    var(--note-cut) 0,
+    100% 0,
+    100% calc(100% - var(--note-cut)),
+    calc(100% - var(--note-cut)) 100%,
+    0 100%,
+    0 var(--note-cut)
+  );
+  position: relative;
+  isolation: isolate;
+  max-width: 30rem;
+  margin-block: 1rem;
+  padding: 3rem 2rem 2.25rem;
+}
+
+.sticky-note:has(input[value="wish"]:checked) {
+  --note-accent: var(--xpa-gold);
+}
+
+/* The edge: the accent, brightest at the two cut corners. */
+.sticky-note::before,
+.sticky-note::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--note-shape);
+  pointer-events: none;
+}
+
+.sticky-note::before {
+  background: linear-gradient(
+    135deg,
+    var(--note-accent) 12%,
+    color-mix(in oklab, var(--note-accent) 30%, var(--xpa-background)) 45% 60%,
+    var(--note-accent) 90%
+  );
+}
+
+/* The panel: hazard tape along the top, a light from the corner and a fine grid. */
+.sticky-note::after {
+  inset: 2px;
+  background:
+    repeating-linear-gradient(-55deg, var(--note-accent) 0 0.625rem, transparent 0.625rem 1.25rem) 100% 0 / 9rem
+      0.625rem no-repeat,
+    radial-gradient(ellipse at 0 0, color-mix(in oklab, var(--note-accent) 20%, transparent), transparent 60%),
+    linear-gradient(color-mix(in oklab, var(--note-accent) 7%, transparent) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem,
+    linear-gradient(90deg, color-mix(in oklab, var(--note-accent) 7%, transparent) 1px, transparent 1px) 0 0 / 1.5rem
+      1.5rem,
+    var(--xpa-background);
+}
+
+.sticky-note h2 {
+  padding-left: 0.875rem;
+  border-left: 4px solid var(--note-accent);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+}
+
+/* 分類: two slanted halves of one switch, the chosen one lit; only its own explanation shows. */
+.note-kind {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-inline: 0.375rem;
+  color: var(--xpa-ink-secondary);
+  cursor: pointer;
+}
+
+/* Only the plate is slanted, never the words. */
+.note-kind::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1.5px solid var(--xpa-line-strong);
+  background: var(--xpa-surface);
+  transform: skewX(-14deg);
+}
+
+.note-kind:hover::before {
+  border-color: var(--note-accent);
+}
+
+.note-kind:has(input:checked) {
+  color: var(--xpa-background);
+  font-weight: 700;
+}
+
+.note-kind:has(input:checked)::before {
+  border-color: var(--note-accent);
+  background: var(--note-accent);
+}
+
+.note-kind:has(input:focus-visible)::before {
+  outline: 2px solid var(--xpa-ink);
+  outline-offset: 3px;
+}
+
+.note-kind:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.note-kinds:has(input[value="chat"]:checked) [data-kind-hint="wish"],
+.note-kinds:has(input[value="wish"]:checked) [data-kind-hint="chat"] {
+  display: none;
+}
+
+/* The heading and the ruled lines say it already; the label stays for screen readers. */
+.sticky-note label[for="wall-text"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sticky-note [data-text-limit] {
+  text-align: right;
+}
+
+.sticky-note input[type="checkbox"] {
+  accent-color: var(--note-accent);
+  color-scheme: dark;
+}
+
+/* Words left, button right, clear of the cut corner. */
+.sticky-note .send-row {
+  flex-flow: row-reverse nowrap;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in oklab, var(--note-accent) 45%, transparent);
+}
+
+/* Breaks between the two sentences, not inside one. */
+.sticky-note .send-row > p {
+  max-width: 14em;
+  word-break: keep-all;
+}
+
+.sticky-note .send-row > button {
+  flex: none;
+}
+
+/* Ruled lines that scroll with the words, lit along the left edge. */
+.sticky-note textarea {
+  --note-line: 2rem;
+  height: calc(var(--note-line) * 4);
+  min-height: calc(var(--note-line) * 4);
+  padding: 0 0.75rem;
+  resize: none;
+  font-size: 1.0625rem;
+  border: 0;
+  border-left: 2px solid var(--note-accent);
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(
+        transparent 0 calc(var(--note-line) - 1px),
+        color-mix(in oklab, var(--note-accent) 38%, transparent) calc(var(--note-line) - 1px) var(--note-line)
+      )
+      local,
+    color-mix(in oklab, var(--xpa-surface) 80%, transparent);
+  line-height: var(--note-line);
+}
+
+.sticky-note textarea:focus-visible {
+  outline: 2px solid var(--note-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.sticky-note textarea[aria-invalid="true"] {
+  outline: 2px dashed var(--xpa-error);
+  outline-offset: 3px;
 }

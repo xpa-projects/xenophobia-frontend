@@ -2,6 +2,7 @@
 
 import { type ReactNode, useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { MessageCircle, Star } from "lucide-react";
 import { ConfirmDialog, CONFIRM_TRIGGER_CLASSES } from "@/components/brand/confirm-dialog";
 import { FormMessage, SubmitButton } from "@/components/member/form-controls";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,12 @@ const KIND_HINTS: Record<WallKind, string> = {
   chat: "想說什麼就說什麼",
   wish: "希望網站或社群做的事，管理員可以採納",
 };
+
+/** 許願 has the same star on the bubbles and the list. */
+const KINDS = [
+  { kind: "chat", icon: MessageCircle },
+  { kind: "wish", icon: Star },
+] as const;
 
 function TextArea({
   id,
@@ -50,7 +57,7 @@ function TextArea({
           "aria-invalid:border-destructive disabled:opacity-60",
         )}
       />
-      <p id={`${id}-hint`} className="text-caption text-ink-muted">
+      <p id={`${id}-hint`} data-text-limit="" className="text-caption text-ink-muted">
         最多 {max} 字。
       </p>
       {error && (
@@ -98,7 +105,7 @@ function SendRow({
   children: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="send-row flex flex-wrap items-center gap-x-4 gap-y-2">
       <SubmitButton pending={pending} className="disabled:cursor-not-allowed">
         {children}
       </SubmitButton>
@@ -132,25 +139,31 @@ export function WallPostForm({ post, left, blocked }: { post: FormAction; left: 
     <form action={action} aria-label="發表留言" className="flex flex-col gap-4">
       {reason && <BlockedNote reason={reason} />}
       <fieldset disabled={reason !== null} className="flex min-w-0 flex-col gap-4">
-        <fieldset className="flex min-w-0 flex-wrap gap-x-8 gap-y-3">
-          <legend className="mb-2 text-body text-ink">分類</legend>
-          {(["chat", "wish"] as const).map((kind) => (
-            <label key={kind} className="flex items-start gap-2 text-body text-ink">
-              <input
-                type="radio"
-                name="kind"
-                value={kind}
-                defaultChecked={chosen === kind}
-                className="mt-1 size-4 accent-signal"
-              />
-              <span className="flex flex-col">
+        <fieldset className="note-kinds min-w-0">
+          <legend className="sr-only">分類</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {KINDS.map(({ kind, icon: Icon }) => (
+              <label key={kind} className="note-kind">
+                <input
+                  type="radio"
+                  name="kind"
+                  value={kind}
+                  defaultChecked={chosen === kind}
+                  aria-describedby={`wall-kind-${kind}`}
+                  className="sr-only"
+                />
+                <Icon aria-hidden="true" className="size-4" />
                 {WALL_KIND_LABELS[kind]}
-                <span className="text-caption text-ink-muted">{KIND_HINTS[kind]}</span>
-              </span>
-            </label>
+              </label>
+            ))}
+          </div>
+          {KINDS.map(({ kind }) => (
+            <p key={kind} id={`wall-kind-${kind}`} data-kind-hint={kind} className="mt-2 text-caption text-ink-muted">
+              {KIND_HINTS[kind]}
+            </p>
           ))}
         </fieldset>
-        <TextArea id="wall-text" label="留言" max={WALL_POST_MAX} rows={2} state={state} />
+        <TextArea id="wall-text" label="留言" max={WALL_POST_MAX} rows={4} state={state} />
         <AnonymousField id="wall-anonymous" state={state} />
         <SendRow pending={pending} left={left} unit="留言">
           留言

@@ -216,9 +216,10 @@ public/brand/             # 網站 logo
 - 分類、排序、頁數與要引用的回覆（`?quote=`）都在網址，表單是 Server Action（`app/wall/actions.ts`），不開 JavaScript 也能用。被拒絕時保留輸入的文字。
 - 作者一律由 `components/wall/wall-labels.tsx` 的 `WallAuthorLine` 顯示：具名用 `PlayerIdentity`，匿名只有後端給的稱呼。熱度、原 PO、能不能公開暱稱都由後端決定。
 - 檢舉彈窗 `components/report/report-dialog.tsx` 與精彩片段共用。
+- **寫一則**是電競風的便條（`globals.css` 的 `.sticky-note`）：深色切角面板、警示斜紋與橫線書寫區。重點色 `--note-accent` 由選中的分類決定，閒聊紅色、許願金色。
 - **泡泡檢視**（`components/wall/bubbles/`）是 `/wall` 與貢獻牆的預設，`?view=list` 是清單，兩者同一頁 30 則：
   - 伺服器以 `flex-wrap` 排出全部泡泡（尺寸由 `bubble-layout.ts` 算成容器單位，任何舞台大小都放得下），停用 JavaScript 時就是這個樣子。水合後 `BubbleController` 從原位開始只改 `transform`；模擬（`bubble-physics.ts`）與拖曳判斷（`bubble-drag.ts`）是純函式。
-  - 舞台畫成浴室（`bathtub.tsx`：磁磚牆、堆滿泡沫的浴缸、水龍頭與小鴨，靜止、`aria-hidden`、不接收點擊），泡泡是肥皂泡泡的樣子。顏色都是 `globals.css` 的 `--xpa-bath-*` 與 `--xpa-soap-*`；改亮時要重新量泡泡裡文字的對比。
+  - 舞台畫成電競風的浴室（`bathtub.tsx`：六角格牆、有 LED 燈條與 XPA 標誌的浴缸、打光的泡沫、戴耳機的小鴨，靜止、`aria-hidden`、不接收點擊），泡泡是肥皂泡泡的樣子。顏色都是 `globals.css` 的 `--xpa-bath-*` 與 `--xpa-soap-*`；改亮時要重新量泡泡裡文字的對比。
   - 分頁在背景、舞台離開畫面、開著留言、暫停漂浮（`lib/wall-drift-setting.ts`，存在 `localStorage`）、減少動態效果或裝置跟不上時都不漂浮。
   - `?post=` 打開留言面板，內容與 `/wall/[id]` 共用 `components/wall/wall-thread.tsx`；寬度 1024px 以上蓋在舞台右側，較窄時接在舞台下方。
   - 手機一次 10 顆：「換一批」先輪完同一頁的三組，再到下一頁。
