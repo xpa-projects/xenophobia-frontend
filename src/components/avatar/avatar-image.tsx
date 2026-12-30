@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { mediaUrl } from "@/utils/media";
 import { cn } from "@/lib/utils";
 import type { AvatarLayer, AvatarView } from "@/types/avatar";
+import { HAIR_SHADOW_LAYER } from "@/utils/avatar-layers";
 
 /** The frontmost slot: a helmet is drawn just before it. */
 const FOREGROUND_SLOT = "foreground";
@@ -57,11 +58,13 @@ export function AvatarImage({
   /** Tests only: another art table. */
   helmetArt?: HelmetArt;
 }) {
-  const layers = avatar?.layers ?? [];
+  const allLayers = avatar?.layers ?? [];
   const helmet = avatar?.helmet ? helmetLayers(avatar.helmet, { art: helmetArt }) : [];
   const held = avatar?.helmet?.placement === "chest";
-  // A helmet worn on the head keeps the hair inside it (the mask is the helmet's outline and below).
+  // A helmet worn on the head keeps the front and back hair inside it (the mask is the helmet's outline
+  // and below), and the hair casts no shadow on the face.
   const clipHair = helmet.length > 0 && !held;
+  const layers = clipHair ? allLayers.filter((layer) => layer.layer !== HAIR_SHADOW_LAYER) : allLayers;
   const fit = avatar?.helmetFit ?? DEFAULT_HELMET_FIT;
   const moved = clipHair ? movedHairClip(fit) : undefined;
   const clipStyle = {
@@ -73,10 +76,10 @@ export function AvatarImage({
     return (
       // eslint-disable-next-line @next/next/no-img-element -- uploaded media from the backend origin
       <img
-        key={layer.slot}
+        key={layer.layer ?? layer.slot}
         src={mediaUrl(layer.imageUrl)}
         alt=""
-        data-avatar-layer={layer.slot}
+        data-avatar-layer={layer.layer ?? layer.slot}
         data-hair-clip={clipped ? "" : undefined}
         loading={eager ? "eager" : "lazy"}
         decoding="async"

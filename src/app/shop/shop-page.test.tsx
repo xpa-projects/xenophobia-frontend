@@ -991,7 +991,15 @@ describe("/shop", () => {
         shop({
           avatarParts: [
             cap,
-            { ...cap, id: "glasses", slot: "glasses", slotLabel: "眼鏡", name: "圓框", owned: true, purchase: null },
+            {
+              ...cap,
+              id: "glasses",
+              slot: "glasses",
+              slotLabel: "臉部飾品",
+              name: "圓框",
+              owned: true,
+              purchase: null,
+            },
           ],
           avatarCanvas: CANVAS,
         }),
@@ -1180,6 +1188,15 @@ describe("/shop", () => {
         "http://localhost:3001/media/images/me.png",
         "http://localhost:3001/media/images/cap.png",
       ]);
+    });
+
+    it("draws back hair behind the base on the card (spec member-avatar 部件圖示的襯底)", async () => {
+      const picture = ["hair-back", "base", "hair"].map((layer) => ({ slot: layer, layer, imageUrl: `/${layer}.png` }));
+      await renderPage(shop({ avatarParts: [{ ...cap, picture }], avatarCanvas: CANVAS }), true);
+      const drawn = [...cardOf("cap").querySelectorAll<HTMLElement>("[data-avatar-layer]")].filter(
+        (img) => !img.closest("[data-avatar-wearing]"),
+      );
+      expect(drawn.map((img) => img.dataset.avatarLayer)).toEqual(["hair-back", "base", "hair"]);
     });
 
     it("gives visitors a sign-in link", async () => {

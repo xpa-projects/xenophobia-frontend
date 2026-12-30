@@ -1,5 +1,5 @@
 import { AvatarImage } from "@/components/avatar/avatar-image";
-import { type AvatarCanvas, FACE_SLOTS } from "@/types/avatar";
+import { type AvatarCanvas, type AvatarLayer, FACE_SLOTS } from "@/types/avatar";
 
 /** A part drawn over its base (face parts as the face square), like the shop's cards; decorative. */
 export function DrawPartPicture({
@@ -7,11 +7,11 @@ export function DrawPartPicture({
   canvas,
   className,
 }: {
-  part: { slot: string; imageUrl: string; backdrop: string | null };
+  part: { slot: string; imageUrl: string; picture?: AvatarLayer[]; backdrop?: string | null };
   canvas: AvatarCanvas;
   className?: string;
 }) {
-  const layers = [
+  const layers = part.picture ?? [
     ...(part.backdrop ? [{ slot: "backdrop", imageUrl: part.backdrop }] : []),
     { slot: part.slot, imageUrl: part.imageUrl },
   ];

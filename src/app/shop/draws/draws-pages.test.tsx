@@ -87,7 +87,7 @@ describe("/shop/draws", () => {
           other("新年池", { status: "upcoming", startsAt: "2027-01-01T04:00:00.000Z", theme: "racing" }),
           other("萬聖池", { status: "ended", endsAt: "2026-11-01T15:59:00.000Z", theme: "later" }),
         ],
-        spotlight: { poolId: "xmas", look: drawPreview({ outside: [{ slotLabel: "眼鏡", name: "圓框" }] }) },
+        spotlight: { poolId: "xmas", look: drawPreview({ outside: [{ slotLabel: "臉部飾品", name: "圓框" }] }) },
       },
       null,
     );
@@ -208,7 +208,7 @@ describe("/shop/draws/[id]", () => {
     expect(partTexts()).toEqual([
       "主打金色翅膀傳說髮型機率 2%試穿「金色翅膀」",
       "鴨舌帽稀有帽子機率 15%試穿「鴨舌帽」",
-      "墨鏡普通眼鏡・小美機率 83%試穿「墨鏡」",
+      "墨鏡普通臉部飾品・小美機率 83%試穿「墨鏡」",
     ]);
     const rules = screen.getByRole("region", { name: "規則" });
     expect(rules).toHaveTextContent("連續 10 抽之內一定得到一個最稀有的部件（這個獎池是傳說）");
@@ -224,7 +224,7 @@ describe("/shop/draws/[id]", () => {
     // The pool's own chances, and beside them the member's: a rarity they own completely is at 0%.
     expect(oddsRows()).toEqual(["傳說1 件2%11.77%", "稀有1 件15%88.23%", "普通1 件83%0%"]);
     expect(screen.getByRole("link", { name: "機率表" })).toHaveAttribute("href", "#draw-odds-section");
-    expect(partTexts()[2]).toBe("墨鏡普通眼鏡・小美已擁有試穿「墨鏡」");
+    expect(partTexts()[2]).toBe("墨鏡普通臉部飾品・小美已擁有試穿「墨鏡」");
     expect(screen.getByRole("button", { name: "抽一次（2 點）" })).toBeInTheDocument();
   });
 
@@ -258,13 +258,13 @@ describe("/shop/draws/[id]", () => {
         { try: "wings", slot: "hair" },
         drawPreview({
           tried: { id: "wings", name: "金色翅膀", slotLabel: "髮型", rarity: "legendary", owned: false },
-          outside: [{ slotLabel: "眼鏡", name: "圓框" }],
+          outside: [{ slotLabel: "臉部飾品", name: "圓框" }],
         }),
       );
       expect(fetchDrawPreview).toHaveBeenLastCalledWith("xmas", 0, false, "wings");
       expect(within(stage()).getByRole("status")).toHaveTextContent("試穿「金色翅膀」（傳說，髮型）");
       expect(stage()).toHaveTextContent("只是預覽，抽到後才能換上。");
-      expect(stage()).toHaveTextContent("眼鏡「圓框」不在這個獎池");
+      expect(stage()).toHaveTextContent("臉部飾品「圓框」不在這個獎池");
       expect(within(stage()).getByRole("link", { name: "脫下" })).toHaveAttribute(
         "href",
         "/shop/draws/xmas?slot=hair#draw-stage",
@@ -287,7 +287,7 @@ describe("/shop/draws/[id]", () => {
     it("offers only what the pool has, and combines them in the address", async () => {
       await renderPool(drawPool(), { slot: "hair", owned: "no", look: "2" });
       expect(partTexts()).toEqual(["主打金色翅膀傳說髮型未取得・機率 11.77%試穿「金色翅膀」"]);
-      expect(filter("部位")).toEqual(["全部", "髮型", "帽子", "眼鏡"]);
+      expect(filter("部位")).toEqual(["全部", "髮型", "帽子", "臉部飾品"]);
       expect(filter("稀有度")).toEqual(["全部", "傳說", "稀有", "普通"]);
       expect(filter("收藏")).toEqual(["全部", "已擁有", "未取得"]);
       expect(screen.getByRole("link", { name: "帽子" })).toHaveAttribute(

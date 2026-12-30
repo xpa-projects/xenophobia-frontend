@@ -168,10 +168,11 @@ function cosmeticCard(
   );
 }
 
-/** The base the card draws a part over: the backend's backdrop, else (older backend) the part's own base. */
-function backdropLayer(part: ShopAvatarPart) {
+/** An older backend sends no `picture`: the part over its backdrop, else over its own base. */
+function olderPicture(part: ShopAvatarPart) {
   const imageUrl = part.backdrop !== undefined ? part.backdrop : (part.base?.imageUrl ?? null);
-  return imageUrl ? [{ slot: "base", imageUrl }] : [];
+  const own = { slot: part.slot, imageUrl: part.imageUrl };
+  return imageUrl ? [{ slot: "base", imageUrl }, own] : [own];
 }
 
 /** An avatar part card's action: its start while a teaser, 已售完, a sign-in, or buy / 已擁有. */
@@ -204,7 +205,7 @@ function avatarPartCard(part: ShopAvatarPart, canvas: AvatarCanvas, scope?: stri
       id={id}
       picture={
         <AvatarImage
-          avatar={{ canvas, layers: [...backdropLayer(part), { slot: part.slot, imageUrl: part.imageUrl }] }}
+          avatar={{ canvas, layers: part.picture ?? olderPicture(part) }}
           crop={FACE_SLOTS.has(part.slot) ? "face" : "full"}
           className="size-32"
         />

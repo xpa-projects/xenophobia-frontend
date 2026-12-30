@@ -71,6 +71,42 @@ describe("AvatarDressForm", () => {
     expect(tile("face")).toEqual(["http://localhost:3001/media/images/face.png"]);
   });
 
+  it("changes a hair's three pictures at once, back hair behind the base (spec member-avatar 髮型的三張圖)", () => {
+    const layer = (slot: string, key: string, order: number, file: string) => ({
+      slot,
+      layer: key,
+      order,
+      imageUrl: `/media/images/${file}.png`,
+    });
+    const front = (id: string) => layer("hair", "hair", 10, id);
+    const bob = { id: "bob", name: "短髮", imageUrl: "/media/images/bob.png", layers: [front("bob")] };
+    const tail = {
+      id: "tail",
+      name: "馬尾",
+      imageUrl: "/media/images/tail.png",
+      layers: [layer("hair", "hair-back", 1, "back"), layer("hair", "hair-shadow", 8, "shade"), front("tail")],
+    };
+    const base = editor.slots[1];
+    const face = { ...base.parts[0], layers: [layer("base", "base", 2, "face")] };
+    const slots = [
+      { ...base, parts: [face] },
+      { key: "hair", label: "髮型", required: false, parts: [bob, tail], selected: "bob" },
+    ];
+    const { container } = render(<AvatarDressForm editor={{ ...editor, slots }} save={jest.fn()} />);
+    expect(previewLayers(container)).toEqual(["base", "hair"]);
+    fireEvent.click(screen.getByRole("radio", { name: "馬尾" }));
+    expect(previewLayers(container)).toEqual(["hair-back", "base", "hair-shadow", "hair"]);
+    const tile = [...container.querySelectorAll('[data-avatar-part="tail"] img')];
+    expect(tile.map((img) => img.getAttribute("data-avatar-layer"))).toEqual([
+      "hair-back",
+      "base",
+      "hair-shadow",
+      "hair",
+    ]);
+    fireEvent.click(screen.getByRole("radio", { name: "短髮" }));
+    expect(previewLayers(container)).toEqual(["base", "hair"]);
+  });
+
   it("redraws the preview as parts are picked", () => {
     const { container } = render(<AvatarDressForm editor={editor} save={jest.fn()} />);
     expect(previewLayers(container)).toEqual(["base", "mouth", "headwear"]);
@@ -151,7 +187,7 @@ describe("AvatarDressForm", () => {
         },
         {
           key: "glasses",
-          label: "眼鏡",
+          label: "臉部飾品",
           required: false,
           parts: [
             { id: "round", name: "圓框", imageUrl: "/media/images/round.png", baseId: null, isDefault: false },

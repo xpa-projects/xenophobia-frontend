@@ -8,11 +8,13 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import {
   BASE_BOUND_SLOTS,
   FACE_SLOTS,
+  type AvatarLayer,
   type AvatarPartOption,
   type AvatarView,
   type MemberAvatarEditor,
 } from "@/types/avatar";
 import type { MemberActionState } from "@/types/member";
+import { composeLayers, partLayers } from "@/utils/avatar-layers";
 import { collectionTabHref } from "@/utils/member-tabs";
 import { FormMessage, SubmitButton } from "./form-controls";
 
@@ -119,7 +121,7 @@ export function pick(
 }
 
 /**
- * The preview of a choice: each slot's picked part in the backend's slot order, and the equipped
+ * The preview of a choice: the picked parts' pictures in the backend's drawing order, and the equipped
  * helmet while it is chosen and allowed: on the head instead of the hat, or at the chest (visor down)
  * instead of the foreground, placed by the picked base's helmet position (display only; the backend decides the saved avatar the same way).
  */
@@ -135,11 +137,12 @@ export function previewOf(editor: MemberAvatarEditor, choice: Choice, helmet?: H
         }
       : null;
   const replaced = wearing ? (held ? "foreground" : "headwear") : null;
-  const layers = editor.slots.flatMap((slot) => {
-    if (slot.key === replaced) return [];
-    const part = slot.parts.find((p) => p.id === choice[slot.key]);
-    return part ? [{ slot: slot.key, imageUrl: part.imageUrl }] : [];
-  });
+  const layers = composeLayers(
+    ...editor.slots.map((slot) => {
+      const part = slot.key === replaced ? undefined : slot.parts.find((p) => p.id === choice[slot.key]);
+      return part ? partLayers(slot.key, part) : [];
+    }),
+  );
   const base = editor.slots.find((slot) => slot.key === "base")?.parts.find((part) => part.id === choice.base);
   return { canvas: editor.canvas, layers, helmet: wearing, helmetFit: base?.helmetFit };
 }
@@ -203,7 +206,8 @@ function DressChoices({
     });
   const bases = editor.slots.find((slot) => slot.key === "base")?.parts ?? [];
   const baseNames = new Map(bases.map((part) => [part.id, part.name]));
-  const chosenBase = bases.find((part) => part.id === choice.base)?.imageUrl;
+  const chosenBase = bases.find((part) => part.id === choice.base);
+  const backdrop = chosenBase ? partLayers("base", chosenBase) : [];
   return (
     <>
       <div data-avatar-preview className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
@@ -263,10 +267,12 @@ function DressChoices({
                         value={part.id}
                         name={part.name}
                         note={baseName ? `適用：${baseName}` : undefined}
-                        imageUrl={part.imageUrl}
+                        picture={composeLayers(
+                          UNBACKED_SLOTS.has(slot.key) ? [] : backdrop,
+                          partLayers(slot.key, part),
+                        )}
                         canvas={editor.canvas}
                         face={FACE_TILE_SLOTS.has(slot.key)}
-                        backdrop={UNBACKED_SLOTS.has(slot.key) ? undefined : chosenBase}
                         required={slot.required}
                         checked={choice[slot.key] === part.id}
                         hidden={hydrated && !drawnFor(part, slot.key, choice.base ?? "")}
@@ -370,10 +376,9 @@ function PartTile({
   value,
   name,
   note,
-  imageUrl,
+  picture,
   canvas,
   face,
-  backdrop,
   required,
   checked,
   hidden,
@@ -384,12 +389,11 @@ function PartTile({
   name: string;
   /** A second line under the name (an outfit's base), read with the name. */
   note?: string;
-  imageUrl?: string;
+  /** The part over the chosen base, so it can be seen in place. */
+  picture?: AvatarLayer[];
   canvas?: MemberAvatarEditor["canvas"];
   /** Show only the face square of the part (small face parts). */
   face?: boolean;
-  /** The chosen base's picture, drawn under the part so it can be seen in place. */
-  backdrop?: string;
   required?: boolean;
   checked: boolean;
   /** Left out of the grid (an outfit for another base, once JavaScript runs). */
@@ -414,12 +418,9 @@ function PartTile({
       />
       <Check aria-hidden="true" className="absolute top-2 right-2 hidden size-4 text-signal peer-checked:block" />
       <span aria-hidden="true" className="relative block aspect-square overflow-clip rounded-sm bg-surface-elevated">
-        {imageUrl && canvas ? (
+        {picture && canvas ? (
           <AvatarImage
-            avatar={{
-              canvas,
-              layers: [...(backdrop ? [{ slot: "base", imageUrl: backdrop }] : []), { slot, imageUrl }],
-            }}
+            avatar={{ canvas, layers: picture }}
             crop={face ? "face" : "full"}
             className="absolute inset-0 size-full"
           />

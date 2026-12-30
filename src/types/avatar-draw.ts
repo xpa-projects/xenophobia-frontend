@@ -1,4 +1,4 @@
-import type { AvatarCanvas, AvatarView } from "./avatar";
+import type { AvatarCanvas, AvatarLayer, AvatarView } from "./avatar";
 import type { MemberActionState } from "./member";
 
 /** The rarities of draw parts, lowest first (the backend's codes; names in utils/avatar-draws.ts). */
@@ -20,7 +20,9 @@ export type DrawPart = {
   slotLabel: string;
   rarity: AvatarRarity;
   imageUrl: string;
-  /** The base picture it is drawn over; null for none. */
+  /** The part drawn over its base, back to front (an older backend leaves it out). */
+  picture?: AvatarLayer[];
+  /** The base picture, only read when there is no `picture`; null for none. */
   backdrop: string | null;
   /** The character it is drawn for; null = any. */
   baseName: string | null;

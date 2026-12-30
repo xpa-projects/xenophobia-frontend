@@ -19,7 +19,7 @@ export function drawPart(id: string, over: Partial<DrawPart> = {}): DrawPart {
 
 const WINGS = drawPart("wings", { name: "金色翅膀", rarity: "legendary", featured: true });
 const CAP = drawPart("cap", { name: "鴨舌帽", rarity: "rare", slot: "headwear", slotLabel: "帽子" });
-const SHADES = drawPart("shades", { name: "墨鏡", slot: "glasses", slotLabel: "眼鏡", baseName: "小美" });
+const SHADES = drawPart("shades", { name: "墨鏡", slot: "glasses", slotLabel: "臉部飾品", baseName: "小美" });
 
 /** An event pool after four draws without its top rarity: 墨鏡 is owned. */
 export function drawPool(over: Partial<DrawPool> = {}, member: Partial<DrawPool["member"]> = {}): DrawPool {

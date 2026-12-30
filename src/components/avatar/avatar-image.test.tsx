@@ -43,6 +43,33 @@ describe("AvatarImage", () => {
     }
   });
 
+  describe("a hair's three pictures (spec member-avatar 髮型的三張圖)", () => {
+    const layers = [
+      { slot: "hair", layer: "hair-back", order: 1, imageUrl: "/media/images/back.png" },
+      { slot: "base", layer: "base", order: 2, imageUrl: "/media/images/base.png" },
+      { slot: "hair", layer: "hair-shadow", order: 8, imageUrl: "/media/images/shade.png" },
+      { slot: "hair", layer: "hair", order: 10, imageUrl: "/media/images/front.png" },
+    ];
+    const art = { "helmet.solid": HELMET_ART_LAYOUT["helmet.solid"] };
+    const helmet = { template: "helmet.solid", params: { shellColor: "#ff0000" }, visor: "up" as const };
+    const drawn = (placement?: "head" | "chest") => {
+      const view = { ...avatar, layers, helmet: placement ? { ...helmet, placement } : null };
+      const { container } = render(<AvatarImage avatar={view} helmetArt={art} />);
+      return [...container.querySelectorAll("img")].map(
+        (img) => `${img.dataset.avatarLayer}${img.hasAttribute("data-hair-clip") ? " clipped" : ""}`,
+      );
+    };
+
+    it("keeps the front and the back hair inside a worn helmet and drops the shadow", () => {
+      expect(drawn("head")).toEqual(["hair-back clipped", "base", "hair clipped"]);
+    });
+
+    it("draws all three as they are otherwise", () => {
+      expect(drawn()).toEqual(["hair-back", "base", "hair-shadow", "hair"]);
+      expect(drawn("chest")).toEqual(["hair-back", "base", "hair-shadow", "hair"]);
+    });
+  });
+
   describe("the helmet (spec member-avatar 頭像的頭盔層)", () => {
     const art = { "helmet.solid": HELMET_ART_LAYOUT["helmet.solid"] };
     const helmet = {

@@ -18,6 +18,16 @@ describe("WaitingParts", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("draws the backend's picture, back hair behind the character", () => {
+    const file = (slot: string, name: string) => ({ slot, layer: name, imageUrl: `/media/images/${name}.png` });
+    const picture = [file("hair", "hair-back"), file("base", "base"), file("hair", "hair")];
+    const { container } = render(
+      <WaitingParts canvas={DRAW_CANVAS} parts={[{ ...waiting("a", { way: "none", pools: [] }), picture }]} />,
+    );
+    const drawn = [...container.querySelectorAll("img")].map((img) => img.dataset.avatarLayer);
+    expect(drawn).toEqual(["hair-back", "base", "hair"]);
+  });
+
   it("names the character each part needs and how to get it", () => {
     render(
       <WaitingParts

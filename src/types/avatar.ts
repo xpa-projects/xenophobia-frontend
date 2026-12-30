@@ -8,8 +8,13 @@ export type AvatarCanvas = {
   helmetFace?: { x: number; y: number; size: number };
 };
 
+/** One picture of an avatar; hair has up to three (spec member-avatar 髮型的三張圖). */
 export type AvatarLayer = {
   slot: string;
+  /** Which picture it is: the slot's code, or hair-back / hair-shadow; missing = the slot's only one. */
+  layer?: string;
+  /** Its place back to front, from the backend; needed only where parts are put together here. */
+  order?: number;
   imageUrl: string;
 };
 
@@ -50,6 +55,8 @@ export type AvatarPartOption = {
   id: string;
   name: string;
   imageUrl: string;
+  /** Its own pictures (an older backend leaves them out). */
+  layers?: AvatarLayer[];
   /** Bound slots: the base part it is drawn for; null = every base (an older backend leaves it out). */
   baseId?: string | null;
   /** The slot's default (bound slots: its base's, or every base's). */
@@ -109,6 +116,8 @@ export type WaitingPart = {
   slot: string;
   slotLabel: string;
   imageUrl: string;
+  /** The part drawn over its character, back to front (an older backend leaves it out). */
+  picture?: AvatarLayer[];
   base: {
     id: string;
     name: string;
@@ -146,7 +155,9 @@ export type ShopAvatarPart = {
   price: number;
   /** Bound slots: the base it is drawn for (the card draws it on that body); null or missing otherwise. */
   base?: { id?: string; name: string; imageUrl: string } | null;
-  /** The base picture the card draws it over (spec member-avatar 部件圖示的襯底); missing from an older backend. */
+  /** The part drawn over its base, back to front (spec member-avatar 部件圖示的襯底); missing from an older backend. */
+  picture?: AvatarLayer[];
+  /** The base picture, only read when there is no `picture`. */
   backdrop?: string | null;
   /** The shopper's avatar wearing it, a visitor's default avatar (spec point-shop 購買頭像部件前預覽). */
   preview?: AvatarView;
